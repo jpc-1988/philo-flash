@@ -1,0 +1,227 @@
+[
+  {
+    "id": 1,
+    "notion": "La liberté",
+    "texte": "Une application gratuite te propose de choisir tes études à ta place grâce à un algorithme qui ne se trompe jamais. Tu acceptes ?"
+  },
+  {
+    "id": 2,
+    "notion": "La liberté",
+    "texte": "Dans une ville, des caméras rendent les vols presque impossibles, mais chacun est surveillé en permanence. Est-ce un progrès pour la liberté ?"
+  },
+  {
+    "id": 3,
+    "notion": "La liberté",
+    "texte": "Ton ami décide de tout quitter pour un projet risqué que tu juges absurde. As-tu le droit de l'en empêcher ?"
+  },
+  {
+    "id": 4,
+    "notion": "Le bonheur",
+    "texte": "On te propose une pilule qui te rend heureux toute ta vie, au prix d'une vie imaginaire. Tu la prends ?"
+  },
+  {
+    "id": 5,
+    "notion": "Le bonheur",
+    "texte": "Un ami est heureux dans une vie très confortable mais sans ambition. Peut-on lui dire qu'il se trompe sur son bonheur ?"
+  },
+  {
+    "id": 6,
+    "notion": "Le bonheur",
+    "texte": "Faut-il renoncer à certains plaisirs pour être heureux à long terme ?"
+  },
+  {
+    "id": 7,
+    "notion": "Le devoir",
+    "texte": "Tu découvres que ton meilleur ami triche à un examen important. Dois-tu le dénoncer ?"
+  },
+  {
+    "id": 8,
+    "notion": "Le devoir",
+    "texte": "Un médecin peut sauver cinq patients en sacrifiant un seul malade en bonne santé. Doit-il le faire ?"
+  },
+  {
+    "id": 9,
+    "notion": "Le devoir",
+    "texte": "On te demande d'obéir à un ordre que tu juges injuste. Où s'arrête ton devoir d'obéissance ?"
+  },
+  {
+    "id": 10,
+    "notion": "La vérité",
+    "texte": "Ton grand-père très malade te demande si son état est grave. Lui dis-tu toute la vérité ?"
+  },
+  {
+    "id": 11,
+    "notion": "La vérité",
+    "texte": "Sur les réseaux, chacun semble avoir « sa » vérité. Existe-t-il quand même une vérité pour tous ?"
+  },
+  {
+    "id": 12,
+    "notion": "La vérité",
+    "texte": "Une information fausse rend heureux tout un groupe. Faut-il la corriger ?"
+  },
+  {
+    "id": 13,
+    "notion": "La religion",
+    "texte": "Un ami croyant te dit que sa foi n'a pas besoin de preuves. Peut-on croire sans raisons ?"
+  },
+  {
+    "id": 14,
+    "notion": "La religion",
+    "texte": "Une société sans aucune religion serait-elle plus libre ou plus fragile ?"
+  },
+  {
+    "id": 15,
+    "notion": "La religion",
+    "texte": "Faut-il respecter une croyance que l'on juge contraire à la raison ?"
+  },
+  {
+    "id": 16,
+    "notion": "La justice",
+    "texte": "Un voleur a volé du pain pour nourrir ses enfants. Faut-il le punir comme les autres ?"
+  },
+  {
+    "id": 17,
+    "notion": "La justice",
+    "texte": "Deux élèves font la même faute, mais l'un a plus de difficultés que l'autre. Faut-il les traiter de la même façon ?"
+  },
+  {
+    "id": 18,
+    "notion": "La justice",
+    "texte": "Une loi est légale mais te semble injuste. As-tu le droit de la désobéir ?"
+  },
+  {
+    "id": 19,
+    "notion": "L'État",
+    "texte": "Pendant une épidémie, l'État impose des restrictions strictes. Jusqu'où peut-il limiter nos libertés ?"
+  },
+  {
+    "id": 20,
+    "notion": "L'État",
+    "texte": "Sans État ni police, vivrions-nous plus librement ou dans la peur ?"
+  },
+  {
+    "id": 21,
+    "notion": "L'État",
+    "texte": "Un citoyen doit-il obéir à un gouvernement qu'il n'a pas choisi ?"
+  },
+  {
+    "id": 22,
+    "notion": "Le travail",
+    "texte": "Un robot peut faire ton futur métier mieux que toi. Cela te libère-t-il ou te dévalorise-t-il ?"
+  },
+  {
+    "id": 23,
+    "notion": "Le travail",
+    "texte": "Est-il possible d'être heureux dans un travail qu'on n'aime pas ?"
+  },
+  {
+    "id": 24,
+    "notion": "Le travail",
+    "texte": "Faut-il que chacun travaille pour avoir droit à un revenu ?"
+  },
+  {
+    "id": 25,
+    "notion": "La technique",
+    "texte": "Une intelligence artificielle écrit tes devoirs sans que le professeur le remarque. Où est le problème ?"
+  },
+  {
+    "id": 26,
+    "notion": "La technique",
+    "texte": "Si on pouvait améliorer génétiquement ses enfants, faudrait-il l'interdire ?"
+  },
+  {
+    "id": 27,
+    "notion": "La technique",
+    "texte": "La technique nous rend-elle plus libres ou plus dépendants ?"
+  },
+  {
+    "id": 28,
+    "notion": "L'art",
+    "texte": "Une œuvre d'art te dégoûte mais tout le monde dit qu'elle est géniale. Qui a raison ?"
+  },
+  {
+    "id": 29,
+    "notion": "L'art",
+    "texte": "Une IA crée un tableau sans qu'on puisse le distinguer d'un tableau de maître. Est-ce de l'art ?"
+  },
+  {
+    "id": 30,
+    "notion": "L'art",
+    "texte": "Peut-on admirer l'œuvre d'un artiste dont on condamne la vie ?"
+  },
+  {
+    "id": 31,
+    "notion": "La conscience",
+    "texte": "Un robot dit qu'il souffre. Comment saurais-tu si c'est vrai ?"
+  },
+  {
+    "id": 32,
+    "notion": "La conscience",
+    "texte": "Peut-on être responsable d'un acte que l'on regrette sans l'avoir vraiment voulu ?"
+  },
+  {
+    "id": 33,
+    "notion": "La conscience",
+    "texte": "Se connaître soi-même est-il possible ?"
+  },
+  {
+    "id": 34,
+    "notion": "L'inconscient",
+    "texte": "Tu fais une gaffe que tu appelles « un lapsus ». Révèle-t-elle ce que tu penses vraiment ?"
+  },
+  {
+    "id": 35,
+    "notion": "L'inconscient",
+    "texte": "Si nos choix dépendent de forces dont nous n'avons pas conscience, peut-on encore être responsables ?"
+  },
+  {
+    "id": 36,
+    "notion": "L'inconscient",
+    "texte": "Faut-il chercher à connaître ses désirs cachés, ou vaut-il mieux les ignorer ?"
+  },
+  {
+    "id": 37,
+    "notion": "Autrui",
+    "texte": "Tu apprends qu'un camarade te juge très différemment de ce que tu pensais. Doit-on croire le regard des autres sur soi ?"
+  },
+  {
+    "id": 38,
+    "notion": "Autrui",
+    "texte": "Peut-on vraiment comprendre ce que ressent quelqu'un d'autre ?"
+  },
+  {
+    "id": 39,
+    "notion": "Autrui",
+    "texte": "Ai-je besoin des autres pour devenir moi-même ?"
+  },
+  {
+    "id": 40,
+    "notion": "Le langage",
+    "texte": "Dans une langue qui n'a pas de mot pour « liberté », peut-on penser la liberté ?"
+  },
+  {
+    "id": 41,
+    "notion": "Le langage",
+    "texte": "Les mots peuvent-ils blesser autant que les actes ?"
+  },
+  {
+    "id": 42,
+    "notion": "Le langage",
+    "texte": "Penser sans les mots est-il possible ?"
+  },
+  {
+    "id": 43,
+    "notion": "La raison",
+    "texte": "Ton intuition te dit une chose et ton raisonnement une autre. Auquel te fier ?"
+  },
+  {
+    "id": 44,
+    "notion": "La raison",
+    "texte": "Peut-on tout expliquer par la raison, y compris l'amour ?"
+  },
+  {
+    "id": 45,
+    "notion": "La raison",
+    "texte": "La science peut-elle répondre à toutes les questions que l'on se pose ?"
+  }
+]
