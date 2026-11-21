@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 export const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6'
 export const MAX_USER_MESSAGES = 12   // plafond par conversation (protège ta clé API)
 export const MAX_CHARS = 2000
+export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 40) // messages par compte et par jour
 
 export const anthropic = () => new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -28,5 +29,8 @@ export async function validate(req: Request) {
   if (!ok) return { error: new Response('Requête invalide', { status: 400 }) }
   if (messages.filter(m => m.role === 'user').length > MAX_USER_MESSAGES)
     return { error: new Response('limite_messages', { status: 429 }) }
+  const { data: allowed, error: rpcErr } = await supabase.rpc('consume_message', { p_limit: DAILY_LIMIT })
+  if (rpcErr) { console.error('consume_message', rpcErr); return { error: new Response('Erreur du service', { status: 500 }) } }
+  if (!allowed) return { error: new Response('limite_jour', { status: 429 }) }
   return { user, dilemme: dilemme!, messages }
 }

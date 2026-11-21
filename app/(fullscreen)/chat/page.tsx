@@ -68,7 +68,7 @@ function Chat() {
       const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, dilemmeId: id }) })
       if (!res.ok || !res.body) {
         const t = await res.text()
-        throw new Error(t === 'limite_messages' ? 'limite' : t)
+        throw new Error(t === 'limite_messages' ? 'limite' : t === 'limite_jour' ? 'jour' : t)
       }
       const reader = res.body.getReader(); const dec = new TextDecoder(); let raw = ''
       for (;;) {
@@ -80,7 +80,7 @@ function Chat() {
       if (extractEtat(raw) === 4) generatePlan(full)
     } catch (e: any) {
       setMessages(history)
-      setError(e?.message === 'limite' ? 'Tu as atteint la limite de messages pour ce dilemme.' : 'Une erreur est survenue. Réessaie.')
+      setError(e?.message === 'limite' ? 'Tu as atteint la limite de messages pour ce dilemme.' : e?.message === 'jour' ? "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !" : 'Une erreur est survenue. Réessaie.')
     } finally { setLoading(false) }
   }
 

@@ -63,6 +63,7 @@ export default function LoginPage() {
           {mode === 'login' ? 'Se connecter' : 'Créer un compte'}
         </button>
       </form>
+      <p className="text-xs" style={{ color: "#8B5E3C" }}><a href="/legal" className="underline">Mentions légales et confidentialité</a></p>
       <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }} className="text-sm underline" style={{ color: '#8B5E3C' }}>
         {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'Déjà un compte ? Se connecter'}
       </button>

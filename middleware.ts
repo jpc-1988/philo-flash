@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// Toutes les routes exigent une connexion, sauf /login et /auth/*.
+// Toutes les routes exigent une connexion, sauf /login, /auth/* et /legal.
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
   )
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
-  const isPublic = pathname.startsWith('/login') || pathname.startsWith('/auth')
+  const isPublic = pathname.startsWith('/login') || pathname.startsWith('/auth') || pathname.startsWith('/legal')
   if (!user && !isPublic) {
     const url = request.nextUrl.clone(); url.pathname = '/login'
     return NextResponse.redirect(url)
