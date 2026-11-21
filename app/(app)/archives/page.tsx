@@ -5,6 +5,9 @@ type Partie = { titre: string; argument: string; auteur: string }
 
 export const dynamic = 'force-dynamic'
 
+// Clé de tri : nom de famille (dernier mot), « Roland Barthes » se range sous B.
+const surname = (nom: string) => nom.trim().split(/\s+/).pop() ?? nom
+
 export default async function ArchivesPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   const { vue } = await searchParams
   const supabase = await createClient()
@@ -29,7 +32,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
       <div>{header}
         {byNom.size === 0 ? <p className="italic">Aucune fiche pour l&apos;instant. Termine un dilemme pour en recevoir.</p> : (
           <div className="flex flex-col gap-4">
-            {[...byNom.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([nom, list]) => (
+            {[...byNom.entries()].sort((a, b) => surname(a[0]).localeCompare(surname(b[0]), 'fr') || a[0].localeCompare(b[0], 'fr')).map(([nom, list]) => (
               <div key={nom} className="rounded-xl p-4" style={{ background: '#EDE6D6' }}>
                 <p className="titre text-xl font-semibold" style={{ color: '#6B1E2E' }}>{nom}</p>
                 {list.map(f => (

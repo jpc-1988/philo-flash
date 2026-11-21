@@ -20,7 +20,7 @@ const SCHEMA = {
       required: ['problematique', 'parties'],
     },
     fiches_philosophes: {
-      type: 'array', minItems: 2, maxItems: 4,
+      type: 'array', minItems: 2, maxItems: 3,
       items: { type: 'object', properties: { nom: str, these_dans_discussion: str, contextualisation: str, comment_utiliser: str }, required: ['nom', 'these_dans_discussion', 'contextualisation', 'comment_utiliser'] },
     },
   },
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   const transcript = v.messages.map(m => `${m.role === 'user' ? 'ÉLÈVE' : 'SOCRATE'} : ${m.content.replace(/\[\[ETAT:\d\]\]\s*/g, '')}`).join('\n\n')
   try {
     const res = await anthropic().messages.create({
-      model: MODEL, max_tokens: 3000, system: PLAN_SYSTEM_PROMPT,
+      model: MODEL, max_tokens: 2000, system: PLAN_SYSTEM_PROMPT,
       tools: [{ name: 'rendre_synthese', description: "Rend la synthèse personnalisée de l'élève.", input_schema: SCHEMA as any }],
       tool_choice: { type: 'tool', name: 'rendre_synthese' },
       messages: [{ role: 'user', content: `Notion : ${v.dilemme.notion}\nDilemme : ${v.dilemme.texte}\n\nConversation :\n\n${transcript}` }],

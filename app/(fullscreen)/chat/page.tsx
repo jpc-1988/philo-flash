@@ -102,7 +102,7 @@ function Chat() {
           )
         })}
         {loading && !cleanForDisplay(messages[messages.length - 1]?.content ?? '') && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate réfléchit…</p>}
-        {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation…</p>}
+        {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation et tes fiches… ça prend environ 20 à 30 secondes ⏳</p>}
         {plan && <><PlanView plan={plan} /><button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Terminer</button></>}
         {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
         {error && !plan && !planLoading && extractEtat(messages[messages.length - 1]?.content ?? '') === 4 && (
