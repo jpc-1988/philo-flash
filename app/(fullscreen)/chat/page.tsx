@@ -77,7 +77,7 @@ function Chat() {
         setMessages([...history, { role: 'assistant', content: raw }])
       }
       const full = [...history, { role: 'assistant', content: raw } as Msg]
-      if (extractEtat(raw) === 4) generatePlan(full)
+      if (extractEtat(raw) === 5) generatePlan(full)
     } catch (e: any) {
       setMessages(history)
       setError(e?.message === 'limite' ? 'Tu as atteint la limite de messages pour ce dilemme.' : e?.message === 'jour' ? "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !" : 'Une erreur est survenue. Réessaie.')
@@ -105,7 +105,7 @@ function Chat() {
         {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation et tes fiches… ça prend environ 20 à 30 secondes ⏳</p>}
         {plan && <><PlanView plan={plan} /><button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Terminer</button></>}
         {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
-        {error && !plan && !planLoading && extractEtat(messages[messages.length - 1]?.content ?? '') === 4 && (
+        {error && !plan && !planLoading && extractEtat(messages[messages.length - 1]?.content ?? '') === 5 && (
           <button onClick={() => { setError(''); generatePlan(messages) }} className="titre rounded-full px-6 py-2" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Réessayer</button>
         )}
         <div ref={bottom} />

@@ -66,7 +66,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                 </summary>
                 <div className="mt-3 flex flex-col gap-2 text-sm">
                   {plan?.problematique && <p><b>Problématique :</b> {plan.problematique}</p>}
-                  {plan?.parties?.map((p, i) => <p key={i}><b>{['Thèse', 'Antithèse', 'Dépassement'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
+                  {plan?.parties?.map((p, i) => <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
                   {s.exigence_bac && <p><b>🎯 Attente du correcteur :</b> {s.exigence_bac}</p>}
                   {s.point_fort && <p><b>Point fort :</b> {s.point_fort}</p>}
                   {s.point_a_travailler && <p><b>À travailler :</b> {s.point_a_travailler}</p>}

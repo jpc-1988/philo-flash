@@ -14,7 +14,7 @@ const SCHEMA = {
         problematique: str,
         parties: {
           type: 'array', minItems: 3, maxItems: 3,
-          items: { type: 'object', properties: { titre: str, argument: str, auteur: str }, required: ['titre', 'argument', 'auteur'] },
+          items: { type: 'object', properties: { titre: str, nature: { type: 'string', enum: ['reponse_simple', 'fausse', 'limites', 'nouvelle_solution', 'amelioration'] }, argument: str, auteur: str }, required: ['titre', 'nature', 'argument', 'auteur'] },
         },
       },
       required: ['problematique', 'parties'],

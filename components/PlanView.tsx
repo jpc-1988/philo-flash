@@ -1,12 +1,13 @@
 export type Plan = {
   pensee_avant: string; pensee_apres: string; point_fort: string; point_a_travailler: string; exigence_bac: string
-  plan_dissertation: { problematique: string; parties: { titre: string; argument: string; auteur: string }[] }
+  plan_dissertation: { problematique: string; parties: { titre: string; nature?: string; argument: string; auteur: string }[] }
   fiches_philosophes: { nom: string; these_dans_discussion: string; contextualisation: string; comment_utiliser: string }[]
 }
 
 const box = 'rounded-xl p-4'
 const COLORS = ['#EDE6D6', '#E6D9C3', '#DCCBB0']
-const LABELS = ['Thèse', 'Antithèse', 'Dépassement']
+const LABELS = ['Partie 1 — Ta réponse simple', 'Partie 2 — Pourquoi elle ne suffit pas', 'Partie 3 — Ta réponse finale']
+const NATURE: Record<string, string> = { fausse: 'elle est fausse', limites: 'elle a des limites', nouvelle_solution: 'nouvelle solution', amelioration: 'réponse 1 améliorée' }
 
 export function PlanView({ plan }: { plan: Plan }) {
   return (
@@ -18,7 +19,8 @@ export function PlanView({ plan }: { plan: Plan }) {
       </div>
       {plan.plan_dissertation.parties.map((p, i) => (
         <div key={i} className={box} style={{ background: COLORS[i] }}>
-          <p className="titre text-lg font-semibold">{LABELS[i]} — {p.titre}</p>
+          <p className="titre text-lg font-semibold">{LABELS[i]}{p.nature && NATURE[p.nature] ? ` (${NATURE[p.nature]})` : ''}</p>
+          <p className="font-medium">{p.titre}</p>
           <p>{p.argument}</p>
           <p className="mt-1 text-sm" style={{ color: '#8B5E3C' }}>Référence : {p.auteur}</p>
         </div>
@@ -28,8 +30,8 @@ export function PlanView({ plan }: { plan: Plan }) {
         <p>{plan.exigence_bac}</p>
       </div>
       <div className={box} style={{ background: '#EDE6D6' }}>
-        <p><b>Avant :</b> {plan.pensee_avant}</p>
-        <p><b>Après :</b> {plan.pensee_apres}</p>
+        <p><b>Je pensais :</b> {plan.pensee_avant}</p>
+        <p><b>Maintenant je pense :</b> {plan.pensee_apres}</p>
         <p className="mt-2"><b>Point fort :</b> {plan.point_fort}</p>
         <p><b>À travailler :</b> {plan.point_a_travailler}</p>
       </div>
