@@ -10,7 +10,7 @@ export default function HomePage() {
 
   function start() {
     const d = getDilemmeduJour()
-    router.push(`/chat?dilemme=${encodeURIComponent(d.texte)}&notion=${encodeURIComponent(d.notion)}`)
+    router.push(`/chat?id=${d.id}`)
   }
 
   return (
