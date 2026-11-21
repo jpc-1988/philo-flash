@@ -11,7 +11,7 @@ export const anthropic = () => new Anthropic({ apiKey: process.env.ANTHROPIC_API
 
 export type Msg = { role: 'user' | 'assistant'; content: string }
 
-export async function validate(req: Request) {
+export async function validate(req: Request, opts: { plan?: boolean } = {}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: new Response('Non connecté', { status: 401 }) }
@@ -24,7 +24,7 @@ export async function validate(req: Request) {
   const ok =
     dilemme && messages.length > 0 && messages.length <= MAX_USER_MESSAGES * 2 &&
     messages.every(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length > 0 && m.content.length <= MAX_CHARS * 4) &&
-    messages[0].role === 'user' && messages[messages.length - 1].role === 'user' &&
+    messages[0].role === 'user' && messages[messages.length - 1].role === (opts.plan ? 'assistant' : 'user') &&
     messages.filter(m => m.role === 'user').every(m => m.content.length <= MAX_CHARS)
   if (!ok) return { error: new Response('Requête invalide', { status: 400 }) }
   if (messages.filter(m => m.role === 'user').length > MAX_USER_MESSAGES)

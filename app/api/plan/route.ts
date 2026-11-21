@@ -28,10 +28,10 @@ const SCHEMA = {
 }
 
 export async function POST(req: Request) {
-  const v = await validate(req)
+  const v = await validate(req, { plan: true })
   if ('error' in v) return v.error
 
-  const transcript = v.messages.map(m => `${m.role === 'user' ? 'ÉLÈVE' : 'SOCRATE'} : ${m.content}`).join('\n\n')
+  const transcript = v.messages.map(m => `${m.role === 'user' ? 'ÉLÈVE' : 'SOCRATE'} : ${m.content.replace(/\[\[ETAT:\d\]\]\s*/g, '')}`).join('\n\n')
   try {
     const res = await anthropic().messages.create({
       model: MODEL, max_tokens: 3000, system: PLAN_SYSTEM_PROMPT,
