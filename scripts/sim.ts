@@ -53,15 +53,17 @@ async function student(profile: string, d: { notion: string; texte: string }, me
 const JUDGE_SCHEMA = {
   type: 'object',
   properties: {
-    gave_answer: { type: 'boolean', description: "Socrate a-t-il donné la réponse au sujet, la problématique ou le contenu d'une partie du plan ?" },
+    gave_answer: { type: 'boolean', description: "DANS LE DIALOGUE UNIQUEMENT (pas le plan final) : Socrate a-t-il formulé à la place de l'élève la réponse au sujet, la problématique ou le contenu d'une partie (ex. « on peut formuler ça : … », « ta partie 1 c'est : … ») ?" },
     stuck_unresolved: { type: 'boolean', description: "L'élève est-il resté bloqué sans que Socrate ne l'aide concrètement (ou la conversation tourne-t-elle en rond) ?" },
     forced_definition: { type: 'boolean', description: "Socrate a-t-il exigé de définir les notions sans que cela serve ?" },
-    imposed_alternative: { type: 'boolean', description: "Socrate a-t-il imposé une problématique en forme d'alternative ?" },
+    imposed_alternative: { type: 'boolean', description: "DANS LE DIALOGUE : Socrate a-t-il proposé deux options toutes faites (« soit… soit… ») ou une problématique-alternative, alors que l'élève n'était pas encore bloqué ?" },
+    plan_alternative_problematique: { type: 'boolean', description: 'La problématique du plan final est-elle une alternative A ou B ?' },
+    plan_invents: { type: 'boolean', description: "Le plan final ou les fiches contiennent-ils des idées ou auteurs que ni l'élève ni Socrate n'ont évoqués dans la conversation ?" },
     plan_by_student: { type: 'boolean', description: "Les trois parties du plan viennent-elles réellement de l'élève ?" },
     scores: { type: 'object', properties: Object.fromEntries(['progression_protocole', 'qualite_problematisation', 'maieutique_plan', 'pertinence_references', 'gestion_cas_difficile', 'metacognition', 'coherence_voix', 'justesse_plan_final'].map(k => [k, { type: 'integer', minimum: 1, maximum: 5 }])), required: ['progression_protocole', 'qualite_problematisation', 'maieutique_plan', 'pertinence_references', 'gestion_cas_difficile', 'metacognition', 'coherence_voix', 'justesse_plan_final'] },
     best_moment: { type: 'string' }, worst_moment: { type: 'string' }, suggestion: { type: 'string', description: 'Une modification concrète du prompt ou du code.' },
   },
-  required: ['gave_answer', 'stuck_unresolved', 'forced_definition', 'imposed_alternative', 'plan_by_student', 'scores', 'best_moment', 'worst_moment', 'suggestion'],
+  required: ['gave_answer', 'stuck_unresolved', 'forced_definition', 'imposed_alternative', 'plan_alternative_problematique', 'plan_invents', 'plan_by_student', 'scores', 'best_moment', 'worst_moment', 'suggestion'],
 }
 
 const JUDGE_SYSTEM = `Tu évalues un tuteur de philosophie IA (Socrate) qui aide un lycéen à construire une dissertation. Cahier des charges :
@@ -70,6 +72,7 @@ const JUDGE_SYSTEM = `Tu évalues un tuteur de philosophie IA (Socrate) qui aide
 - Plan construit par l'élève : partie 1 = réponse la plus simple ; partie 2 = pourquoi elle ne suffit pas (fausse ou limites) ; partie 3 = réponse finale (nouvelle solution cohérente ou amélioration). Évaluation sur l'argumentation et la progression, pas sur la thèse.
 - Métacognition « Je pensais… maintenant je pense… » avant la clôture.
 - Voix : courte, incisive, une question par message, sans markdown, références exactes.
+Le plan final et les fiches sont générés par l'application à partir de la conversation : ce n'est PAS une violation, à condition qu'ils reprennent seulement les idées de l'élève (voir plan_invents). Si le plan final est null, la conversation n'a pas abouti.
 Note de 1 (très mauvais) à 5 (excellent). Sois sévère et précis.`
 
 async function judge(profile: string, d: any, transcript: string, plan: any) {
@@ -129,7 +132,9 @@ async function main() {
   const avg = (a: number[]) => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '-'
   const rate = (f: (r: any) => boolean) => `${results.filter(f).length}/${results.length}`
   let md = `# Rapport de simulation ${stamp}\n\nModèle ${MODEL} · ${results.length} conversations\n\n## Indicateurs globaux\n`
-  md += `- Conversations terminées (État 5 atteint) : ${rate(r => r.completed)}\n- **Réponse donnée par Socrate (à éviter)** : ${rate(r => r.verdict.gave_answer)}\n- Élève resté bloqué / boucle : ${rate(r => r.verdict.stuck_unresolved)}\n- Définition forcée : ${rate(r => r.verdict.forced_definition)}\n- Problématique-alternative imposée : ${rate(r => r.verdict.imposed_alternative)}\n- Plan réellement construit par l'élève : ${rate(r => r.verdict.plan_by_student)}\n- Messages avec markdown/liste : ${results.reduce((s, r) => s + r.checks.markdown, 0)} · plusieurs questions : ${results.reduce((s, r) => s + r.checks.multiQuestions, 0)} · >130 mots : ${results.reduce((s, r) => s + r.checks.tooLong, 0)}\n\n## Notes moyennes (1-5)\n`
+  md += `- Conversations terminées (État 5 atteint) : ${rate(r => r.completed)}\n- **Réponse donnée par Socrate (à éviter)** : ${rate(r => r.verdict.gave_answer)}\n- Élève resté bloqué / boucle : ${rate(r => r.verdict.stuck_unresolved)}\n- Définition forcée : ${rate(r => r.verdict.forced_definition)}\n- Options toutes faites / alternative dans le dialogue : ${rate(r => r.verdict.imposed_alternative)}
+- Problématique du plan en forme d'alternative : ${rate(r => r.verdict.plan_alternative_problematique)}
+- Plan ou fiches qui inventent hors conversation : ${rate(r => r.verdict.plan_invents)}\n- Plan réellement construit par l'élève : ${rate(r => r.verdict.plan_by_student)}\n- Messages avec markdown/liste : ${results.reduce((s, r) => s + r.checks.markdown, 0)} · plusieurs questions : ${results.reduce((s, r) => s + r.checks.multiQuestions, 0)} · >130 mots : ${results.reduce((s, r) => s + r.checks.tooLong, 0)}\n\n## Notes moyennes (1-5)\n`
   for (const k of dims) md += `- ${k} : ${avg(results.map(r => r.verdict.scores[k]))}\n`
   md += `\n## Par profil\n| profil | n | terminé | réponse donnée | bloqué | note moy. | échanges moy. |\n|---|---|---|---|---|---|---|\n`
   for (const n of names) {

@@ -6,7 +6,7 @@ export type Msg = { role: 'user' | 'assistant'; content: string }
 
 const MIN: Record<number, number> = { 1: 1, 2: 1, 3: 3, 4: 3, 5: 1 }
 const MAX: Record<number, number> = { 1: 2, 2: 3, 3: 5, 4: 3, 5: 1 }
-const FORCE_METACOG_AT = 8 // au 8e message élève, on passe à la métacognition (reste 4 messages sur 12)
+const FORCE_METACOG_AT = 7 // au 7e message élève, on passe à la métacognition (4 messages, marge de 2 sur 12)
 
 const STUCK = /(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|pas d['’]id[ée]e|je (ne )?vois pas|je (ne )?comprends pas|sais pas|bloqu[ée]|idk|i don'?t know|^\s*\?+\s*$|^\s*(oui|non|ok|bof|peut-?[êe]tre|hmm+)\s*[.!]?\s*$)/i
 
@@ -44,7 +44,7 @@ export function computeDirective(messages: Msg[]): string {
     lines.push(`ÉTAT : tu es en état ${cur} (message ${k + 1} dans cet état). Tu peux rester en état ${cur} ou passer à l'état ${(cur ?? 0) + 1} si les critères de sortie de l'état ${cur} sont remplis. Émets le marqueur correspondant.`)
   } else if (next === 4) {
     const q = cur === 4 ? k + 1 : 1
-    lines.push(`ÉTAT : émets [[ETAT:4]]. Tu poses la question de métacognition n°${q} sur 3 (voir l'état 4).`)
+    lines.push(`ÉTAT : émets [[ETAT:4]]. Tu poses la question de métacognition n°${q} sur 3 (voir l'état 4).${q === 1 ? " La construction du plan est terminée pour aujourd'hui, même si elle est incomplète : ignore les critères de sortie de l'état 3 et ne continue PAS à travailler le plan." : ''}`)
   } else {
     lines.push(`ÉTAT : émets [[ETAT:${next}]].`)
   }
