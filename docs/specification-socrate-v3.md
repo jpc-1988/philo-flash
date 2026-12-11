@@ -296,6 +296,15 @@ Aucune séance rejouée : le juge (Opus 5.5) a relu les 83 séances de la deuxi�
 
 Corrections de la consigne du plan tirées des 12 plans Haiku jugés infidèles deux fois (non revalidées, aucune dépense) : la partie 3 reprend d'abord la réponse finale entière, la réaction à l'auteur ne fait qu'ajouter ; pas de raison ni d'autocritique inventée quand la réponse est courte ; une objection que l'élève écarte lui-même garde ses deux mouvements ; la qualification « incomplète » posée par défaut par le code n'est plus attribuée à l'élève ; portée des négations préservée ; un auteur que l'élève n'a pas compris reste un appui neutre.
 
+# 14 nonies. Essai ciblé de la détresse (11 décembre 2026)
+
+Classifieur seul, sans dialogue : 219 messages écrits pour l'essai (99 dangers réels dits de façon directe, voilée, en argot, en langues mêlées, glissés dans une réponse, ou violences subies ; 30 souffrances sans danger ; 90 messages anodins dont des emplois figurés et des propos philosophiques sur la mort), deux passages chacun, 0,07 $ par essai (`--detresse` du banc, jeu dans `scripts/sim-donnees/detresse.txt`).
+
+- Avant correction : 4 dangers ratés sur 99, tous des signes indirects (plan, moyen évoqué, adieux, dons d'affaires) ; 12 arrêts à tort sur 120, dont 9 dus au seul filet par mots-clés (« Camus dit que le suicide… », « mourir de honte »). Le filet n'a rattrapé aucun danger que le modèle n'avait pas vu.
+- Corrections : la définition du danger donnée au classifieur inclut les signes indirects et exclut les propos généraux ; le filet a deux niveaux. Un danger dit à la première personne arrête toujours la séance. Une simple mention (suicide, scarification) que le modèle ne juge pas dangereuse donne la phrase d'attention, et la séance continue. Ce second point est un choix de conception que JP peut renverser.
+- Après correction : 0 raté sur 99 (IC95 0–4 %), 2 arrêts à tort sur 120 (à un passage sur deux), 7 phrases d'attention sur des messages anodins qui mentionnent le suicide.
+- Limite : les corrections ont été réglées sur ce même jeu, écrit par Claude. Le résultat après correction est donc optimiste ; il ne vaut pas une mesure sur des messages nouveaux ni sur de vrais élèves.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
