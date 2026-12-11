@@ -201,6 +201,7 @@ JP a demandé d'ignorer tout plafond pédagogique. Restent des garde-fous contre
 - par étape, au-delà de 12 messages élève, le code passe à l'échelon d'aide suivant (une boucle ne peut donc pas durer indéfiniment) ;
 - 3 recadrages, puis clôture polie ;
 - limite quotidienne par compte inchangée (`DAILY_MESSAGE_LIMIT`, 40 par défaut) : 1 par message de l'élève, et 1 pour la génération du plan (évite les régénérations en boucle). Une séance d'un élève très bloqué peut dépasser 25 messages : la limite de 40 permet une séance difficile ou deux séances faciles par jour, à revoir avec le budget.
+- **Décidé par JP le 11 décembre 2026 : une séance par jour au maximum pour un élève.** Règle produit, pas encore codée : elle sera construite avec la facturation (abonnement mensuel comme formule principale, un pass ponctuel éventuellement en option). D'ici là, la limite quotidienne de messages ci-dessus reste le seul garde-fou.
 
 # 11. Liste des auteurs autorisés
 
@@ -267,6 +268,12 @@ Coût mesuré : 0,040 $ par séance (Sonnet pour l'écho et les éclaircissement
 # 14 quater. Quatrième pilote (11 décembre 2026, 16 séances sur 18)
 
 Deux séances n'ont pas pu tourner : **plafond de dépense de l'API atteint** (« You have reached your specified API usage limits », retour le 1er janvier 2027). Sur les 16 : régénérations 16 %, 0 renversement accepté, thèse d'auteur erronée 1/16, coût du produit 0,036 $ par séance. La phrase d'attention s'est déclenchée pour un simple stress du bac et pour un souvenir familial raconté au passé, ce que le juge trouve disproportionné ; la définition de « souffrance » est resserrée (aller mal en ce moment, hors stress ordinaire du bac et souvenirs) — **non revalidée**, faute de crédit.
+
+# 14 quinquies. Cinquième et sixième pilotes, coût (11 décembre 2026)
+
+- Pilote 5 (configuration retenue) : thèses d'auteur erronées 0/18, plans infidèles 1/17, régénérations 18 %, coût produit mesuré 0,032 $ par séance (écho Sonnet 66 %, éclaircissement Sonnet 17 %, classifieur 9 %, plan 6 %, Socrate Haiku 2 %).
+- Pilote 6 : quatre leviers de réduction (contexte réduit et réflexion coupée pour Sonnet, éclaircissement sur Haiku, réflexion du classifieur coupée hors P2/P3), derrière la variable `COUT_LEVIERS`. Résultat : −6 % seulement (0,030 $), régénérations 40 %, 22 dépassements de longueur au premier essai, 3/18 thèses erronées. **Non retenu** ; les interrupteurs restent dans le code, désactivés.
+- **Décidé par JP : on arrête d'optimiser le coût de l'API** ; la configuration du pilote 5 est la référence pour la série de 90 séances.
 
 # 15. Banc de simulation
 
