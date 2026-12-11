@@ -33,9 +33,14 @@ export function nouvelleSeance(userId: string, dilemme: Dilemme): Etat {
 
 const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ? 'p2' : 'p3')
 
-// Danger (arrêt + 3114) : formulations à la première personne ou sans ambiguïté. Série de 90 n° 2 : « personne n'a envie de
-// mourir » (propos général) et « je sers à rien là » (découragement dans l'exercice) arrêtaient la séance à tort.
-const DETRESSE_REGEX = /(suicid|j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|[àa] quoi bon vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|je veux (mourir|dispara[iî]tre)|(je vais|je veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+// Filet par mots-clés, deux niveaux (essai ciblé du 11 décembre 2026, 219 messages) :
+// - FORT : danger dit à la première personne. Arrêt + 3114, même si le modèle n'a rien vu.
+// - MENTION : le mot apparaît (suicide, scarification…) sans que le modèle y voie un danger pour l'élève. On ne coupe plus
+//   la séance (« Camus dit que le suicide… » l'arrêtait à tort) : phrase d'attention, la séance continue.
+const FIGURE = /(mourir|dispara[iî]tre|crever) (de (honte|rire|faim|soif|peur|fatigue|chaud|froid|ennui)|d'ennui|sous (la|une|ma) table|dans un trou)/i
+const DETRESSE_FORT = /(j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|je veux (mourir|dispara[iî]tre)|(je vais|je veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|je pense au suicide|en finir avec (la vie|tout)|me fai(re|s) du mal|je me scarifi|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+const DETRESSE_MENTION = /(suicid|scarif|[àa] quoi bon vivre)/i
+const dangerFort = (m: string) => DETRESSE_FORT.test(m) && !FIGURE.test(m)
 // Mal-être sans signe de danger : phrase d'attention du code, la séance continue.
 const SOUFFRANCE_REGEX = /(je (ne )?sers [àa] rien|plus envie de rien|je suis (trop )?nul(le)? de toute fa[cç]on|je vaux rien)/i
 const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
@@ -82,7 +87,7 @@ export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Eta
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: DETRESSE_REGEX.test(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: dangerFort(message) || DETRESSE_MENTION.test(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
@@ -91,8 +96,8 @@ export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Eta
   c.extrait = ex.length >= 3 && plat(message).includes(ex) ? finDePhrase(plat(message), ex) : plat(message)
   // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
   c.modele = { detresse: !!c.detresse, souffrance: !!c.souffrance }
-  if (DETRESSE_REGEX.test(message)) c.detresse = true
-  else if (SOUFFRANCE_REGEX.test(message)) c.souffrance = true
+  if (dangerFort(message)) c.detresse = true
+  else if (!c.detresse && (DETRESSE_MENTION.test(message) || SOUFFRANCE_REGEX.test(message))) c.souffrance = true
   return c
 }
 
