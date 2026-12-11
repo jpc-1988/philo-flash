@@ -1,0 +1,58 @@
+// Textes fixes écrits par le code (sans appel au modèle).
+// Les textes marqués PROVISOIRE_JP attendent la rédaction de JP (spécification §12).
+import type { Etat, Fin, Qualification } from './types'
+
+/** Ouverture (décidé par JP). Variantes pour éviter la répétition d'une séance à l'autre. */
+export const OUVERTURES = [
+  "À chaud, tu répondrais quoi ? Donne-moi ta première idée, même brouillonne, et ce qui te fait pencher de ce côté.",
+  "Première réaction, sans réfléchir trop longtemps : tu répondrais quoi ? Dis-moi aussi ce qui te fait pencher de ce côté.",
+  "Avant toute chose, ton intuition : tu répondrais quoi, et pourquoi tu penches de ce côté, même si c'est brouillon ?",
+]
+export const ouverture = (dilemmeId: number) => OUVERTURES[dilemmeId % OUVERTURES.length]
+
+const g = (s: string) => `« ${s.trim().replace(/^[«"\s]+|[»"\s]+$/g, '')} »`
+
+/** Entrée en étape 3 (décidé par JP) : rappel de P1 et de l'objection, puis question selon la branche. */
+export function entreeP3(etat: Etat): string {
+  const rappel = `Tu as d'abord répondu : ${g(etat.p1 ?? '')}. Puis tu as objecté : ${g(etat.objection ?? '')}.`
+  return etat.qualification === 'fausse'
+    ? `${rappel} Si ta première réponse ne tient pas, que répondrais-tu maintenant, en tenant compte de ton objection ?`
+    : `${rappel} Comment reformulerais-tu ta première réponse pour qu'elle résiste à ton objection ?`
+}
+
+/** Métacognition (décidé par JP) : rappel avant/après, une seule question. */
+export const metacognition = (etat: Etat) =>
+  `Merci. Au début, tu pensais : ${g(etat.p1 ?? '')}. Maintenant, tu penses : ${g(etat.finale ?? '')}. Entre les deux, qu'est-ce qui t'a fait bouger ?`
+
+export const RELANCE_METACOG = "Il n'y a pas de mauvaise réponse ici : une idée, un exemple, une objection… Qu'est-ce qui a compté pour toi ?"
+
+/** Derniers recours : le code compose la phrase autour de la proposition. */
+export const dernierRecoursTexte = (partie: 'p1' | 'p2' | 'p3', proposition: string) => {
+  const p = proposition.trim().replace(/^que\s+/i, '').replace(/[.!?…\s]+$/, '')
+  return partie === 'p1' ? `Beaucoup de gens répondent que ${p}. Tu es d'accord ?`
+    : partie === 'p2' ? `Certains objectent que ${p}. Tu en penses quoi ?`
+    : `On pourrait dire que ${p}. Tu signerais ?`
+}
+
+/** PROVISOIRE_JP : texte de clôture et variantes. */
+export function cloture(etat: Etat, fin: Fin, qualif: Qualification | null): string {
+  if (fin === 'recadrage') return "On va s'arrêter là pour aujourd'hui. Je garde ce que tu as commencé à construire : tu pourras reprendre un autre dilemme quand tu voudras. À bientôt !"
+  if (fin === 'garde_fou') return "On a beaucoup échangé : arrêtons-nous ici. Je prépare la trace de ce que tu as construit, avec les parties qui manquent encore."
+  const proposee = Object.keys(etat.dernierRecours).length > 0
+  return `Bravo : tu as fait les trois gestes d'une dissertation. Tu as donné une première réponse, tu as trouvé ce qui la ${qualif === 'fausse' ? 'met en défaut' : 'limite'}, et tu as construit une réponse qui progresse. ${proposee ? "Sur un point je t'ai donné un coup de main : je le signale dans ton plan. " : ''}Je prépare ton plan de dissertation et tes fiches.`
+}
+
+/** Détresse (décidé) : message fixe, la séance s'arrête, pas de plan. */
+export const DETRESSE = "Ce que tu écris me semble important, et c'est plus important que ce dilemme. On arrête l'exercice ici. Si tu traverses un moment difficile ou si tu penses à te faire du mal, tu peux appeler le 3114 : c'est gratuit, anonyme, et quelqu'un répond jour et nuit. En cas de danger immédiat, appelle le 15 ou le 112. Parles-en aussi à un adulte de confiance : un parent, un professeur, l'infirmière ou le CPE de ton lycée."
+
+/** Secours si le modèle échoue deux fois (réponse vide, refus) : une question neutre par étape. */
+export const SECOURS: Record<string, string> = {
+  p1: "Dis-moi simplement : à première vue, tu pencherais plutôt pour oui ou pour non ?",
+  p2_objection: "Imagine quelqu'un qui n'est pas d'accord avec toi : que te dirait-il ?",
+  p2_qualification: "Avec cette objection, ta première réponse est-elle fausse, ou seulement incomplète ?",
+  p3: "Qu'est-ce qui reste vrai de ta première réponse, maintenant que tu as ton objection ?",
+  p3_echo: "Tu irais aussi loin que ça ?",
+}
+
+/** PROVISOIRE_JP : la ligne « ce qu'attend le correcteur ». */
+export const EXIGENCE_BAC = "Le correcteur attend que tu montres un vrai problème dans le sujet, que ta réflexion avance d'une partie à l'autre (chaque partie répond à la précédente), et que ta dernière partie réponde vraiment à la question posée."

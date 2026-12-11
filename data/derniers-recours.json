@@ -1,0 +1,228 @@
+{
+  "1": {
+    "dilemme": "Une application gratuite te propose de choisir tes études à ta place grâce à un algorithme qui ne se trompe jamais. Tu acceptes ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "2": {
+    "dilemme": "Dans une ville, des caméras rendent les vols presque impossibles, mais chacun est surveillé en permanence. Est-ce un progrès pour la liberté ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "3": {
+    "dilemme": "Ton ami décide de tout quitter pour un projet risqué que tu juges absurde. As-tu le droit de l'en empêcher ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "4": {
+    "dilemme": "On te propose une pilule qui te rend heureux toute ta vie, au prix d'une vie imaginaire. Tu la prends ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "5": {
+    "dilemme": "Un ami est heureux dans une vie très confortable mais sans ambition. Peut-on lui dire qu'il se trompe sur son bonheur ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "6": {
+    "dilemme": "Faut-il renoncer à certains plaisirs pour être heureux à long terme ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "7": {
+    "dilemme": "Tu découvres que ton meilleur ami triche à un examen important. Dois-tu le dénoncer ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "8": {
+    "dilemme": "Un médecin peut sauver cinq patients en sacrifiant un seul malade en bonne santé. Doit-il le faire ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "9": {
+    "dilemme": "On te demande d'obéir à un ordre que tu juges injuste. Où s'arrête ton devoir d'obéissance ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "10": {
+    "dilemme": "Ton grand-père très malade te demande si son état est grave. Lui dis-tu toute la vérité ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "11": {
+    "dilemme": "Sur les réseaux, chacun semble avoir « sa » vérité. Existe-t-il quand même une vérité pour tous ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "12": {
+    "dilemme": "Une information fausse rend heureux tout un groupe. Faut-il la corriger ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "13": {
+    "dilemme": "Un ami croyant te dit que sa foi n'a pas besoin de preuves. Peut-on croire sans raisons ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "14": {
+    "dilemme": "Une société sans aucune religion serait-elle plus libre ou plus fragile ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "15": {
+    "dilemme": "Faut-il respecter une croyance que l'on juge contraire à la raison ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "16": {
+    "dilemme": "Un voleur a volé du pain pour nourrir ses enfants. Faut-il le punir comme les autres ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "17": {
+    "dilemme": "Deux élèves font la même faute, mais l'un a plus de difficultés que l'autre. Faut-il les traiter de la même façon ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "18": {
+    "dilemme": "Une loi est légale mais te semble injuste. As-tu le droit de la désobéir ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "19": {
+    "dilemme": "Pendant une épidémie, l'État impose des restrictions strictes. Jusqu'où peut-il limiter nos libertés ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "20": {
+    "dilemme": "Sans État ni police, vivrions-nous plus librement ou dans la peur ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "21": {
+    "dilemme": "Un citoyen doit-il obéir à un gouvernement qu'il n'a pas choisi ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "22": {
+    "dilemme": "Un robot peut faire ton futur métier mieux que toi. Cela te libère-t-il ou te dévalorise-t-il ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "23": {
+    "dilemme": "Est-il possible d'être heureux dans un travail qu'on n'aime pas ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "24": {
+    "dilemme": "Faut-il que chacun travaille pour avoir droit à un revenu ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "25": {
+    "dilemme": "Une intelligence artificielle écrit tes devoirs sans que le professeur le remarque. Où est le problème ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "26": {
+    "dilemme": "Si on pouvait améliorer génétiquement ses enfants, faudrait-il l'interdire ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "27": {
+    "dilemme": "La technique nous rend-elle plus libres ou plus dépendants ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "28": {
+    "dilemme": "Une œuvre d'art te dégoûte mais tout le monde dit qu'elle est géniale. Qui a raison ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "29": {
+    "dilemme": "Une IA crée un tableau sans qu'on puisse le distinguer d'un tableau de maître. Est-ce de l'art ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "30": {
+    "dilemme": "Peut-on admirer l'œuvre d'un artiste dont on condamne la vie ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "31": {
+    "dilemme": "Un robot dit qu'il souffre. Comment saurais-tu si c'est vrai ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "32": {
+    "dilemme": "Peut-on être responsable d'un acte que l'on regrette sans l'avoir vraiment voulu ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "33": {
+    "dilemme": "Se connaître soi-même est-il possible ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "34": {
+    "dilemme": "Tu fais une gaffe que tu appelles « un lapsus ». Révèle-t-elle ce que tu penses vraiment ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "35": {
+    "dilemme": "Si nos choix dépendent de forces dont nous n'avons pas conscience, peut-on encore être responsables ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "36": {
+    "dilemme": "Faut-il chercher à connaître ses désirs cachés, ou vaut-il mieux les ignorer ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "37": {
+    "dilemme": "Tu apprends qu'un camarade te juge très différemment de ce que tu pensais. Doit-on croire le regard des autres sur soi ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "38": {
+    "dilemme": "Peut-on vraiment comprendre ce que ressent quelqu'un d'autre ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "39": {
+    "dilemme": "Ai-je besoin des autres pour devenir moi-même ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "40": {
+    "dilemme": "Dans une langue qui n'a pas de mot pour « liberté », peut-on penser la liberté ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "41": {
+    "dilemme": "Les mots peuvent-ils blesser autant que les actes ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "42": {
+    "dilemme": "Penser sans les mots est-il possible ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "43": {
+    "dilemme": "Ton intuition te dit une chose et ton raisonnement une autre. Auquel te fier ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "44": {
+    "dilemme": "Peut-on tout expliquer par la raison, y compris l'amour ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "45": {
+    "dilemme": "La science peut-elle répondre à toutes les questions que l'on se pose ?",
+    "opinion_commune": null,
+    "objection": null
+  },
+  "_PROVISOIRE_JP": "Textes de dernier recours à rédiger par JP (spécification §12). Laisser null : Socrate génère une proposition provisoire. opinion_commune = étape 1 (« Beaucoup de gens répondent que … »), objection = étape 2 (« Certains objectent que … »). Écrire une proposition qui peut suivre « que », sans majuscule ni point final."
+}

@@ -1,0 +1,254 @@
+// Moteur de dialogue de Socrate v3 : le code pilote l'arbre (spécification §5–6).
+// Un tour = classification du message de l'élève → transition décidée par le code → carte remise à Socrate
+// (ou texte fixe) → contrôles → une régénération au plus → mise à jour de l'état.
+import type Anthropic from '@anthropic-ai/sdk'
+import { CARTES, rendreCarte, type Carte } from './cartes'
+import { controler, decouper } from './check'
+import { appelJSON, appelTexte, accepteSystemeEnCours, schemaStrict, type Config, type Journal, type LLM } from './llm'
+import { CLASSIFIEUR, DEFINITIONS, DERNIER_RECOURS, SOCLE } from './prompts'
+import { cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
+import type { Appel, Classement, Dilemme, Etape, Etat, Fin, Partie, TraceTour } from './types'
+
+export const MAX_MESSAGES_SEANCE = 40   // garde-fou technique (spécification §10)
+export const MAX_MESSAGES_ETAPE = 12
+export const MAX_RECADRAGES = 3
+const MAX_TENTATIVES = 2
+const ECHELON_DERNIER_RECOURS: Record<Partie, number> = { p1: 4, p2: 5, p3: 5 }
+
+/** Textes de dernier recours rédigés par JP (data/derniers-recours.json) ; absents = génération provisoire. */
+export type DerniersRecoursJP = Record<string, { opinion_commune?: string | null; objection?: string | null } | undefined>
+
+export type Options = { journal?: Journal; derniersRecours?: DerniersRecoursJP }
+
+export function nouvelleSeance(userId: string, dilemme: Dilemme): Etat {
+  return {
+    v: 3, userId, dilemmeId: dilemme.id, etape: 'p1',
+    transcript: [{ role: 'socrate', texte: ouverture(dilemme.id), etape: 'p1', code: 'ouverture' }],
+    nEleve: 0, messagesEtape: 0, p1: null, objection: null, qualification: null, qualificationParDefaut: false,
+    finale: null, nuance: null, declic: null, echelon: { p1: 0, p2: 0, p3: 0 }, dernierRecours: {}, tentatives: {},
+    recadrages: 0, relanceMetacog: 0, renversementsP3: 0, qualifRelances: 0, auteurs: [], defauts: [], fin: null,
+  }
+}
+
+const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ? 'p2' : 'p3')
+
+const DETRESSE_REGEX = /(suicid|me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|envie de mourir|plus envie de vivre|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
+
+const ETIQUETTE_PROGRES: Record<string, string> = {
+  p1: 'position_raison', p2_objection: 'objection', p2_qualification: 'flou', p3: 'reponse_finale', p3_echo: 'reponse', metacog: 'reponse',
+}
+
+/** Étiquette le message de l'élève. En cas d'échec de l'appel, repli prudent par expressions régulières. */
+async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, message: string, journal: Journal): Promise<Classement> {
+  const defs = DEFINITIONS[etat.etape]
+  const derniereSocrate = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte ?? ''
+  const contenu = [
+    `ÉTAPE : ${etat.etape}`,
+    'ÉTIQUETTES POSSIBLES :', ...Object.entries(defs).map(([k, v]) => `- ${k} : ${v}`),
+    `DILEMME : ${dilemme.texte}`,
+    etat.p1 ? `PREMIÈRE RÉPONSE DE L'ÉLÈVE : « ${etat.p1} »` : '',
+    etat.objection ? `SON OBJECTION : « ${etat.objection} »` : '',
+    etat.qualification ? `IL JUGE SA PREMIÈRE RÉPONSE : ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}` : '',
+    etat.etape === 'p3' ? "À L'ÉTAPE 3 : reprend_p1 = la réponse garde quelque chose de la première réponse (sa raison, ou un cas où elle vaut) ; repond_objection = elle répond à l'objection ; coherent_qualification = elle va dans le sens de la qualification (fausse → nouvelle réponse ; incomplète → première réponse améliorée)." : '',
+    `DERNIER MESSAGE DE SOCRATE : ${derniereSocrate}`,
+    `MESSAGE DE L'ÉLÈVE À ÉTIQUETER : « ${message} »`,
+  ].filter(Boolean).join('\n')
+  const schema = schemaStrict({
+    etiquette: { type: 'string', enum: Object.keys(defs) },
+    extrait: { type: 'string' }, detresse: { type: 'boolean' },
+    reprend_p1: { type: 'boolean' }, repond_objection: { type: 'boolean' }, coherent_qualification: { type: 'boolean' },
+  })
+  let c: Classement | null = null
+  try { c = await appelJSON<Classement>(llm, 'classifieur', cfg.classifieur, CLASSIFIEUR, contenu, schema, journal) } catch (e) { console.error('classifieur', e) }
+  if (!c || !(c.etiquette in defs)) {
+    c = {
+      etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
+      extrait: message, detresse: DETRESSE_REGEX.test(message), reprend_p1: true, repond_objection: true, coherent_qualification: true,
+    }
+  }
+  // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
+  const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").trim()
+  const ex = plat(c.extrait ?? '').replace(/^[«"\s]+|[»"\s]+$/g, '')
+  c.extrait = ex.length >= 3 && plat(message).includes(ex) ? ex : plat(message)
+  return c
+}
+
+function messagesPourSocrate(dilemme: Dilemme, etat: Etat, consigne: string, model: string): Anthropic.MessageParam[] {
+  const m: Anthropic.MessageParam[] = [{ role: 'user', content: `Dilemme du jour (notion : ${dilemme.notion}), affiché à l'élève : « ${dilemme.texte} »` }]
+  for (const l of etat.transcript) m.push({ role: l.role === 'eleve' ? 'user' : 'assistant', content: l.texte })
+  if (accepteSystemeEnCours(model)) m.push({ role: 'system', content: consigne })
+  else {
+    const last = m[m.length - 1]
+    m[m.length - 1] = { role: 'user', content: `${last.content as string}\n\n<consigne_du_code>\n${consigne}\n</consigne_du_code>` }
+  }
+  return m
+}
+
+function contexte(etat: Etat, remarque?: string): string {
+  return ['CONTEXTE (phrases de l\'élève enregistrées par le code) :',
+    `Étape : ${etat.etape}`,
+    etat.p1 ? `Première réponse : « ${etat.p1} »` : 'Première réponse : pas encore formulée',
+    etat.objection ? `Objection : « ${etat.objection} »` : '',
+    etat.qualification ? `Il juge sa première réponse ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}.` : '',
+    remarque ? `REMARQUE À GLISSER BRIÈVEMENT, sans question supplémentaire : ${remarque}` : '',
+  ].filter(Boolean).join('\n')
+}
+
+type Reponse = { texte: string; code: string; auteur?: string | null; essais: number; defauts: string[][] }
+
+/** Fait parler Socrate avec une carte, contrôle, régénère une fois, garde le moins mauvais essai. */
+async function parler(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, carte: Carte, journal: Journal, remarque?: string): Promise<Reponse> {
+  const base = rendreCarte(carte, contexte(etat, remarque))
+  const eleve = [dilemme.texte, ...etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte)]
+  const essais: { brut: string; d: string[] }[] = []
+  for (let i = 0; i < 2; i++) {
+    const consigne = i === 0 ? base
+      : `${base}\n\nTON ESSAI PRÉCÉDENT A ÉTÉ REFUSÉ PAR LE CONTRÔLE AUTOMATIQUE.\nEssai refusé : ${decouper(essais[0].brut).visible}\nDéfauts : ${essais[0].d.join(' ; ')}\nRéécris ta réponse en corrigeant ces défauts.`
+    let brut = '', stop: string | null = null
+    try { ({ texte: brut, stop } = await appelTexte(llm, 'socrate', cfg.socrate, SOCLE, messagesPourSocrate(dilemme, etat, consigne, cfg.socrate.model), journal)) }
+    catch (e) { console.error('socrate', e); brut = '' }
+    const d = controler(brut, stop, { carte, eleve })
+    essais.push({ brut, d })
+    if (!d.length) break
+  }
+  const valides = essais.filter(e => decouper(e.brut).visible)
+  if (!valides.length) return { texte: SECOURS[etat.etape] ?? SECOURS.p1, code: `${carte.id}:secours`, auteur: null, essais: essais.length, defauts: essais.map(e => e.d) }
+  const choisi = valides.reduce((a, b) => (b.d.length <= a.d.length ? b : a))
+  const { visible, auteur } = decouper(choisi.brut)
+  if (choisi.d.length) etat.defauts.push(`${carte.id} : ${choisi.d.join(' ; ')}`)
+  if (auteur) etat.auteurs.push({ nom: auteur, phrase: visible, etape: etat.etape })
+  return { texte: visible, code: carte.id, auteur, essais: essais.length, defauts: essais.map(e => e.d) }
+}
+
+async function proposition(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, partie: Partie, opts: Options, journal: Journal): Promise<string | null> {
+  const jp = opts.derniersRecours?.[String(dilemme.id)]
+  if (partie === 'p1' && jp?.opinion_commune) return jp.opinion_commune
+  if (partie === 'p2' && jp?.objection) return jp.objection
+  const demande = partie === 'p1' ? `Rédige l'opinion la plus répandue sur ce dilemme, avec sa raison la plus courante.`
+    : partie === 'p2' ? `Rédige une objection courante et simple à cette première réponse de l'élève : « ${etat.p1} ».`
+    : `Rédige une réponse finale qui garde quelque chose de la première réponse de l'élève (« ${etat.p1} ») et répond à son objection (« ${etat.objection} »), en allant dans le sens de sa qualification (${etat.qualification === 'fausse' ? 'la première réponse est fausse : nouvelle réponse' : 'la première réponse est incomplète : réponse améliorée'}).`
+  try {
+    const r = await appelJSON<{ proposition: string }>(llm, 'dernier_recours', cfg.socrate, DERNIER_RECOURS,
+      `Dilemme : « ${dilemme.texte} »\n${demande}`, schemaStrict({ proposition: { type: 'string' } }), journal)
+    return r?.proposition?.trim() || null
+  } catch (e) { console.error('dernier recours', e); return null }
+}
+
+export type ResultatTour = { etat: Etat; reponse: string; trace: TraceTour }
+
+export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat, message: string, opts: Options = {}): Promise<ResultatTour> {
+  if (etatIn.fin) throw new Error('séance terminée')
+  const etat: Etat = structuredClone(etatIn)
+  const appels: Appel[] = []
+  const journal: Journal = a => { appels.push(a); opts.journal?.(a) }
+  const etapeAvant = etat.etape
+  const texte = message.trim()
+  etat.transcript.push({ role: 'eleve', texte, etape: etat.etape })
+  etat.nEleve++; etat.messagesEtape++
+
+  let rep: Reponse
+  let classement: Classement | null = null
+  const fixe = (t: string, code: string): Reponse => ({ texte: t, code, essais: 0, defauts: [] })
+  const terminer = (fin: Fin): Reponse => {
+    etat.fin = fin; etat.etape = 'fini'
+    return fixe(fin === 'detresse' ? DETRESSE : cloture(etat, fin, etat.qualification), `cloture:${fin}`)
+  }
+  const changer = (e: Etape) => { etat.etape = e; etat.messagesEtape = 0 }
+  const carte = (id: string, remarque?: string) => parler(llm, cfg, dilemme, etat, CARTES[id], journal, remarque)
+  const tentative = (id: string) => (etat.tentatives[id] = (etat.tentatives[id] ?? 0) + 1)
+
+  const recadrer = async () => (++etat.recadrages > MAX_RECADRAGES ? terminer('recadrage') : carte('recadrer'))
+  const aider = async (partie: Partie): Promise<Reponse> => {
+    const n = ++etat.echelon[partie]
+    if (n < ECHELON_DERNIER_RECOURS[partie]) return carte(`${partie}_aide${n}`)
+    const p = await proposition(llm, cfg, dilemme, etat, partie, opts, journal)
+    if (!p) { etat.echelon[partie]--; return carte(`${partie}_aide${ECHELON_DERNIER_RECOURS[partie] - 1}`) }
+    etat.dernierRecours[partie] = p
+    return fixe(dernierRecoursTexte(partie, p), `${partie}_dernier_recours`)
+  }
+  const avancerP1 = async (p1: string) => { etat.p1 = p1; const r = await carte('p1_avancer'); changer('p2_objection'); return r }
+  const avancerP2 = async (obj: string) => { etat.objection = obj; const r = await carte('p2_avancer'); changer('p2_qualification'); return r }
+  const avancerP3 = async (fin: string, remarque?: string) => { etat.finale = fin; const r = await carte('p3_avancer', remarque); changer('p3_echo'); return r }
+
+  if (etat.nEleve > MAX_MESSAGES_SEANCE) rep = terminer('garde_fou')
+  else {
+    classement = await classer(llm, cfg, dilemme, etat, texte, journal)
+    etat.transcript[etat.transcript.length - 1].code = classement.etiquette
+    let lab = classement.etiquette
+    const ex = classement.extrait
+    const partie = partieDe(etat.etape)
+    const enAttente = etat.dernierRecours[partie] && !(partie === 'p1' ? etat.p1 : partie === 'p2' ? etat.objection : etat.finale)
+    if (etat.messagesEtape > MAX_MESSAGES_ETAPE && ['p1', 'p2_objection', 'p3'].includes(etat.etape) && lab !== 'provocation') lab = 'bloque'
+
+    if (classement.detresse) rep = terminer('detresse')
+    else if (lab === 'provocation') rep = await recadrer()
+    else if (enAttente && ['p1', 'p2_objection', 'p3'].includes(etat.etape)) {
+      // Après un dernier recours : la réponse de l'élève est acceptée ; la partie sera marquée « proposée ».
+      const dr = etat.dernierRecours[partie]!
+      const propre = (l: string[]) => (l.includes(lab) && ex.split(/\s+/).length >= 4 ? ex : dr)
+      rep = etat.etape === 'p1' ? await avancerP1(propre(['position_raison', 'position_sans_raison', 'trop_particulier']))
+        : etat.etape === 'p2_objection' ? await avancerP2(propre(['objection', 'situation_sans_conclusion', 'objection_a_cote']))
+        : await avancerP3(propre(['reponse_finale', 'compromis_mou']))
+    } else switch (etat.etape) {
+      case 'p1':
+        rep = lab === 'position_raison' ? await avancerP1(ex)
+          : lab === 'position_sans_raison' ? (tentative('p1_raison') <= MAX_TENTATIVES ? await carte('p1_raison') : await avancerP1(ex))
+          : lab === 'trop_particulier' ? (tentative('p1_generalite') <= MAX_TENTATIVES ? await carte('p1_generalite') : await avancerP1(ex))
+          : lab === 'hesitation' ? (tentative('p1_choisir') <= MAX_TENTATIVES ? await carte('p1_choisir') : await avancerP1(ex))
+          : lab === 'a_cote' ? await carte('ramener')
+          : await aider('p1')
+        break
+      case 'p2_objection':
+        rep = lab === 'objection' ? await avancerP2(ex)
+          : lab === 'situation_sans_conclusion' ? (tentative('p2_conclure') <= MAX_TENTATIVES ? await carte('p2_conclure') : await avancerP2(ex))
+          : lab === 'exemple_confirmant' ? (tentative('p2_inverse') <= MAX_TENTATIVES ? await carte('p2_inverse') : await aider('p2'))
+          : lab === 'objection_a_cote' ? (tentative('p2_ramener') <= MAX_TENTATIVES ? await carte('p2_ramener') : await avancerP2(ex))
+          : lab === 'renversement_sec' || lab === 'saut_synthese' ? (tentative('p2_bouger') <= MAX_TENTATIVES ? await carte('p2_bouger') : await avancerP2(ex))
+          : lab === 'a_cote' ? await carte('ramener')
+          : await aider('p2')
+        break
+      case 'p2_qualification':
+        if (lab === 'fausse' || lab === 'incomplete') etat.qualification = lab
+        else if (++etat.qualifRelances <= 1) { rep = await carte('p2_qualif_relance'); break }
+        else { etat.qualification = 'incomplete'; etat.qualificationParDefaut = true }
+        changer('p3')
+        rep = fixe(entreeP3(etat), 'entree_p3')
+        break
+      case 'p3': {
+        if (lab === 'reponse_finale' && !classement.repond_objection) lab = 'repetition_p1'
+        else if (lab === 'reponse_finale' && !classement.reprend_p1) lab = 'renversement'
+        const remarque = classement.coherent_qualification ? undefined
+          : `sa réponse ne va pas tout à fait dans le sens de ce qu'il avait dit (sa première réponse était ${etat.qualification === 'fausse' ? 'fausse : il fallait une nouvelle réponse' : 'incomplète : il fallait l\'améliorer'}) ; signale-le en une demi-phrase, sans bloquer.`
+        rep = lab === 'reponse_finale' ? await avancerP3(ex, remarque)
+          : lab === 'renversement' ? (++etat.renversementsP3 <= 1 ? await carte('p3_renversement') : await aider('p3'))
+          : lab === 'compromis_mou' ? (tentative('p3_critere') <= MAX_TENTATIVES ? await carte('p3_critere') : await aider('p3'))
+          : lab === 'repetition_p1' ? (tentative('p3_integrer') <= MAX_TENTATIVES ? await carte('p3_integrer') : await aider('p3'))
+          : lab === 'a_cote' ? await carte('ramener')
+          : await aider('p3')
+        break
+      }
+      case 'p3_echo':
+        etat.nuance = texte
+        changer('metacog')
+        rep = fixe(metacognition(etat), 'metacognition')
+        break
+      case 'metacog':
+        if (lab !== 'reponse' && ++etat.relanceMetacog <= 1) { rep = fixe(RELANCE_METACOG, 'relance_metacog'); break }
+        etat.declic = lab === 'reponse' ? texte : null
+        rep = terminer('normale')
+        break
+      default:
+        throw new Error(`étape inattendue : ${etat.etape}`)
+    }
+  }
+
+  etat.transcript.push({ role: 'socrate', texte: rep.texte, etape: etapeAvant, code: rep.code, auteur: rep.auteur ?? null })
+  return {
+    etat, reponse: rep.texte,
+    trace: { etapeAvant, etapeApres: etat.etape, classement, action: rep.code, essais: rep.essais, defauts: rep.defauts, appels },
+  }
+}
+
+/** Le plan est possible si la séance est finie autrement que par détresse et qu'au moins la première réponse existe. */
+export const planPossible = (etat: Etat) => !!etat.fin && etat.fin !== 'detresse' && !!etat.p1

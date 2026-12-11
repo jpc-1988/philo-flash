@@ -1,24 +1,22 @@
-import { anthropic, MODEL, validate } from '@/lib/chat-server'
-import { PLAN_SYSTEM_PROMPT } from '@/lib/socrate-prompt'
-import { PLAN_SCHEMA } from '@/lib/plan-schema'
+import { anthropic, config, consommer, lireCorps, trouverDilemme, utilisateur } from '@/lib/chat-server'
+import { planPossible } from '@/lib/socrate/engine'
+import { verifier } from '@/lib/socrate/jeton'
+import { genererPlan } from '@/lib/socrate/plan'
 
 export const maxDuration = 60
 
 export async function POST(req: Request) {
-  const v = await validate(req, { plan: true })
-  if ('error' in v) return v.error
-
-  const transcript = v.messages.map(m => `${m.role === 'user' ? 'ÉLÈVE' : 'SOCRATE'} : ${m.content.replace(/\[\[ETAT:\d\]\]\s*/g, '')}`).join('\n\n')
+  const { supabase, user } = await utilisateur()
+  if (!user) return new Response('Non connecté', { status: 401 })
+  const body = await lireCorps(req)
+  const dilemme = trouverDilemme(body?.dilemmeId)
+  const etat = verifier(body?.jeton, user.id)
+  if (!dilemme || !etat || etat.dilemmeId !== dilemme.id || !planPossible(etat)) return new Response('Requête invalide', { status: 400 })
+  const refus = await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
+  if (refus) return refus
   try {
-    const res = await anthropic().messages.create({
-      model: MODEL, max_tokens: 2000, system: PLAN_SYSTEM_PROMPT,
-      tools: [{ name: 'rendre_synthese', description: "Rend la synthèse personnalisée de l'élève.", input_schema: PLAN_SCHEMA as any }],
-      tool_choice: { type: 'tool', name: 'rendre_synthese' },
-      messages: [{ role: 'user', content: `Notion : ${v.dilemme.notion}\nDilemme : ${v.dilemme.texte}\n\nConversation :\n\n${transcript}` }],
-    })
-    const block = res.content.find(b => b.type === 'tool_use')
-    if (!block || block.type !== 'tool_use') return new Response('Plan indisponible', { status: 502 })
-    return Response.json(block.input)
+    const plan = await genererPlan(anthropic(), config(), dilemme, etat)
+    return plan ? Response.json(plan) : new Response('Plan indisponible', { status: 502 })
   } catch (e) {
     console.error('plan error', e)
     return new Response('Erreur du service', { status: 502 })

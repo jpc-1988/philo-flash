@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 
-type Partie = { titre: string; argument: string; auteur: string }
+// v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
+type Partie = { titre: string; argument: string; auteur: string; phrase_eleve?: string | null; exemple?: string | null; proposee?: boolean }
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,9 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                 </summary>
                 <div className="mt-3 flex flex-col gap-2 text-sm">
                   {plan?.problematique && <p><b>Problématique :</b> {plan.problematique}</p>}
-                  {plan?.parties?.map((p, i) => <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
+                  {plan?.parties?.map((p, i) => 'phrase_eleve' in p
+                    ? <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} :</b> {p.phrase_eleve ? <>« {p.phrase_eleve} »{p.proposee ? ' (proposée)' : ''}{p.exemple && <><br /><i>Exemple : {p.exemple}</i></>}</> : <i>à toi de la formuler</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
+                    : <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
                   {s.exigence_bac && <p><b>🎯 Attente du correcteur :</b> {s.exigence_bac}</p>}
                   {s.point_fort && <p><b>Point fort :</b> {s.point_fort}</p>}
                   {s.point_a_travailler && <p><b>À travailler :</b> {s.point_a_travailler}</p>}

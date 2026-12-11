@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import dilemmes from '@/data/dilemmes.json'
-import { cleanForDisplay, extractEtat } from '@/lib/markers'
 import { createClient } from '@/lib/supabase/client'
 import { PlanView, type Plan } from '@/components/PlanView'
 
@@ -13,22 +12,34 @@ function Chat() {
   const id = Number(useSearchParams().get('id'))
   const dilemme = (dilemmes as { id: number; notion: string; texte: string }[]).find(d => d.id === id)
 
-  const [messages, setMessages] = useState<Msg[]>([]) // contenu brut (avec marqueurs)
+  const [messages, setMessages] = useState<Msg[]>([])
+  const [jeton, setJeton] = useState<string | null>(null)
+  const [termine, setTermine] = useState(false)
+  const [planAttendu, setPlanAttendu] = useState(false)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [planLoading, setPlanLoading] = useState(false)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [error, setError] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
+  const ouvert = useRef(false)
 
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, plan, planLoading])
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, plan, planLoading, loading])
   useEffect(() => { if (!dilemme) router.replace('/') }, [dilemme, router])
+  useEffect(() => {
+    if (!dilemme || ouvert.current) return
+    ouvert.current = true
+    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dilemmeId: id }) })
+      .then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json() })
+      .then(d => { setMessages([{ role: 'assistant', content: d.reponse }]); setJeton(d.jeton) })
+      .catch(() => setError('Impossible de démarrer la séance. Recharge la page.'))
+  }, [dilemme, id])
   if (!dilemme) return null
 
-  async function generatePlan(history: Msg[]) {
-    setPlanLoading(true)
+  async function generatePlan(j: string) {
+    setPlanLoading(true); setError('')
     try {
-      const res = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, dilemmeId: id }) })
+      const res = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: j, dilemmeId: id }) })
       if (!res.ok) throw new Error(await res.text())
       const p: Plan = await res.json()
       setPlan(p)
@@ -51,6 +62,7 @@ function Chat() {
       p_point_fort: p.point_fort, p_point_a_travailler: p.point_a_travailler,
     })
     if (e1 || !sessionId) { console.error('[Philo Flash] sauvegarde session', e1); return }
+    if (!p.fiches_philosophes.length) return
     const { error: e2 } = await supabase.from('fiches_philosophes').insert(
       p.fiches_philosophes.map(f => ({ user_id: user.id, session_id: sessionId, notion: dilemme!.notion, dilemme: dilemme!.texte, nom: f.nom, contextualisation: f.contextualisation, these_dans_discussion: f.these_dans_discussion, comment_utiliser: f.comment_utiliser }))
     )
@@ -59,28 +71,27 @@ function Chat() {
 
   async function send() {
     const text = input.trim()
-    if (!text || loading || plan || planLoading) return
+    if (!text || loading || termine || !jeton) return
     setError(''); setInput('')
-    const history: Msg[] = [...messages, { role: 'user', content: text }]
-    setMessages([...history, { role: 'assistant', content: '' }])
+    const avant = messages
+    setMessages([...avant, { role: 'user', content: text }])
     setLoading(true)
     try {
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, dilemmeId: id }) })
-      if (!res.ok || !res.body) {
+      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, message: text, dilemmeId: id }) })
+      if (!res.ok) {
         const t = await res.text()
-        throw new Error(t === 'limite_messages' ? 'limite' : t === 'limite_jour' ? 'jour' : t)
+        throw new Error(t === 'limite_jour' ? 'jour' : t)
       }
-      const reader = res.body.getReader(); const dec = new TextDecoder(); let raw = ''
-      for (;;) {
-        const { done, value } = await reader.read(); if (done) break
-        raw += dec.decode(value, { stream: true })
-        setMessages([...history, { role: 'assistant', content: raw }])
+      const d = await res.json()
+      setMessages([...avant, { role: 'user', content: text }, { role: 'assistant', content: d.reponse }])
+      setJeton(d.jeton)
+      if (d.termine) {
+        setTermine(true)
+        if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) }
       }
-      const full = [...history, { role: 'assistant', content: raw } as Msg]
-      if (extractEtat(raw) === 5) generatePlan(full)
     } catch (e: any) {
-      setMessages(history)
-      setError(e?.message === 'limite' ? 'Tu as atteint la limite de messages pour ce dilemme.' : e?.message === 'jour' ? "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !" : 'Une erreur est survenue. Réessaie.')
+      setMessages(avant); setInput(text)
+      setError(e?.message === 'jour' ? "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !" : 'Une erreur est survenue. Réessaie.')
     } finally { setLoading(false) }
   }
 
@@ -91,29 +102,27 @@ function Chat() {
         <p className="titre text-xl font-semibold" style={{ color: '#6B1E2E' }}>{dilemme.texte}</p>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
-        <p className="rounded-2xl p-3 text-center italic" style={{ color: '#8B5E3C' }}>Dis-moi ce qui te vient spontanément à l&apos;esprit quand tu réfléchis à cette question 💭</p>
-        {messages.map((m, i) => {
-          const t = m.role === 'assistant' ? cleanForDisplay(m.content) : m.content
-          if (!t) return null
-          return (
-            <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
-              <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2" style={m.role === 'user' ? { background: '#6B1E2E', color: '#F5F0E8' } : { background: '#EDE6D6' }}>{t}</div>
-            </div>
-          )
-        })}
-        {loading && !cleanForDisplay(messages[messages.length - 1]?.content ?? '') && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate réfléchit…</p>}
-        {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation et tes fiches… ça prend environ 20 à 30 secondes ⏳</p>}
-        {plan && <><PlanView plan={plan} /><button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Terminer</button></>}
+        {messages.map((m, i) => (
+          <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+            <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2" style={m.role === 'user' ? { background: '#6B1E2E', color: '#F5F0E8' } : { background: '#EDE6D6' }}>{m.content}</div>
+          </div>
+        ))}
+        {loading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate réfléchit…</p>}
+        {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation et tes fiches… ça prend environ 20 secondes ⏳</p>}
+        {plan && <PlanView plan={plan} />}
+        {termine && !planLoading && (plan || !planAttendu) && (
+          <button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Terminer</button>
+        )}
         {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
-        {error && !plan && !planLoading && extractEtat(messages[messages.length - 1]?.content ?? '') === 5 && (
-          <button onClick={() => { setError(''); generatePlan(messages) }} className="titre rounded-full px-6 py-2" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Réessayer</button>
+        {error && planAttendu && !plan && !planLoading && jeton && (
+          <button onClick={() => generatePlan(jeton)} className="titre rounded-full px-6 py-2" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Réessayer</button>
         )}
         <div ref={bottom} />
       </div>
-      {!plan && (
+      {!termine && (
         <form onSubmit={e => { e.preventDefault(); send() }} className="flex gap-2 border-t p-3" style={{ borderColor: 'rgba(107,30,46,.15)' }}>
           <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder="Écris ta réponse…" className="flex-1 resize-none rounded-lg border bg-[#EDE6D6] px-3 py-2 outline-none" />
-          <button disabled={loading || planLoading} className="titre rounded-full px-5 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8', opacity: loading ? .6 : 1 }}>Envoyer</button>
+          <button disabled={loading || !jeton} className="titre rounded-full px-5 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8', opacity: loading || !jeton ? .6 : 1 }}>Envoyer</button>
         </form>
       )}
     </div>
