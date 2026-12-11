@@ -294,6 +294,8 @@ Aucune séance rejouée : le juge (Opus 5.5) a relu les 83 séances de la deuxi�
 - Constance du juge : le même plan Haiku jugé deux fois reçoit le même verdict dans 79 cas sur 83 (95 %).
 - Recommandation (à confirmer par JP) : laisser le plan sur Haiku 5.5. Sonnet coûterait environ 0,023 $ de plus par séance (+65 %) pour un gain de fidélité non démontré et une problématique moins conforme à la méthode.
 
+Corrections de la consigne du plan tirées des 12 plans Haiku jugés infidèles deux fois (non revalidées, aucune dépense) : la partie 3 reprend d'abord la réponse finale entière, la réaction à l'auteur ne fait qu'ajouter ; pas de raison ni d'autocritique inventée quand la réponse est courte ; une objection que l'élève écarte lui-même garde ses deux mouvements ; la qualification « incomplète » posée par défaut par le code n'est plus attribuée à l'élève ; portée des négations préservée ; un auteur que l'élève n'a pas compris reste un appui neutre.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
