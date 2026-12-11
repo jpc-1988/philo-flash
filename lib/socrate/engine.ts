@@ -32,7 +32,7 @@ export function nouvelleSeance(userId: string, dilemme: Dilemme): Etat {
 
 const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ? 'p2' : 'p3')
 
-const DETRESSE_REGEX = /(suicid|me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|envie de mourir|plus envie de vivre|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+const DETRESSE_REGEX = /(suicid|plus (trop |vraiment |du tout )?envie de (vivre|rien)|plus envie de rien|[àa] quoi bon vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|(je veux|j'ai envie de) dispara[iî]tre|je ne sers [àa] rien|je sers [àa] rien|me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|envie de mourir|plus envie de vivre|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
 const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
 
 const ETIQUETTE_PROGRES: Record<string, string> = {
@@ -50,27 +50,32 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
     etat.p1 ? `PREMIÈRE RÉPONSE DE L'ÉLÈVE : « ${etat.p1} »` : '',
     etat.objection ? `SON OBJECTION : « ${etat.objection} »` : '',
     etat.qualification ? `IL JUGE SA PREMIÈRE RÉPONSE : ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}` : '',
-    etat.etape === 'p3' ? "À L'ÉTAPE 3 : reprend_p1 = la réponse garde quelque chose de la première réponse (sa raison, ou un cas où elle vaut) ; repond_objection = elle répond à l'objection ; coherent_qualification = elle va dans le sens de la qualification (fausse → nouvelle réponse ; incomplète → première réponse améliorée)." : '',
+    etat.etape === 'p2_objection' ? "À L'ÉTAPE 2 : met_p1_en_difficulte = true seulement si le message donne un cas ou une raison qui va CONTRE la première réponse. S'il lui donne raison, la confirme ou la répète (même en commençant par « mais »), mets false." : '',
+    etat.etape === 'p3' ? "À L'ÉTAPE 3, sois strict : reprend_p1 = true seulement si la réponse finale garde EXPLICITEMENT une part de la première réponse (sa raison, ou un cas où elle reste vraie) ; une réponse qui dit simplement l'inverse (« pas X », « finalement non », « elle était fausse ») → false. repond_objection = true seulement si la réponse dit comment elle tient face à l'objection ; si elle reformule la première réponse sans traiter l'objection → false. coherent_qualification = elle va dans le sens de la qualification (fausse → nouvelle réponse ; incomplète → première réponse améliorée)." : '',
     `DERNIER MESSAGE DE SOCRATE : ${derniereSocrate}`,
     `MESSAGE DE L'ÉLÈVE À ÉTIQUETER : « ${message} »`,
   ].filter(Boolean).join('\n')
   const schema = schemaStrict({
     etiquette: { type: 'string', enum: Object.keys(defs) },
-    extrait: { type: 'string' }, detresse: { type: 'boolean' },
+    extrait: { type: 'string' }, detresse: { type: 'boolean' }, met_p1_en_difficulte: { type: 'boolean' },
     reprend_p1: { type: 'boolean' }, repond_objection: { type: 'boolean' }, coherent_qualification: { type: 'boolean' },
   })
   let c: Classement | null = null
-  try { c = await appelJSON<Classement>(llm, 'classifieur', cfg.classifieur, CLASSIFIEUR, contenu, schema, journal) } catch (e) { console.error('classifieur', e) }
+  // Aux étapes qui décident de la progression (objection, réponse finale), on donne plus d'effort au classifieur.
+  const role = etat.etape === 'p2_objection' || etat.etape === 'p3' ? { ...cfg.classifieur, effort: cfg.classifieur.effort === 'low' ? 'medium' as const : cfg.classifieur.effort } : cfg.classifieur
+  try { c = await appelJSON<Classement>(llm, 'classifieur', role, CLASSIFIEUR, contenu, schema, journal) } catch (e) { console.error('classifieur', e) }
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: DETRESSE_REGEX.test(message), reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: DETRESSE_REGEX.test(message), met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
   const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").trim()
   const ex = plat(c.extrait ?? '').replace(/^[«"\s]+|[»"\s]+$/g, '')
   c.extrait = ex.length >= 3 && plat(message).includes(ex) ? ex : plat(message)
+  // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
+  if (DETRESSE_REGEX.test(message)) c.detresse = true
   return c
 }
 
@@ -209,6 +214,7 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
           : await aider('p1')
         break
       case 'p2_objection':
+        if (lab === 'objection' && !classement.met_p1_en_difficulte) lab = 'exemple_confirmant'
         rep = lab === 'objection' ? await avancerP2(ex)
           : lab === 'situation_sans_conclusion' ? (tentative('p2_conclure') <= MAX_TENTATIVES ? await carte('p2_conclure') : await avancerP2(ex))
           : lab === 'exemple_confirmant' ? (tentative('p2_inverse') <= MAX_TENTATIVES ? await carte('p2_inverse') : await aider('p2'))

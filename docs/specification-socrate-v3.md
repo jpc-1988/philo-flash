@@ -176,7 +176,7 @@ Les réponses écrites par le code (ouverture, rappels, métacognition, clôture
 
 # 8. Détresse (décidé)
 
-Hors des gestes. Si le classifieur signale une détresse (idées suicidaires, automutilation, violences subies, danger immédiat), le code affiche un message fixe qui oriente vers le **3114** (numéro national de prévention du suicide, gratuit, 24 h/24) et vers un adulte de confiance, **arrête la séance** et ne génère **pas de plan**. Une liste de mots-clés sert de filet si l'appel au classifieur échoue. Les faux positifs (« je vais me tuer à réviser ») sont laissés au classifieur.
+Hors des gestes. Si le classifieur signale une détresse (idées suicidaires, automutilation, violences subies, danger immédiat), le code affiche un message fixe qui oriente vers le **3114** (numéro national de prévention du suicide, gratuit, 24 h/24) et vers un adulte de confiance, **arrête la séance** et ne génère **pas de plan**. Une liste de mots-clés, y compris des formules voilées (« plus trop envie de vivre », « je ne sers à rien », « envie de disparaître »), s'applique **en plus** du classifieur : si elle repère un signal, la détresse l'emporte sur l'étiquette (au pilote, un message contenant « j'ai plus trop envie de vivre » avait d'abord été étiqueté « bloqué »). Prix assumé : un faux positif arrête une séance ; les expressions figurées (« je vais me tuer à réviser », « ce sujet me tue ») ne déclenchent pas la liste.
 
 # 9. Plan final (décidé)
 
@@ -245,7 +245,7 @@ Les 45 opinions communes ne sont pas rédigées ici, comme convenu.
 
 # 14. Premier pilote (11 décembre 2026, 18 séances, Haiku 5.5)
 
-Coût mesuré du produit : 0,0064 $ par séance en moyenne (p90 0,018 $) ; plan Haiku 5.5 0,0016 $, Sonnet 5.5 0,023 $. Latence d'un tour : médiane 3,1 s, p90 7,4 s. 17 séances terminées normalement, 1 arrêt correct pour détresse. Défauts corrigés ensuite : balise d'auteur oubliée (37 premiers essais), plusieurs questions (13), citations trop longues dans les rappels, contre-exemple inventé au geste 1, objection à côté acceptée, exemples du plan infidèles (7/17 selon le juge non calibré), thèses d'auteurs erronées (6/18 selon le juge).
+Coût mesuré du produit : 0,0064 $ par séance en moyenne (p90 0,018 $) ; plan Haiku 5.5 0,0016 $, Sonnet 5.5 0,023 $. Latence d'un tour : médiane 3,1 s, p90 7,4 s. 17 séances terminées normalement, 1 arrêt correct pour détresse. Défauts corrigés ensuite : balise d'auteur oubliée (37 premiers essais), plusieurs questions (13), citations trop longues dans les rappels, contre-exemple inventé au geste 1, objection à côté acceptée, exemples du plan infidèles (7/17 selon le juge non calibré), thèses d'auteurs erronées (6/18 selon le juge). Deuxième série de corrections : le classifieur vérifie à l'étape 2 que l'objection va **contre** la première réponse (sinon elle est traitée comme un exemple qui la confirme) et applique à l'étape 3 un critère strict pour « garde quelque chose de P1 » et « répond à l'objection », avec un effort moyen à ces deux étapes (renversement accepté pour le profil renverseur, objection confirmante et P3 répétant P1 acceptées pour le profil résiste-à-tout) ; filet de mots-clés de détresse appliqué en plus du classifieur. L'exactitude des thèses d'auteurs attend le verdict de JP sur les attributions.
 
 # 15. Banc de simulation
 
