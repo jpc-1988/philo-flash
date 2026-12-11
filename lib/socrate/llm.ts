@@ -6,19 +6,33 @@ import type { Appel } from './types'
 export type LLM = { messages: { create(p: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> } }
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
-export type RoleConfig = { model: string; effort: Effort | null; maxTokens: number }
-export type Config = { socrate: RoleConfig; echo: RoleConfig; classifieur: RoleConfig; plan: RoleConfig }
+export type RoleConfig = { model: string; effort: Effort | null; maxTokens: number; sansReflexion?: boolean }
+/** Leviers de réduction du coût, chacun désactivable (variable COUT_LEVIERS, ex. « 2,3,4,6 » ; vide = aucun).
+ *  2 contexteEcho : le modèle d'écho reçoit le dilemme, les phrases enregistrées et le dernier échange, pas tout l'historique.
+ *  3 echoSansReflexion : réflexion coupée pour l'écho (Sonnet 5.5 : thinking between_tools).
+ *  4 eclaircirLeger : l'éclaircissement passe par Haiku, sauf si un auteur est en jeu (alors le modèle d'écho).
+ *  6 classifieurLeger : réflexion du classifieur coupée hors étapes 2 (objection) et 3. */
+export type Leviers = { contexteEcho: boolean; echoSansReflexion: boolean; eclaircirLeger: boolean; classifieurLeger: boolean }
+export type Config = { socrate: RoleConfig; echo: RoleConfig; classifieur: RoleConfig; plan: RoleConfig; leviers: Leviers }
+
+export function leviersDepuis(v: string | undefined): Leviers {
+  const n = new Set((v ?? '').split(/[ ,]+/).filter(Boolean))
+  return { contexteEcho: n.has('2'), echoSansReflexion: n.has('3'), eclaircirLeger: n.has('4'), classifieurLeger: n.has('6') }
+}
+export const decrireLeviers = (l: Leviers) => [l.contexteEcho && '2', l.echoSansReflexion && '3', l.eclaircirLeger && '4', l.classifieurLeger && '6'].filter(Boolean).join(',') || 'aucun'
 
 const effort = (v: string | undefined, d: Effort | null): Effort | null =>
   v === 'none' ? null : (['low', 'medium', 'high', 'xhigh', 'max'] as const).find(e => e === v) ?? d
 
 /** Configuration par défaut (production) : tout sur Claude Haiku 5.5. Variables d'environnement pour comparer. */
 export function configDepuisEnv(env: Record<string, string | undefined> = process.env): Config {
+  const leviers = leviersDepuis(env.COUT_LEVIERS)
   return {
+    leviers,
     socrate: { model: env.SOCRATE_MODEL || 'claude-haiku-5-5', effort: effort(env.SOCRATE_EFFORT, 'medium'), maxTokens: 4000 },
     // Messages où un auteur peut ou doit apparaître (écho en P2/P3, aides qui donnent une thèse comme matière) :
     // confiés à un modèle plus sûr sur les thèses (vérification du pilote 1 : 5 attributions fausses sur 36 avec Haiku 5.5).
-    echo: { model: env.ECHO_MODEL || 'claude-sonnet-5-5', effort: effort(env.ECHO_EFFORT, 'low'), maxTokens: 4000 },
+    echo: { model: env.ECHO_MODEL || 'claude-sonnet-5-5', effort: effort(env.ECHO_EFFORT, 'low'), maxTokens: 4000, sansReflexion: leviers.echoSansReflexion },
     classifieur: { model: env.CLASSIFIER_MODEL || 'claude-haiku-5-5', effort: effort(env.CLASSIFIER_EFFORT, 'low'), maxTokens: 3000 },
     plan: { model: env.PLAN_MODEL || 'claude-haiku-5-5', effort: effort(env.PLAN_EFFORT, 'medium'), maxTokens: 12000 },
   }
@@ -56,8 +70,12 @@ function params(cfg: RoleConfig, system: string, messages: Anthropic.MessagePara
   const output_config: Anthropic.OutputConfig = {}
   if (cfg.effort && accepteEffort(cfg.model)) output_config.effort = cfg.effort
   if (format) output_config.format = { type: 'json_schema', schema: format as Record<string, unknown> }
+  // Réflexion coupée : Sonnet 5.5 refuse « disabled » et prend « between_tools » ; les autres modèles prennent « disabled ».
+  const thinking: Anthropic.ThinkingConfigParam | undefined = !cfg.sansReflexion ? undefined
+    : /sonnet-5-5/.test(cfg.model) ? { type: 'between_tools' } : { type: 'disabled' }
   return {
     model: cfg.model, max_tokens: cfg.maxTokens,
+    ...(thinking ? { thinking } : {}),
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages,
     ...(Object.keys(output_config).length ? { output_config } : {}),

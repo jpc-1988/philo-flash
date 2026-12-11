@@ -4,6 +4,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { CARTES, rendreCarte, type Carte } from './cartes'
 import { controler, decouper, garderDerniereQuestion } from './check'
+import { auteursCites } from './auteurs'
 import { appelJSON, appelTexte, accepteSystemeEnCours, schemaStrict, type Config, type Journal, type LLM } from './llm'
 import { CLASSIFIEUR, DEFINITIONS, DERNIER_RECOURS, SOCLE } from './prompts'
 import { ATTENTION, avancerP1 as texteAvancerP1, cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
@@ -70,7 +71,9 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   })
   let c: Classement | null = null
   // Aux étapes qui décident de la progression (objection, réponse finale), on donne plus d'effort au classifieur.
-  const role = etat.etape === 'p2_objection' || etat.etape === 'p3' ? { ...cfg.classifieur, effort: cfg.classifieur.effort === 'low' ? 'medium' as const : cfg.classifieur.effort } : cfg.classifieur
+  const decisive = etat.etape === 'p2_objection' || etat.etape === 'p3'
+  const role = decisive ? { ...cfg.classifieur, effort: cfg.classifieur.effort === 'low' ? 'medium' as const : cfg.classifieur.effort }
+    : cfg.leviers.classifieurLeger ? { ...cfg.classifieur, sansReflexion: true } : cfg.classifieur
   try { c = await appelJSON<Classement>(llm, 'classifieur', role, CLASSIFIEUR, contenu, schema, journal) } catch (e) { console.error('classifieur', e) }
   if (!c || !(c.etiquette in defs)) {
     c = {
@@ -87,9 +90,13 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   return c
 }
 
-function messagesPourSocrate(dilemme: Dilemme, etat: Etat, consigne: string, model: string): Anthropic.MessageParam[] {
+function messagesPourSocrate(dilemme: Dilemme, etat: Etat, consigne: string, model: string, court = false): Anthropic.MessageParam[] {
   const m: Anthropic.MessageParam[] = [{ role: 'user', content: `Dilemme du jour (notion : ${dilemme.notion}), affiché à l'élève : « ${dilemme.texte} »` }]
-  for (const l of etat.transcript) m.push({ role: l.role === 'eleve' ? 'user' : 'assistant', content: l.texte })
+  // Contexte court (levier 2) : seulement le dernier échange ; les phrases utiles (P1, objection, auteurs déjà cités) sont dans la carte.
+  const lignes = court ? etat.transcript.slice(-2) : etat.transcript
+  if (court && lignes[0]?.role === 'eleve') lignes.shift()
+  if (court && lignes.length) m[0] = { role: 'user', content: `${m[0].content as string}\n(Seul le dernier échange est montré ; le contexte enregistré par le code est dans la consigne.)` }
+  for (const l of lignes) m.push({ role: l.role === 'eleve' ? 'user' : 'assistant', content: l.texte })
   if (accepteSystemeEnCours(model)) m.push({ role: 'system', content: consigne })
   else {
     const last = m[m.length - 1]
@@ -98,12 +105,14 @@ function messagesPourSocrate(dilemme: Dilemme, etat: Etat, consigne: string, mod
   return m
 }
 
-function contexte(etat: Etat, remarque?: string): string {
+function contexte(etat: Etat, remarque?: string, auteursDejaCites = false): string {
+  const deja = [...new Set(etat.transcript.map(l => l.auteur).filter(Boolean))]
   return ['CONTEXTE (phrases de l\'élève enregistrées par le code) :',
     `Étape : ${etat.etape}`,
     etat.p1 ? `Première réponse : « ${etat.p1} »` : 'Première réponse : pas encore formulée',
     etat.objection ? `Objection : « ${etat.objection} »` : '',
     etat.qualification ? `Il juge sa première réponse ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}.` : '',
+    auteursDejaCites && deja.length ? `Auteurs déjà cités dans la séance : ${deja.join(', ')}` : '',
     remarque ? `REMARQUE À GLISSER BRIÈVEMENT, sans question supplémentaire : ${remarque}` : '',
   ].filter(Boolean).join('\n')
 }
@@ -112,16 +121,23 @@ type Reponse = { texte: string; code: string; auteur?: string | null; essais: nu
 
 /** Fait parler Socrate avec une carte, contrôle, régénère une fois, garde le moins mauvais essai. */
 async function parler(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, carte: Carte, journal: Journal, remarque?: string): Promise<Reponse> {
-  const base = rendreCarte(carte, contexte(etat, remarque))
+  const base = rendreCarte(carte, contexte(etat, remarque, cfg.leviers.contexteEcho))
   const eleve = [dilemme.texte, ...etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte)]
   const essais: { brut: string; d: string[] }[] = []
-  const role = carte.auteur === 'interdit' ? cfg.socrate : cfg.echo
+  let role = carte.auteur === 'interdit' ? cfg.socrate : cfg.echo
+  // Levier 4 : éclaircissement sur Haiku, sauf si un auteur est en jeu (nommé par l'élève ou dans le dernier message de Socrate).
+  const auteurEnJeu = () => auteursCites(etat.transcript.slice(-2).map(l => l.texte).join(' ')).length > 0
+  let bascule = carte.id === 'eclaircir' && cfg.leviers.eclaircirLeger && !auteurEnJeu()
+  if (bascule) role = cfg.socrate
   for (let i = 0; i < 2; i++) {
     const consigne = i === 0 ? base
       : `${base}\n\nTON ESSAI PRÉCÉDENT A ÉTÉ REFUSÉ PAR LE CONTRÔLE AUTOMATIQUE.\nEssai refusé : ${decouper(essais[0].brut).visible}\nDéfauts : ${essais[0].d.join(' ; ')}\nRéécris ta réponse en corrigeant ces défauts.`
     let brut = '', stop: string | null = null
-    try { ({ texte: brut, stop } = await appelTexte(llm, carte.id === 'eclaircir' ? 'eclaircir' : role === cfg.echo && role.model !== cfg.socrate.model ? 'echo' : 'socrate', role, SOCLE, messagesPourSocrate(dilemme, etat, consigne, role.model), journal)) }
+    const court = cfg.leviers.contexteEcho && role === cfg.echo
+    try { ({ texte: brut, stop } = await appelTexte(llm, carte.id === 'eclaircir' ? 'eclaircir' : role === cfg.echo && role.model !== cfg.socrate.model ? 'echo' : 'socrate', role, SOCLE, messagesPourSocrate(dilemme, etat, consigne, role.model, court), journal)) }
     catch (e) { console.error('socrate', e); brut = '' }
+    // Haiku a nommé un auteur malgré tout : on jette l'essai et on refait avec le modèle d'écho.
+    if (bascule && decouper(brut).auteur) { bascule = false; role = cfg.echo; i--; continue }
     const d = controler(brut, stop, { carte, eleve })
     essais.push({ brut, d })
     if (!d.length) break

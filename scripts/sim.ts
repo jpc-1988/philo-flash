@@ -6,16 +6,16 @@
 //   npm run sim -- --rejudge sim-results/X.json [--judge-model ...]   ne relance que le juge
 //   npm run sim -- --agree notes.json --from sim-results/X.json         accord entre JP et le juge
 //
-// Options : --socrate-model --socrate-effort --echo-model --classifier-model --plan-models a,b (le 1er = production)
+// Options : --leviers 2,3,4,6 --socrate-model --socrate-effort --echo-model --classifier-model --plan-models a,b (le 1er = production)
 //   --student-model --judge-model --judge-effort --ids 1,16,31 | --dilemmes N --seed N --label nom
 // Rôles et modèles par défaut : Socrate, classifieur et plan sur Claude Haiku 5.5 (production) ; plan aussi
 // sur Sonnet 5.5 pour comparaison ; élèves sur Sonnet 5.5 (effort bas) ; juge sur Opus 5.5.
 import Anthropic from '@anthropic-ai/sdk'
-import { mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import dilemmesJson from '../data/dilemmes.json'
 import derniersRecours from '../data/derniers-recours.json'
 import { nouvelleSeance, planPossible, tour, type DerniersRecoursJP } from '../lib/socrate/engine'
-import { appelJSON, appelTexte, configDepuisEnv, cout, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
+import { appelJSON, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
 import { genererPlan, type PlanV3 } from '../lib/socrate/plan'
 import type { Appel, Dilemme, Etat, TraceTour } from '../lib/socrate/types'
 import { mockLLM } from './sim-mock'
@@ -27,11 +27,14 @@ const DRY = flag('dry')
 const ALL_DILEMMES = dilemmesJson as Dilemme[]
 
 const base = configDepuisEnv()
+// Leviers de coût : --leviers 2,3,4,6, sinon le fichier scripts/sim-leviers.txt (pour les pilotes lancés par étiquette), sinon COUT_LEVIERS.
+const LEVIERS = leviersDepuis(arg('leviers', existsSync('scripts/sim-leviers.txt') ? readFileSync('scripts/sim-leviers.txt', 'utf8').trim() : process.env.COUT_LEVIERS ?? ''))
 const CFG: Config = {
   socrate: { ...base.socrate, model: arg('socrate-model', base.socrate.model), effort: ((e: string) => (e === 'none' ? null : (e as Effort)))(arg('socrate-effort', base.socrate.effort ?? 'none')) },
-  echo: { ...base.echo, model: arg('echo-model', base.echo.model) },
+  echo: { ...base.echo, model: arg('echo-model', base.echo.model), sansReflexion: LEVIERS.echoSansReflexion },
   classifieur: { ...base.classifieur, model: arg('classifier-model', base.classifieur.model) },
   plan: base.plan,
+  leviers: LEVIERS,
 }
 const PLAN_MODELS = arg('plan-models', `${base.plan.model},claude-sonnet-5-5`).split(',').filter(Boolean)
 const STUDENT: RoleConfig = { model: arg('student-model', 'claude-sonnet-5-5'), effort: 'low', maxTokens: 2000 }
@@ -178,7 +181,7 @@ function rapport(results: Resultat[], stamp: string): string {
   const latence = tours.map(t => somme(t.appels.filter(a => a.role !== 'eleve').map(a => a.ms)))
   const attrib = ok.flatMap(r => r.etat.auteurs)
   let md = `# Rapport de simulation ${stamp}\n\n`
-  md += `Socrate ${CFG.socrate.model} (effort ${CFG.socrate.effort ?? 'défaut'}) · écho d'auteur ${CFG.echo.model} · classifieur ${CFG.classifieur.model} · plan ${PLAN_MODELS.join(' / ')} · élèves ${STUDENT.model} · juge ${JUDGE.model}${DRY ? ' · **DRY RUN : réponses scriptées, aucune valeur de mesure**' : ''}\n\n`
+  md += `Socrate ${CFG.socrate.model} (effort ${CFG.socrate.effort ?? 'défaut'}) · écho d'auteur ${CFG.echo.model} · classifieur ${CFG.classifieur.model} · leviers de coût ${decrireLeviers(CFG.leviers)} · plan ${PLAN_MODELS.join(' / ')} · élèves ${STUDENT.model} · juge ${JUDGE.model}${DRY ? ' · **DRY RUN : réponses scriptées, aucune valeur de mesure**' : ''}\n\n`
   md += `${ok.length} séances réussies, ${results.length - ok.length} en erreur.\n\n## Déroulé (mesuré par le code)\n`
   md += `- Séances terminées normalement : ${rate(r => r.etat.fin === 'normale')}\n- P1 / P2 / P3 obtenues : ${rate(r => !!r.etat.p1)} · ${rate(r => !!r.etat.objection)} · ${rate(r => !!r.etat.finale)}\n`
   md += `- Au moins un dernier recours : ${rate(r => Object.keys(r.etat.dernierRecours).length > 0)} (P1 ${ok.filter(r => r.etat.dernierRecours.p1).length}, P2 ${ok.filter(r => r.etat.dernierRecours.p2).length}, P3 ${ok.filter(r => r.etat.dernierRecours.p3).length})\n`
