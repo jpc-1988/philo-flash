@@ -264,6 +264,10 @@ Les questions de l'élève reçoivent désormais une réponse (carte « éclairc
 - **Souffrance sans danger** (angoisse, tristesse, conflit familial) : une phrase écrite par le code, en tête du message suivant, une fois par séance, qui accuse réception et oriente vers un adulte de confiance et le Fil Santé Jeunes (0 800 235 236, gratuit et anonyme) ; l'exercice continue.
 Coût mesuré : 0,040 $ par séance (Sonnet pour l'écho et les éclaircissements, et régénérations à 40 %, surtout des éclaircissements trop longs : plafond porté de 40 à 50 mots).
 
+# 14 quater. Quatrième pilote (11 décembre 2026, 16 séances sur 18)
+
+Deux séances n'ont pas pu tourner : **plafond de dépense de l'API atteint** (« You have reached your specified API usage limits », retour le 1er janvier 2027). Sur les 16 : régénérations 16 %, 0 renversement accepté, thèse d'auteur erronée 1/16, coût du produit 0,036 $ par séance. La phrase d'attention s'est déclenchée pour un simple stress du bac et pour un souvenir familial raconté au passé, ce que le juge trouve disproportionné ; la définition de « souffrance » est resserrée (aller mal en ce moment, hors stress ordinaire du bac et souvenirs) — **non revalidée**, faute de crédit.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
