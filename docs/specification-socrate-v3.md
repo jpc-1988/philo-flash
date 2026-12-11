@@ -285,6 +285,15 @@ Vérification des 224 attributions du dialogue par Claude (fichier Verification-
 
 90 séances sans erreur, 13,35 $. Comparaison avec la première série (juge non calibré) : formulation à la place de l'élève 6/90 (7 %, IC95 3–14 %) contre 13/90 ; plan infidèle 14/83 (17 %, IC95 10–26 %) contre 19/84 (écart dans la marge d'erreur) ; thèse d'auteur erronée 4/90 contre 8/90 ; dernier recours 5/90 contre 9/90 ; renversement accepté 1/90 ; élève laissé bloqué 0/90 ; régénérations 19 % ; coût produit 0,034 $ par séance. Deux arrêts pour détresse à tort (« personne n'a envie de mourir », propos général ; « je sers à rien là », découragement), dus au filet par mots-clés : corrigé (première personne exigée pour l'arrêt ; mal-être sans danger → phrase d'attention, la séance continue), non revalidé. Le plan reste le point faible.
 
+# 14 octies. Plan écrit par Haiku 5.5 ou par Sonnet 5.5 (11 décembre 2026)
+
+Aucune séance rejouée : le juge (Opus 5.5) a relu les 83 séances de la deuxième série deux fois, une fois avec le plan Haiku, une fois avec le plan Sonnet (9,30 $, mode `--comparer-plans` du banc).
+
+- Plan infidèle : Haiku 14/83 (17 %, IC95 10–26 %), Sonnet 8/83 (10 %, IC95 5–18 %). Comparaison appariée : infidèle chez Haiku seul 11, chez Sonnet seul 5, chez les deux 3 ; test de McNemar exact p = 0,21. L'écart n'est pas établi.
+- Problématique conforme selon le juge : Haiku 82/83, Sonnet 75/83. Sonnet écrit des problématiques plus longues (41 mots contre 26, 2,3 questions contre 1,5) et 18 sur 83 contiennent une alternative « … ou … ? », contre 1 chez Haiku.
+- Constance du juge : le même plan Haiku jugé deux fois reçoit le même verdict dans 79 cas sur 83 (95 %).
+- Décision : le plan reste sur Haiku 5.5. Sonnet coûterait environ 0,023 $ de plus par séance (+65 %) pour un gain de fidélité non démontré et une problématique moins conforme à la méthode.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
