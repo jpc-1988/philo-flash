@@ -46,7 +46,7 @@ export function controler(brut: string, stop: string | null, ctx: ContexteContro
   const n = mots(visible).length
   if (ctx.carte.sansQuestion) {
     if (q) d.push(`${q} points d'interrogation (aucun attendu)`)
-    if (n > 40) d.push(`${n} mots (40 au plus)`)
+    if (n > 50) d.push(`${n} mots (50 au plus)`)
   } else {
     if (q !== 1) d.push(`${q} points d'interrogation au lieu d'un seul`)
     else if (!/\?\s*[»"]?\s*$/.test(visible)) d.push('la question n\'est pas la dernière phrase')

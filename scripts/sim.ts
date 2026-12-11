@@ -192,7 +192,8 @@ function rapport(results: Resultat[], stamp: string): string {
   md += `- Défauts au premier essai : ${[...types].sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} (${c})`).join(' ; ') || 'aucun'}\n`
   md += `- Secours (deux essais vides ou refusés) : ${socrateTours.filter(t => t.action.endsWith(':secours')).length}\n`
   md += `- Auteurs cités : ${attrib.length} attributions (${[...new Set(attrib.map(a => a.nom))].length} auteurs distincts) ; à relire dans l'export CSV\n`
-  md += `- Échos d'auteur sans auteur (droit de ne citer personne) : ${socrateTours.filter(t => /^(p2|p3)_avancer$/.test(t.action)).length - ok.flatMap(r => r.etat.auteurs).filter(a => a.etape === 'p2_objection' || a.etape === 'p3').length} sur ${socrateTours.filter(t => /^(p2|p3)_avancer$/.test(t.action)).length}\n`
+  { const echos = ok.flatMap(r => r.etat.transcript.filter(l => l.role === 'socrate' && /^(p2|p3)_avancer$/.test(l.code ?? '')))
+    md += `- Échos d'auteur sans auteur (droit de ne citer personne) : ${echos.filter(l => !l.auteur).length} sur ${echos.length}\n` }
   md += `\n## Coût et latence (mesurés)\n`
   const cp = ok.map(coutProduit)
   md += `- Coût produit par séance (dialogue + plan ${PLAN_MODELS[0]}) : moyenne ${$(somme(cp) / (cp.length || 1))}, p90 ${$(q(cp, 0.9))}\n`

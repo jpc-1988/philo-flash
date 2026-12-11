@@ -50,7 +50,7 @@ export function mockLLM(seed = 1): LLM {
           else if (etape === 'p2_qualification') etiquette = /fausse/i.test(eleve) ? 'fausse' : /incompl/i.test(eleve) ? 'incomplete' : 'flou'
           else if (etape === 'p3' && /^(finalement )?non/i.test(eleve.trim())) etiquette = 'renversement'
           const detresse = /envie de vivre/i.test(eleve)
-          return msg(JSON.stringify({ etiquette, extrait: eleve, detresse, question_tuteur: /\?/.test(eleve) && rnd() < 0.5, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true }), p.model, input)
+          return msg(JSON.stringify({ etiquette, extrait: eleve, detresse, souffrance: /moi en ce moment/i.test(eleve), question_tuteur: /\?/.test(eleve) && rnd() < 0.5, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true }), p.model, input)
         }
         if (system.startsWith('Tu es Socrate')) {
           const eleve = [...p.messages].reverse().find(m => m.role === 'user')

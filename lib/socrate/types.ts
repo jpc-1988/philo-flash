@@ -39,6 +39,8 @@ export type Etat = {
   dernierRecours: Partial<Record<Partie, string>>
   tentatives: Record<string, number>
   recadrages: number
+  /** message d'attention (souffrance sans danger) déjà donné dans la séance */
+  attentionDonnee?: boolean
   relanceMetacog: number
   renversementsP3: number
   qualifRelances: number
@@ -52,6 +54,7 @@ export type Classement = {
   etiquette: string
   extrait: string
   detresse: boolean
+  souffrance: boolean
   met_p1_en_difficulte: boolean
   question_tuteur: boolean
   reprend_p1: boolean

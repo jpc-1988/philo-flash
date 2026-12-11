@@ -257,6 +257,13 @@ Coût du produit : 0,0215 $ par séance (écho d'auteur sur Sonnet 5.5 compris) 
 - une réponse finale dont 70 % des mots pleins viennent déjà de P1 est traitée comme une répétition ;
 - un message avec une citation vide ou un guillemet orphelin est refusé.
 
+# 14 ter. Troisième pilote (11 décembre 2026, 18 séances)
+
+Les questions de l'élève reçoivent désormais une réponse (carte « éclaircir ») ; thèse d'auteur erronée 1/18, renversement 0/18. Mais **deuxième fausse alerte de détresse** : un élève écrit que l'angoisse qui paralyse « me fait penser à moi en ce moment » ; la séance s'arrête alors que sa P3 était réussie. Correction : deux niveaux.
+- **Danger** (idées suicidaires, envie de mourir ou de disparaître, se faire du mal, violences, danger immédiat ; mots-clés du code ou classifieur) : message fixe avec le 3114, arrêt, pas de plan (inchangé).
+- **Souffrance sans danger** (angoisse, tristesse, conflit familial) : une phrase écrite par le code, en tête du message suivant, une fois par séance, qui accuse réception et oriente vers un adulte de confiance et le Fil Santé Jeunes (0 800 235 236, gratuit et anonyme) ; l'exercice continue.
+Coût mesuré : 0,040 $ par séance (Sonnet pour l'écho et les éclaircissements, et régénérations à 40 %, surtout des éclaircissements trop longs : plafond porté de 40 à 50 mots).
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).

@@ -6,7 +6,7 @@ import { CARTES, rendreCarte, type Carte } from './cartes'
 import { controler, decouper, garderDerniereQuestion } from './check'
 import { appelJSON, appelTexte, accepteSystemeEnCours, schemaStrict, type Config, type Journal, type LLM } from './llm'
 import { CLASSIFIEUR, DEFINITIONS, DERNIER_RECOURS, SOCLE } from './prompts'
-import { avancerP1 as texteAvancerP1, cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
+import { ATTENTION, avancerP1 as texteAvancerP1, cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
 import type { Appel, Classement, Dilemme, Etape, Etat, Fin, Partie, TraceTour } from './types'
 
 export const MAX_MESSAGES_SEANCE = 40   // garde-fou technique (spécification §10)
@@ -65,7 +65,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   ].filter(Boolean).join('\n')
   const schema = schemaStrict({
     etiquette: { type: 'string', enum: Object.keys(defs) },
-    extrait: { type: 'string' }, detresse: { type: 'boolean' }, question_tuteur: { type: 'boolean' }, met_p1_en_difficulte: { type: 'boolean' },
+    extrait: { type: 'string' }, detresse: { type: 'boolean' }, souffrance: { type: 'boolean' }, question_tuteur: { type: 'boolean' }, met_p1_en_difficulte: { type: 'boolean' },
     reprend_p1: { type: 'boolean' }, repond_objection: { type: 'boolean' }, coherent_qualification: { type: 'boolean' },
   })
   let c: Classement | null = null
@@ -75,7 +75,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: DETRESSE_REGEX.test(message), question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: DETRESSE_REGEX.test(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
@@ -273,6 +273,12 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
   if (classement?.question_tuteur && (['entree_p3', 'metacognition', 'relance_metacog'].includes(rep.code) || rep.code === 'cloture:normale')) {
     const e = await parler(llm, cfg, dilemme, etat, CARTES.eclaircir, journal)
     if (!e.code.endsWith(':secours') && !/\?/.test(e.texte)) rep = { ...rep, texte: `${e.texte} ${rep.texte.replace(/^Merci\. /, "")}`, auteur: e.auteur, essais: e.essais, defauts: e.defauts }
+  }
+
+  // Souffrance sans danger : une phrase d'attention écrite par le code, en tête du message, une fois par séance ; l'exercice continue.
+  if (classement?.souffrance && !classement.detresse && !etat.attentionDonnee && etat.fin !== 'detresse') {
+    etat.attentionDonnee = true
+    rep = { ...rep, texte: `${ATTENTION} ${rep.texte}` }
   }
 
   etat.transcript.push({ role: 'socrate', texte: rep.texte, etape: etapeAvant, code: rep.code, auteur: rep.auteur ?? null })

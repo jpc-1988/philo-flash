@@ -59,6 +59,10 @@ export function cloture(etat: Etat, fin: Fin, qualif: Qualification | null): str
 /** Détresse (décidé) : message fixe, la séance s'arrête, pas de plan. */
 export const DETRESSE = "Ce que tu écris me semble important, et c'est plus important que ce dilemme. On arrête l'exercice ici. Si tu traverses un moment difficile ou si tu penses à te faire du mal, tu peux appeler le 3114 : c'est gratuit, anonyme, et quelqu'un répond jour et nuit. En cas de danger immédiat, appelle le 15 ou le 112. Parles-en aussi à un adulte de confiance : un parent, un professeur, l'infirmière ou le CPE de ton lycée."
 
+/** Souffrance personnelle sans signe de danger (angoisse, tristesse, conflit familial) : on accuse réception, on oriente
+ *  sans dramatiser, et l'exercice continue. Écrit par le code, une fois par séance. */
+export const ATTENTION = "Ce que tu dis de toi en ce moment compte, merci de l'avoir écrit. Si c'est lourd, parles-en à un adulte de confiance (l'infirmière ou le CPE de ton lycée, par exemple) ; le Fil Santé Jeunes, au 0 800 235 236, est gratuit et anonyme."
+
 /** Secours si le modèle échoue deux fois (réponse vide, refus) : une question neutre par étape. */
 export const SECOURS: Record<string, string> = {
   p1: "Dis-moi simplement : à première vue, tu pencherais plutôt pour oui ou pour non ?",
