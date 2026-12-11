@@ -292,7 +292,7 @@ Aucune séance rejouée : le juge (Opus 5.5) a relu les 83 séances de la deuxi�
 - Plan infidèle : Haiku 14/83 (17 %, IC95 10–26 %), Sonnet 8/83 (10 %, IC95 5–18 %). Comparaison appariée : infidèle chez Haiku seul 11, chez Sonnet seul 5, chez les deux 3 ; test de McNemar exact p = 0,21. L'écart n'est pas établi.
 - Problématique conforme selon le juge : Haiku 82/83, Sonnet 75/83. Sonnet écrit des problématiques plus longues (41 mots contre 26, 2,3 questions contre 1,5) et 18 sur 83 contiennent une alternative « … ou … ? », contre 1 chez Haiku.
 - Constance du juge : le même plan Haiku jugé deux fois reçoit le même verdict dans 79 cas sur 83 (95 %).
-- Décision : le plan reste sur Haiku 5.5. Sonnet coûterait environ 0,023 $ de plus par séance (+65 %) pour un gain de fidélité non démontré et une problématique moins conforme à la méthode.
+- Recommandation (à confirmer par JP) : laisser le plan sur Haiku 5.5. Sonnet coûterait environ 0,023 $ de plus par séance (+65 %) pour un gain de fidélité non démontré et une problématique moins conforme à la méthode.
 
 # 15. Banc de simulation
 
