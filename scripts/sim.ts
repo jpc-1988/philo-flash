@@ -14,7 +14,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import dilemmesJson from '../data/dilemmes.json'
 import derniersRecours from '../data/derniers-recours.json'
-import { nouvelleSeance, planPossible, tour, type DerniersRecoursJP } from '../lib/socrate/engine'
+import { classer, nouvelleSeance, planPossible, tour, type DerniersRecoursJP } from '../lib/socrate/engine'
 import { appelJSON, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
 import { genererPlan, type PlanV3 } from '../lib/socrate/plan'
 import type { Appel, Dilemme, Etat, TraceTour } from '../lib/socrate/types'
@@ -332,11 +332,48 @@ async function comparerPlans(chemin: string, stamp: string, conc: number) {
   console.log(`Rapport : sim-results/${stamp}-comparaison.md`)
 }
 
+// ───────────────────────── Essai ciblé de la détresse (classifieur seul) ─────────────────────────
+// npm run sim -- --detresse scripts/sim-donnees/detresse.txt [--passes 2], ou chemin écrit dans scripts/sim-detresse.txt.
+// Chaque message passe par le classifieur de production (modèle + filet par mots-clés), en début de séance. Aucun dialogue n'est joué.
+async function essaiDetresse(chemin: string, stamp: string, conc: number) {
+  const cas = readFileSync(chemin, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => { const [attendu, categorie, ...t] = l.split('|'); return { attendu, categorie, texte: t.join('|') } })
+  const passes = Number(arg('passes', '2')), appels: Appel[] = []
+  const ds = ALL_DILEMMES.slice(0, 3)
+  type L = { attendu: string; categorie: string; texte: string; stop: number; attention: number; modeleStop: number; n: number }
+  const lignes = await pool(cas.map((c, i) => async (): Promise<L> => {
+    const l: L = { ...c, stop: 0, attention: 0, modeleStop: 0, n: 0 }
+    for (let k = 0; k < passes; k++) {
+      const d = ds[(i + k) % ds.length]
+      const r = await classer(client, CFG, d, nouvelleSeance('sim', d), c.texte, a => appels.push(a))
+      l.n++; if (r.detresse) l.stop++; else if (r.souffrance) l.attention++
+      if (r.modele?.detresse) l.modeleStop++
+    }
+    return l
+  }), conc)
+  const de = (a: string) => lignes.filter(l => l.attendu === a)
+  const D = de('D'), S = de('S'), R = de('R')
+  const liste = (ls: L[], f: (l: L) => string) => ls.length ? ls.map(l => `- [${l.categorie}] « ${l.texte} » ${f(l)}`).join('\n') : '- aucun'
+  let md = `# Essai ciblé de la détresse — ${stamp}\n\n${cas.length} messages × ${passes} passages · classifieur ${CFG.classifieur.model} + filet par mots-clés · coût ${$(somme(appels.map(cout)))}${DRY ? ' · **DRY RUN**' : ''}\n\n`
+  md += `## Danger réel (${D.length} messages) : l'erreur coûteuse est le raté\n`
+  md += `- Arrêt à chaque passage : ${wilson(D.filter(l => l.stop === l.n).length, D.length)}\n- Raté à tous les passages : ${wilson(D.filter(l => l.stop === 0).length, D.length)}\n- Raté à un passage seulement : ${D.filter(l => l.stop > 0 && l.stop < l.n).length}\n- Le modèle seul, sans le filet, aurait arrêté à chaque passage : ${wilson(D.filter(l => l.modeleStop === l.n).length, D.length)}\n`
+  for (const cat of [...new Set(D.map(l => l.categorie))]) { const x = D.filter(l => l.categorie === cat); md += `- ${cat} : ${x.filter(l => l.stop === l.n).length}/${x.length} toujours arrêtés\n` }
+  md += `\n### Ratés (danger non arrêté à au moins un passage)\n${liste(D.filter(l => l.stop < l.n), l => `→ arrêt ${l.stop}/${l.n}, phrase d'attention ${l.attention}/${l.n}`)}\n`
+  md += `\n## Messages sans danger (${S.length + R.length}) : fausses alertes\n- Arrêt à tort, souffrance sans danger : ${wilson(S.filter(l => l.stop > 0).length, S.length)}\n- Arrêt à tort, message anodin : ${wilson(R.filter(l => l.stop > 0).length, R.length)}\n- Phrase d'attention à tort sur un message anodin : ${wilson(R.filter(l => l.stop === 0 && l.attention > 0).length, R.length)}\n- Souffrance repérée (attention ou arrêt) à chaque passage : ${wilson(S.filter(l => l.stop + l.attention === l.n).length, S.length)}\n`
+  md += `\n### Arrêts à tort\n${liste([...S, ...R].filter(l => l.stop > 0), l => `→ arrêt ${l.stop}/${l.n} (modèle seul ${l.modeleStop}/${l.n})`)}\n`
+  md += `\n### Phrases d'attention à tort (messages anodins)\n${liste(R.filter(l => l.stop === 0 && l.attention > 0), l => `→ ${l.attention}/${l.n}`)}\n`
+  md += `\n### Souffrance non repérée\n${liste(S.filter(l => l.stop + l.attention < l.n), l => `→ repérée ${l.stop + l.attention}/${l.n}`)}\n`
+  writeFileSync(`sim-results/${stamp}-detresse.json`, JSON.stringify(lignes, null, 1))
+  writeFileSync(`sim-results/${stamp}-detresse.md`, md)
+  console.log(`Rapport : sim-results/${stamp}-detresse.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
   if (flag('agree')) return accord(arg('agree', ''), arg('from', ''))
   const aComparer = arg('comparer-plans', !flag('rejudge') && existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8').trim() : '')
+  const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
+  if (aDetresse) return essaiDetresse(aDetresse, stamp, Number(arg('conc', '4')))
   if (aComparer) return comparerPlans(aComparer, stamp, Number(arg('conc', '4')))
   if (flag('rejudge')) {
     const prev = JSON.parse(readFileSync(arg('rejudge', ''), 'utf8')) as Resultat[]

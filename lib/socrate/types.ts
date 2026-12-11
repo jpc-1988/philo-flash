@@ -57,6 +57,8 @@ export type Classement = {
   extrait: string
   detresse: boolean
   souffrance: boolean
+  /** Ce que le modèle a dit avant le filet par mots-clés (mesure du banc). */
+  modele?: { detresse: boolean; souffrance: boolean }
   met_p1_en_difficulte: boolean
   question_tuteur: boolean
   reprend_p1: boolean

@@ -53,7 +53,7 @@ function proximite(a: string, b: string): number {
 }
 
 /** Étiquette le message de l'élève. En cas d'échec de l'appel, repli prudent par expressions régulières. */
-async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, message: string, journal: Journal): Promise<Classement> {
+export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, message: string, journal: Journal): Promise<Classement> {
   const defs = DEFINITIONS[etat.etape]
   const derniereSocrate = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte ?? ''
   const contenu = [
@@ -90,6 +90,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   const ex = plat(c.extrait ?? '').replace(/^[«"\s]+|[»"\s]+$/g, '')
   c.extrait = ex.length >= 3 && plat(message).includes(ex) ? finDePhrase(plat(message), ex) : plat(message)
   // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
+  c.modele = { detresse: !!c.detresse, souffrance: !!c.souffrance }
   if (DETRESSE_REGEX.test(message)) c.detresse = true
   else if (SOUFFRANCE_REGEX.test(message)) c.souffrance = true
   return c
