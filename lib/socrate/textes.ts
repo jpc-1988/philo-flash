@@ -22,7 +22,9 @@ export function citer(s: string, max = 30): string {
 const g = (s: string) => citer(s)
 
 /** Geste 1 de l'étape 1 (décidé par JP) : citer, « c'est ton point de départ », question qui ouvre la P2. Écrit par le code. */
-export const avancerP1 = (p1: string, n: number) => n % 2
+export const avancerP1 = (p1: string, n: number, proposee = false) => proposee
+  ? `Partons de l'idée que je t'ai proposée : ${citer(p1)}. Vois-tu une situation où elle te mettrait mal à l'aise ?`
+  : n % 2
   ? `${citer(p1)} : voilà ton point de départ. Vois-tu une situation où cette réponse te mettrait mal à l'aise ?`
   : `Tu dis : ${citer(p1)}. C'est ton point de départ. Vois-tu une situation où ta réponse te mettrait mal à l'aise ?`
 
@@ -53,7 +55,10 @@ export const RELANCE_METACOG = "Il n'y a pas de mauvaise réponse ici : une idé
 
 /** Derniers recours : le code compose la phrase autour de la proposition. */
 export const dernierRecoursTexte = (partie: 'p1' | 'p2' | 'p3', proposition: string) => {
-  const p = proposition.trim().replace(/^que\s+/i, '').replace(/[.!?…\s]+$/, '')
+  const p = proposition.trim()
+    // le modèle recopie parfois la formule d'introduction : on l'enlève pour ne pas la doubler
+    .replace(/^(beaucoup de gens (pensent|r[ée]pondent|disent)|certains (objectent|disent|pensent)|on pourrait dire)\s+/i, '')
+    .replace(/^qu[e']\s*/i, '').replace(/[.!?…\s]+$/, '')
   return partie === 'p1' ? `Beaucoup de gens répondent que ${p}. Tu es d'accord ?`
     : partie === 'p2' ? `Certains objectent que ${p}. Tu en penses quoi ?`
     : `On pourrait dire que ${p}. Tu signerais ?`

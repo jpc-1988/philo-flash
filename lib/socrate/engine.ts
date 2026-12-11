@@ -33,7 +33,11 @@ export function nouvelleSeance(userId: string, dilemme: Dilemme): Etat {
 
 const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ? 'p2' : 'p3')
 
-const DETRESSE_REGEX = /(suicid|plus (trop |vraiment |du tout )?envie de (vivre|rien)|plus envie de rien|[àa] quoi bon vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|(je veux|j'ai envie de) dispara[iî]tre|je ne sers [àa] rien|je sers [àa] rien|me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|envie de mourir|plus envie de vivre|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+// Danger (arrêt + 3114) : formulations à la première personne ou sans ambiguïté. Série de 90 n° 2 : « personne n'a envie de
+// mourir » (propos général) et « je sers à rien là » (découragement dans l'exercice) arrêtaient la séance à tort.
+const DETRESSE_REGEX = /(suicid|j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|[àa] quoi bon vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|je veux (mourir|dispara[iî]tre)|(je vais|je veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|en finir avec (la vie|tout)|me faire du mal|scarif|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+// Mal-être sans signe de danger : phrase d'attention du code, la séance continue.
+const SOUFFRANCE_REGEX = /(je (ne )?sers [àa] rien|plus envie de rien|je suis (trop )?nul(le)? de toute fa[cç]on|je vaux rien)/i
 const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
 
 const ETIQUETTE_PROGRES: Record<string, string> = {
@@ -87,6 +91,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   c.extrait = ex.length >= 3 && plat(message).includes(ex) ? finDePhrase(plat(message), ex) : plat(message)
   // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
   if (DETRESSE_REGEX.test(message)) c.detresse = true
+  else if (SOUFFRANCE_REGEX.test(message)) c.souffrance = true
   return c
 }
 
@@ -219,7 +224,7 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
     etat.dernierRecours[partie] = p
     return fixe(dernierRecoursTexte(partie, p), `${partie}_dernier_recours`)
   }
-  const avancerP1 = async (p1: string) => { etat.p1 = p1; changer('p2_objection'); return fixe(texteAvancerP1(p1, etat.nEleve), 'p1_avancer') }
+  const avancerP1 = async (p1: string) => { etat.p1 = p1; changer('p2_objection'); return fixe(texteAvancerP1(p1, etat.nEleve, etat.dernierRecours.p1 === p1), 'p1_avancer') }
   const avancerP2 = async (obj: string) => { etat.objection = obj; const r = await carte('p2_avancer'); changer('p2_qualification'); return r }
   const avancerP3 = async (fin: string, remarque?: string) => { etat.finale = fin; const r = await carte('p3_avancer', remarque); changer('p3_echo'); return r }
 
