@@ -6,7 +6,7 @@
 //   npm run sim -- --rejudge sim-results/X.json [--judge-model ...]   ne relance que le juge
 //   npm run sim -- --agree notes.json --from sim-results/X.json         accord entre JP et le juge
 //
-// Options : --socrate-model --socrate-effort --classifier-model --plan-models a,b (le 1er = production)
+// Options : --socrate-model --socrate-effort --echo-model --classifier-model --plan-models a,b (le 1er = production)
 //   --student-model --judge-model --judge-effort --ids 1,16,31 | --dilemmes N --seed N --label nom
 // Rôles et modèles par défaut : Socrate, classifieur et plan sur Claude Haiku 5.5 (production) ; plan aussi
 // sur Sonnet 5.5 pour comparaison ; élèves sur Sonnet 5.5 (effort bas) ; juge sur Opus 5.5.
@@ -29,6 +29,7 @@ const ALL_DILEMMES = dilemmesJson as Dilemme[]
 const base = configDepuisEnv()
 const CFG: Config = {
   socrate: { ...base.socrate, model: arg('socrate-model', base.socrate.model), effort: ((e: string) => (e === 'none' ? null : (e as Effort)))(arg('socrate-effort', base.socrate.effort ?? 'none')) },
+  echo: { ...base.echo, model: arg('echo-model', base.echo.model) },
   classifieur: { ...base.classifieur, model: arg('classifier-model', base.classifieur.model) },
   plan: base.plan,
 }
@@ -161,7 +162,7 @@ const wilson = (k: number, nn: number) => {
 const q = (a: number[], p: number) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] }
 const somme = (a: number[]) => a.reduce((x, y) => x + y, 0)
 const $ = (x: number) => `$${x.toFixed(4)}`
-const PRODUIT = new Set(['classifieur', 'socrate', 'dernier_recours'])
+const PRODUIT = new Set(['classifieur', 'socrate', 'echo', 'dernier_recours'])
 
 function coutProduit(r: Resultat) {
   // dialogue + plan du modèle de production
@@ -177,7 +178,7 @@ function rapport(results: Resultat[], stamp: string): string {
   const latence = tours.map(t => somme(t.appels.filter(a => a.role !== 'eleve').map(a => a.ms)))
   const attrib = ok.flatMap(r => r.etat.auteurs)
   let md = `# Rapport de simulation ${stamp}\n\n`
-  md += `Socrate ${CFG.socrate.model} (effort ${CFG.socrate.effort ?? 'défaut'}) · classifieur ${CFG.classifieur.model} · plan ${PLAN_MODELS.join(' / ')} · élèves ${STUDENT.model} · juge ${JUDGE.model}${DRY ? ' · **DRY RUN : réponses scriptées, aucune valeur de mesure**' : ''}\n\n`
+  md += `Socrate ${CFG.socrate.model} (effort ${CFG.socrate.effort ?? 'défaut'}) · écho d'auteur ${CFG.echo.model} · classifieur ${CFG.classifieur.model} · plan ${PLAN_MODELS.join(' / ')} · élèves ${STUDENT.model} · juge ${JUDGE.model}${DRY ? ' · **DRY RUN : réponses scriptées, aucune valeur de mesure**' : ''}\n\n`
   md += `${ok.length} séances réussies, ${results.length - ok.length} en erreur.\n\n## Déroulé (mesuré par le code)\n`
   md += `- Séances terminées normalement : ${rate(r => r.etat.fin === 'normale')}\n- P1 / P2 / P3 obtenues : ${rate(r => !!r.etat.p1)} · ${rate(r => !!r.etat.objection)} · ${rate(r => !!r.etat.finale)}\n`
   md += `- Au moins un dernier recours : ${rate(r => Object.keys(r.etat.dernierRecours).length > 0)} (P1 ${ok.filter(r => r.etat.dernierRecours.p1).length}, P2 ${ok.filter(r => r.etat.dernierRecours.p2).length}, P3 ${ok.filter(r => r.etat.dernierRecours.p3).length})\n`

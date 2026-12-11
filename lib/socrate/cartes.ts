@@ -44,10 +44,10 @@ export const CARTES: Record<string, Carte> = Object.fromEntries([
     "Les deux côtés t'attirent, je comprends. On reviendra sur l'autre plus tard, promis. Lequel choisis-tu pour démarrer ?"),
 
   // ───────── Gestes communs ─────────
-  C('ramener', 'permis',
+  C('ramener', 'interdit',
     "L'élève répond à côté, ne comprend pas la question, ou bute sur un mot.",
     "En une phrase, explique le mot ou reformule plus simplement ce qu'on cherche à cette étape, puis repose la question de l'étape.",
-    `faire la leçon ; ${PAS_FORMULER}`,
+    `faire la leçon ; ${PAS_FORMULER} ; citer un auteur`,
     "« Légitime », ça veut dire juste, qu'on a le droit de défendre. Alors, avec ce mot plus clair, tu répondrais quoi ?",
     "Je crois que je t'ai perdu, pardon. Je reformule : selon toi, peut-on vraiment être libre si personne ne nous impose de règles ?"),
   C('recadrer', 'interdit',

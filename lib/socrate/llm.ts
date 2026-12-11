@@ -7,7 +7,7 @@ export type LLM = { messages: { create(p: Anthropic.MessageCreateParamsNonStream
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 export type RoleConfig = { model: string; effort: Effort | null; maxTokens: number }
-export type Config = { socrate: RoleConfig; classifieur: RoleConfig; plan: RoleConfig }
+export type Config = { socrate: RoleConfig; echo: RoleConfig; classifieur: RoleConfig; plan: RoleConfig }
 
 const effort = (v: string | undefined, d: Effort | null): Effort | null =>
   v === 'none' ? null : (['low', 'medium', 'high', 'xhigh', 'max'] as const).find(e => e === v) ?? d
@@ -16,6 +16,9 @@ const effort = (v: string | undefined, d: Effort | null): Effort | null =>
 export function configDepuisEnv(env: Record<string, string | undefined> = process.env): Config {
   return {
     socrate: { model: env.SOCRATE_MODEL || 'claude-haiku-5-5', effort: effort(env.SOCRATE_EFFORT, 'medium'), maxTokens: 4000 },
+    // Messages où un auteur peut ou doit apparaître (écho en P2/P3, aides qui donnent une thèse comme matière) :
+    // confiés à un modèle plus sûr sur les thèses (vérification du pilote 1 : 5 attributions fausses sur 36 avec Haiku 5.5).
+    echo: { model: env.ECHO_MODEL || 'claude-sonnet-5-5', effort: effort(env.ECHO_EFFORT, 'low'), maxTokens: 4000 },
     classifieur: { model: env.CLASSIFIER_MODEL || 'claude-haiku-5-5', effort: effort(env.CLASSIFIER_EFFORT, 'low'), maxTokens: 3000 },
     plan: { model: env.PLAN_MODEL || 'claude-haiku-5-5', effort: effort(env.PLAN_EFFORT, 'medium'), maxTokens: 12000 },
   }

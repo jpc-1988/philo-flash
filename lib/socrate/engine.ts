@@ -107,11 +107,12 @@ async function parler(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, carte
   const base = rendreCarte(carte, contexte(etat, remarque))
   const eleve = [dilemme.texte, ...etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte)]
   const essais: { brut: string; d: string[] }[] = []
+  const role = carte.auteur === 'interdit' ? cfg.socrate : cfg.echo
   for (let i = 0; i < 2; i++) {
     const consigne = i === 0 ? base
       : `${base}\n\nTON ESSAI PRÉCÉDENT A ÉTÉ REFUSÉ PAR LE CONTRÔLE AUTOMATIQUE.\nEssai refusé : ${decouper(essais[0].brut).visible}\nDéfauts : ${essais[0].d.join(' ; ')}\nRéécris ta réponse en corrigeant ces défauts.`
     let brut = '', stop: string | null = null
-    try { ({ texte: brut, stop } = await appelTexte(llm, 'socrate', cfg.socrate, SOCLE, messagesPourSocrate(dilemme, etat, consigne, cfg.socrate.model), journal)) }
+    try { ({ texte: brut, stop } = await appelTexte(llm, role === cfg.echo && role.model !== cfg.socrate.model ? 'echo' : 'socrate', role, SOCLE, messagesPourSocrate(dilemme, etat, consigne, role.model), journal)) }
     catch (e) { console.error('socrate', e); brut = '' }
     const d = controler(brut, stop, { carte, eleve })
     essais.push({ brut, d })
