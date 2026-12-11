@@ -9,6 +9,8 @@ export type Carte = {
   jamais: string
   modeles: [string, string]
   auteur: 'interdit' | 'requis' | 'permis'
+  /** message sans question : le code ajoute ensuite son propre texte (qui, lui, se termine par la question) */
+  sansQuestion?: boolean
 }
 
 const C = (id: string, auteur: Carte['auteur'], quand: string, fais: string, jamais: string, m1: string, m2: string): Carte =>
@@ -140,6 +142,13 @@ export const CARTES: Record<string, Carte> = Object.fromEntries([
     `choisir pour lui ; ${PAS_FORMULER} ; citer un auteur`,
     "Petite précision : fausse, ça veut dire qu'il faut la remplacer ; incomplète, qu'elle reste vraie dans certains cas. Pour toi, c'est lequel ?",
     "Deux possibilités : ta première réponse tombe complètement, ou elle tient encore en partie. Tu penches pour laquelle ?"),
+
+  { ...C('eclaircir', 'permis',
+    "L'élève t'a posé une vraie question de compréhension (un mot, un auteur, ce qu'un auteur voulait dire, une contradiction qu'il croit voir, s'il a le droit de nuancer). Le code ajoutera ensuite la suite de l'exercice.",
+    "Réponds-lui en une ou deux phrases simples et chaleureuses. Pour un auteur : qui il est en quelques mots et sa thèse générale, sans l'appliquer au dilemme. Pour une contradiction : dis honnêtement si elle est réelle, sans trancher le dilemme. Ne pose AUCUNE question : ta réponse sera suivie d'un texte du code.",
+    `donner la réponse au dilemme ; ${PAS_FORMULER} ; poser une question ; dépasser 40 mots`,
+    "Bonne question : Mill est un philosophe anglais du XIXe siècle, pour qui certains plaisirs valent mieux que d'autres, ceux de l'esprit surtout.",
+    "Tu as raison de le relever : les deux idées tirent dans des sens opposés, et c'est justement ce qui rend le dilemme intéressant."), sansQuestion: true },
 
   // ───────── Étape 3 — P3 ─────────
   C('p3_avancer', 'requis',

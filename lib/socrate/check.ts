@@ -43,11 +43,16 @@ export function controler(brut: string, stop: string | null, ctx: ContexteContro
 
   // Une question, en dernière phrase.
   const q = (visible.match(/\?/g) ?? []).length
-  if (q !== 1) d.push(`${q} points d'interrogation au lieu d'un seul`)
-  else if (!/\?\s*[»"]?\s*$/.test(visible)) d.push('la question n\'est pas la dernière phrase')
-
   const n = mots(visible).length
-  if (n > 90) d.push(`${n} mots (90 au plus)`)
+  if (ctx.carte.sansQuestion) {
+    if (q) d.push(`${q} points d'interrogation (aucun attendu)`)
+    if (n > 40) d.push(`${n} mots (40 au plus)`)
+  } else {
+    if (q !== 1) d.push(`${q} points d'interrogation au lieu d'un seul`)
+    else if (!/\?\s*[»"]?\s*$/.test(visible)) d.push('la question n\'est pas la dernière phrase')
+    if (n > 90) d.push(`${n} mots (90 au plus)`)
+  }
+  if (/«\s*»|^\s*»/.test(visible)) d.push('citation vide ou guillemet orphelin')
   if (/^\s*([-*•]|\d+[.)])\s|^#{1,6}\s|\*\*|__/m.test(visible)) d.push('markdown ou liste')
 
   for (const r of FORMULER) if (r.test(visible)) { d.push(`tournure interdite : « ${visible.match(r)![0]} »`); break }

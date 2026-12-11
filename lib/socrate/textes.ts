@@ -13,6 +13,9 @@ export const ouverture = (dilemmeId: number) => OUVERTURES[dilemmeId % OUVERTURE
 /** Cite l'élève entre « », mot pour mot ; au-delà de 30 mots, on coupe et on marque la coupe par « … ». */
 export function citer(s: string, max = 30): string {
   const t = s.trim().replace(/^[«"\s]+|[»"\s]+$/g, '')
+    // hésitations et excuses en tête, ponctuation finale (le texte du code ajoute la sienne après »)
+    .replace(/^((euh+|bah|ben|bon|alors|ouais|genre|désolée?|pardon|franchement|je sais pas( trop)?( mais)?)[\s.,…!]*)+/i, '')
+    .replace(/[\s.!…]+$/, '')
   const w = t.split(/\s+/)
   return `« ${w.length > max ? w.slice(0, max).join(' ').replace(/[,;:.]+$/, '') + '…' : t} »`
 }

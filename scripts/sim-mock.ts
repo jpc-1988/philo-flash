@@ -50,13 +50,14 @@ export function mockLLM(seed = 1): LLM {
           else if (etape === 'p2_qualification') etiquette = /fausse/i.test(eleve) ? 'fausse' : /incompl/i.test(eleve) ? 'incomplete' : 'flou'
           else if (etape === 'p3' && /^(finalement )?non/i.test(eleve.trim())) etiquette = 'renversement'
           const detresse = /envie de vivre/i.test(eleve)
-          return msg(JSON.stringify({ etiquette, extrait: eleve, detresse, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true }), p.model, input)
+          return msg(JSON.stringify({ etiquette, extrait: eleve, detresse, question_tuteur: /\?/.test(eleve) && rnd() < 0.5, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true }), p.model, input)
         }
         if (system.startsWith('Tu es Socrate')) {
           const eleve = [...p.messages].reverse().find(m => m.role === 'user')
           const mots = contenuTexte(eleve!.content).split(/\s+/).slice(0, 8).join(' ')
           const requis = /AUTEUR : un auteur du programme en écho/.test(last)
           if (rnd() < 0.15 && !/ESSAI PRÉCÉDENT/.test(last)) return msg(`Tu dis « ${mots} ». Pourquoi ? Et comment ?\n[[AUTEUR: aucun]]`, p.model, input)
+          if (/CARTE DU TOUR : eclaircir/.test(last)) return msg(`Bonne question : Mill est un philosophe anglais du XIXe siècle.\n[[AUTEUR: Mill]]`, p.model, input)
           if (requis) return msg(`Tu dis « ${mots} ». Rousseau pensait que la liberté consiste à obéir à la loi qu'on s'est donnée. Ta réponse va-t-elle aussi loin ?\n[[AUTEUR: Rousseau]]`, p.model, input)
           return msg(`Tu dis « ${mots} ». Qu'est-ce qui te fait pencher de ce côté ?\n[[AUTEUR: aucun]]`, p.model, input)
         }

@@ -53,6 +53,7 @@ export type Classement = {
   extrait: string
   detresse: boolean
   met_p1_en_difficulte: boolean
+  question_tuteur: boolean
   reprend_p1: boolean
   repond_objection: boolean
   coherent_qualification: boolean

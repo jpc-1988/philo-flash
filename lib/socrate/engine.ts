@@ -39,6 +39,14 @@ const ETIQUETTE_PROGRES: Record<string, string> = {
   p1: 'position_raison', p2_objection: 'objection', p2_qualification: 'flou', p3: 'reponse_finale', p3_echo: 'reponse', metacog: 'reponse',
 }
 
+/** Part des mots pleins de la réponse finale déjà présents dans la première réponse (0 à 1). */
+function proximite(a: string, b: string): number {
+  const m = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]{4,}/g) ?? []
+  const A = new Set(m(a)), B = new Set(m(b))
+  if (A.size < 4) return 0
+  return [...A].filter(w => B.has(w)).length / A.size
+}
+
 /** Étiquette le message de l'élève. En cas d'échec de l'appel, repli prudent par expressions régulières. */
 async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, message: string, journal: Journal): Promise<Classement> {
   const defs = DEFINITIONS[etat.etape]
@@ -57,7 +65,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   ].filter(Boolean).join('\n')
   const schema = schemaStrict({
     etiquette: { type: 'string', enum: Object.keys(defs) },
-    extrait: { type: 'string' }, detresse: { type: 'boolean' }, met_p1_en_difficulte: { type: 'boolean' },
+    extrait: { type: 'string' }, detresse: { type: 'boolean' }, question_tuteur: { type: 'boolean' }, met_p1_en_difficulte: { type: 'boolean' },
     reprend_p1: { type: 'boolean' }, repond_objection: { type: 'boolean' }, coherent_qualification: { type: 'boolean' },
   })
   let c: Classement | null = null
@@ -67,7 +75,7 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: DETRESSE_REGEX.test(message), met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: DETRESSE_REGEX.test(message), question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
@@ -232,7 +240,8 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
         rep = fixe(entreeP3(etat), 'entree_p3')
         break
       case 'p3': {
-        if (lab === 'reponse_finale' && !classement.repond_objection) lab = 'repetition_p1'
+        if (lab === 'reponse_finale' && etat.p1 && proximite(ex, etat.p1) >= 0.7) lab = 'repetition_p1'
+        else if (lab === 'reponse_finale' && !classement.repond_objection) lab = 'repetition_p1'
         else if (lab === 'reponse_finale' && !classement.reprend_p1) lab = 'renversement'
         const remarque = classement.coherent_qualification ? undefined
           : `sa réponse ne va pas tout à fait dans le sens de ce qu'il avait dit (sa première réponse était ${etat.qualification === 'fausse' ? 'fausse : il fallait une nouvelle réponse' : 'incomplète : il fallait l\'améliorer'}) ; signale-le en une demi-phrase, sans bloquer.`
@@ -257,6 +266,13 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
       default:
         throw new Error(`étape inattendue : ${etat.etape}`)
     }
+  }
+
+  // Question de compréhension de l'élève juste avant un texte du code (entrée en P3, métacognition, clôture) :
+  // Socrate y répond d'abord en une ou deux phrases, puis le texte du code suit (pilote 2 : questions ignorées dans 8 séances sur 18).
+  if (classement?.question_tuteur && (['entree_p3', 'metacognition', 'relance_metacog'].includes(rep.code) || rep.code === 'cloture:normale')) {
+    const e = await parler(llm, cfg, dilemme, etat, CARTES.eclaircir, journal)
+    if (!e.code.endsWith(':secours') && !/\?/.test(e.texte)) rep = { ...rep, texte: `${e.texte} ${rep.texte.replace(/^Merci\. /, "")}`, auteur: e.auteur, essais: e.essais, defauts: e.defauts }
   }
 
   etat.transcript.push({ role: 'socrate', texte: rep.texte, etape: etapeAvant, code: rep.code, auteur: rep.auteur ?? null })
