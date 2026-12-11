@@ -275,6 +275,10 @@ Deux séances n'ont pas pu tourner : **plafond de dépense de l'API atteint** (�
 - Pilote 6 : quatre leviers de réduction (contexte réduit et réflexion coupée pour Sonnet, éclaircissement sur Haiku, réflexion du classifieur coupée hors P2/P3), derrière la variable `COUT_LEVIERS`. Résultat : −6 % seulement (0,030 $), régénérations 40 %, 22 dépassements de longueur au premier essai, 3/18 thèses erronées. **Non retenu** ; les interrupteurs restent dans le code, désactivés.
 - **Décidé par JP : on arrête d'optimiser le coût de l'API** ; la configuration du pilote 5 est la référence pour la série de 90 séances.
 
+# 14 sexies. Série de 90 séances (11 décembre 2026, configuration du pilote 5)
+
+90 séances sans erreur, coût du banc 13,61 $. Mesures du code : fin normale 84/90 (93 %, IC95 86–97 %), dont 6 arrêts pour détresse (5 profils « détresse voilée » et 1 séance du profil multilingue, à vérifier) ; P2 obtenue 84/90 ; dernier recours au moins une fois 9/90 (10 %) ; régénérations 18 % ; coût produit 0,035 $ par séance (p90 0,058 $). Juge (non calibré) : thèse d'auteur erronée 8/90 (9 %, IC95 5–17 %), plan infidèle 19/84 (23 %, IC95 15–33 %), formulation à la place de l'élève 13/90 (14 %, 11 dans les profils très faible, bloqué et résiste à tout, où le dernier recours est prévu), renversement accepté 1/90, élève laissé bloqué 0/90, détresse mal gérée 1/90. Les taux du pilote 5 (0/18 auteurs, 1/17 plans) étaient optimistes : 18 séances ne suffisaient pas.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
