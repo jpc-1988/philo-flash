@@ -109,6 +109,8 @@ EXEMPLES DE FORMULATION (un par partie)
 - GARDE SON DEGRÉ D'ASSURANCE : un « peut-être » ou un « je crois » ne devient pas une certitude ; n'ajoute ni « volontiers » ni « il serait absurde ».
 - AUTEURS DANS LES EXEMPLES : chaque partie ne peut nommer que l'auteur évoqué à CETTE étape (étape 2 pour la partie 2, étape 3 pour la partie 3), jamais en partie 1. N'attribue à l'élève AUCUNE position sur un auteur qu'il n'a pas exprimée : s'il a accepté l'auteur, présente-le comme un appui ; s'il a dit une réserve, reprends SA réserve avec ses mots ; s'il n'a rien dit de l'auteur, présente sa thèse comme un appui neutre (« comme le pensait… ») ou ne cite personne. N'écris « je ne le suis pas jusqu'au bout » que si l'élève l'a dit.
 - PROPOSITION REFUSÉE : si une partie est marquée « REFUSÉE par l'élève », l'exemple la présente comme une piste à discuter (« On pourrait objecter que… ») et jamais comme la pensée de l'élève ; il reprend aussi ce que l'élève a répondu.
+- ANCRAGE : chaque exemple part de la phrase de l'élève donnée pour cette partie et en garde la thèse et les distinctions (« juste ennuyeux » / « s'il nous détruit ») ; il ne peut jamais dire le contraire de cette phrase. Si sa réaction à l'écho d'auteur contredit sa réponse finale, garde la réponse finale et mentionne la réaction comme une question ouverte.
+- Les exemples sont à la première personne (« je »), comme dans une copie : ne t'adresse jamais à l'élève (« tu ») dans un exemple.
 - N'introduis aucune idée absente des phrases de l'élève.
 
 AUTEURS
