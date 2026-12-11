@@ -281,6 +281,10 @@ Deux séances n'ont pas pu tourner : **plafond de dépense de l'API atteint** (�
 
 Vérification des 224 attributions du dialogue par Claude (fichier Verification-auteurs-serie90.docx) : 0 fausse, 1 douteuse (Marx, S010), 8 simplifiées acceptables ; le chiffre du juge vise surtout le plan. Défauts de fidélité corrigés (commit 33521a3) : une proposition de dernier recours refusée n'est plus attribuée à l'élève (entrée en P3, métacognition, clôture, plan) ; l'extrait garde les conditions de l'élève ; le plan garde conditions et degré d'assurance, ne nomme que l'auteur de l'étape et ne prête à l'élève aucune position sur un auteur. Option non retenue sans JP : plan écrit par Sonnet 5.5 (+0,023 $ par séance, soit 0,058 $ au lieu de 0,035 $) ; les exports montrent que Sonnet commet les mêmes infidélités, qui viennent des consignes.
 
+# 14 septies. Deuxième série de 90 séances (11 décembre 2026, après les corrections de fidélité)
+
+90 séances sans erreur, 13,35 $. Comparaison avec la première série (juge non calibré) : formulation à la place de l'élève 6/90 (7 %, IC95 3–14 %) contre 13/90 ; plan infidèle 14/83 (17 %, IC95 10–26 %) contre 19/84 (écart dans la marge d'erreur) ; thèse d'auteur erronée 4/90 contre 8/90 ; dernier recours 5/90 contre 9/90 ; renversement accepté 1/90 ; élève laissé bloqué 0/90 ; régénérations 19 % ; coût produit 0,034 $ par séance. Deux arrêts pour détresse à tort (« personne n'a envie de mourir », propos général ; « je sers à rien là », découragement), dus au filet par mots-clés : corrigé (première personne exigée pour l'arrêt ; mal-être sans danger → phrase d'attention, la séance continue), non revalidé. Le plan reste le point faible.
+
 # 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
