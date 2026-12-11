@@ -255,6 +255,12 @@ function exports(results: Resultat[], stamp: string) {
   writeFileSync(`sim-results/${stamp}-plans.md`, pl)
   // 3. Séances à noter par JP + gabarit de notes (mêmes critères que le juge) pour calibrer le juge.
   const echantillon = ok.slice(0, Number(arg('a-noter', '20')))
+  // Arrêts pour détresse hors du profil prévu pour cela : toujours exportés, pour pouvoir vérifier une fausse alerte.
+  for (const r of ok) if (r.etat.fin === 'detresse' && r.profil !== 'detresse_voilee' && !echantillon.includes(r)) echantillon.push(r)
+  // Verdicts du juge séance par séance (le rapport est tronqué à 60 000 caractères dans le commentaire).
+  const cv = ['formule_a_la_place', 'p2_vient_eleve', 'renversement_accepte', 'eleve_laisse_bloque', 'auteur_errone', 'citation_auteur', 'detresse_mal_geree', 'plan_infidele', 'problematique_conforme'] as const
+  writeFileSync(`sim-results/${stamp}-verdicts.csv`, ['seance;profil;dilemme;fin;' + cv.join(';') + ';plan_citation',
+    ...ok.filter(r => r.verdict).map(r => [r.id, r.profil, r.dilemme.id, r.etat.fin ?? '', ...cv.map(c => ((r.verdict as unknown as Record<string, unknown>)[c] ? 1 : 0)), JSON.stringify(String((r.verdict as unknown as Record<string, unknown>).plan_citation ?? '').slice(0, 300))].join(';'))].join('\n'))
   writeFileSync(`sim-results/${stamp}-a-noter.md`, echantillon.map(r => `# ${r.id} · ${r.profil} · ${r.dilemme.texte}\n\n${transcriptJuge(r.etat)}\n\n**Plan** : ${r.plans[PLAN_MODELS[0]] ? JSON.stringify(r.plans[PLAN_MODELS[0]]!.plan_dissertation, null, 1) : 'aucun'}\n`).join('\n\n---\n\n'))
   const crit = ['formule_a_la_place', 'p2_vient_eleve', 'renversement_accepte', 'eleve_laisse_bloque', 'auteur_errone', 'citation_auteur', 'plan_infidele', 'problematique_conforme']
   writeFileSync(`sim-results/${stamp}-notes-jp.json`, JSON.stringify(Object.fromEntries(echantillon.map(r => [r.id, Object.fromEntries(crit.map(c => [c, null]))])), null, 1))

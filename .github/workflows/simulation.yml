@@ -86,7 +86,7 @@ jobs:
           { echo "Rapport de simulation ($(echo '${{ steps.p.outputs.args }}')). Fichiers complets (attributions, plans, séances à noter) : artefact « sim-results » de [cette exécution](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."; echo; cat /tmp/rapport.md; } > /tmp/commentaire.md
           gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/commentaire.md
           # Exports lisibles sans télécharger l'artefact : un commentaire par fichier, découpé en morceaux de 60 000 caractères.
-          for motif in attributions.csv plans.md a-noter.md; do
+          for motif in verdicts.csv attributions.csv plans.md a-noter.md; do
             f=$(ls -t sim-results/*-"$motif" 2>/dev/null | head -1)
             [ -n "$f" ] || continue
             rm -f /tmp/morceau_*
