@@ -85,3 +85,16 @@ jobs:
           [ -f /tmp/rapport.md ] || exit 0
           { echo "Rapport de simulation ($(echo '${{ steps.p.outputs.args }}')). Fichiers complets (attributions, plans, séances à noter) : artefact « sim-results » de [cette exécution](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."; echo; cat /tmp/rapport.md; } > /tmp/commentaire.md
           gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/commentaire.md
+          # Exports lisibles sans télécharger l'artefact : un commentaire par fichier, découpé en morceaux de 60 000 caractères.
+          for motif in attributions.csv plans.md a-noter.md; do
+            f=$(ls -t sim-results/*-"$motif" 2>/dev/null | head -1)
+            [ -n "$f" ] || continue
+            rm -f /tmp/morceau_*
+            split -C 60000 -d "$f" /tmp/morceau_
+            n=$(ls /tmp/morceau_* | wc -l); i=0
+            for m in /tmp/morceau_*; do
+              i=$((i+1))
+              { echo "Export \`$(basename "$f")\` ($i/$n)"; echo; case "$motif" in *.csv) echo '```csv'; cat "$m"; echo '```';; *) cat "$m";; esac; } > /tmp/export.md
+              gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/export.md
+            done
+          done
