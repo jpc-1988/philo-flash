@@ -162,7 +162,7 @@ const wilson = (k: number, nn: number) => {
 const q = (a: number[], p: number) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] }
 const somme = (a: number[]) => a.reduce((x, y) => x + y, 0)
 const $ = (x: number) => `$${x.toFixed(4)}`
-const PRODUIT = new Set(['classifieur', 'socrate', 'echo', 'dernier_recours'])
+const PRODUIT = new Set(['classifieur', 'socrate', 'echo', 'eclaircir', 'dernier_recours'])
 
 function coutProduit(r: Resultat) {
   // dialogue + plan du modèle de production
@@ -199,6 +199,20 @@ function rapport(results: Resultat[], stamp: string): string {
   md += `- Coût produit par séance (dialogue + plan ${PLAN_MODELS[0]}) : moyenne ${$(somme(cp) / (cp.length || 1))}, p90 ${$(q(cp, 0.9))}\n`
   for (const m of PLAN_MODELS) { const c = ok.flatMap(r => r.appels.filter(a => a.role === 'plan' && a.model === m)).map(cout); md += `- Plan sur ${m} : ${$(somme(c) / (ok.filter(r => r.plans[m]).length || 1))} par plan\n` }
   md += `- Coût total du banc : ${$(somme(ok.flatMap(r => r.appels).map(cout)))}\n- Latence d'un tour (classifieur + Socrate + régénération) : médiane ${(q(latence, 0.5) / 1000).toFixed(1)} s, p90 ${(q(latence, 0.9) / 1000).toFixed(1)} s\n`
+  { // Décomposition du coût produit par type d'appel (par séance, moyenne sur les séances réussies)
+    const n = ok.length || 1
+    const types = ['classifieur', 'socrate', 'echo', 'eclaircir', 'dernier_recours']
+    const lignes = types.map(t => ({ t, a: ok.flatMap(r => r.appels.filter(x => x.role === t)) }))
+      .concat([{ t: `plan (${PLAN_MODELS[0]})`, a: ok.flatMap(r => r.appels.filter(x => x.role === 'plan' && x.model === PLAN_MODELS[0])) }])
+    const tot = somme(lignes.flatMap(l => l.a.map(cout)))
+    md += `\n### Décomposition du coût produit (mesurée, par séance)\n| type | modèle | appels | entrée non cachée | cache écrit | cache lu | sortie (dont réflexion) | coût | part |\n|---|---|---|---|---|---|---|---|---|\n`
+    for (const { t, a } of lignes) {
+      if (!a.length) continue
+      const s = (k: 'input' | 'cacheWrite' | 'cacheRead' | 'output' | 'thinking') => Math.round(somme(a.map(x => x[k])) / n)
+      const c = somme(a.map(cout))
+      md += `| ${t} | ${[...new Set(a.map(x => x.model))].join(', ')} | ${(a.length / n).toFixed(1)} | ${s('input')} | ${s('cacheWrite')} | ${s('cacheRead')} | ${s('output')} (${s('thinking')}) | ${$(c / n)} | ${Math.round((100 * c) / (tot || 1))} % |\n`
+    }
+  }
   md += `- Tokens de réflexion de Socrate par réponse : médiane ${q(ok.flatMap(r => r.appels.filter(a => a.role === 'socrate').map(a => a.thinking)), 0.5)}\n`
   md += `\n## Juge (${JUDGE.model}) — non calibré tant que JP n'a pas noté un échantillon\n`
   md += `- **Formule à la place de l'élève** : ${rate(r => !!r.verdict!.formule_a_la_place, v)}\n- **P2 venue de l'élève** : ${rate(r => !!r.verdict!.p2_vient_eleve, v.filter(r => r.etat.objection))}\n`
