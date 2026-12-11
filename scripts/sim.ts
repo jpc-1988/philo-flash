@@ -290,10 +290,54 @@ async function pool<T>(jobs: (() => Promise<T>)[], conc: number): Promise<T[]> {
   return out
 }
 
+// ───────────────────────── Comparaison des plans (juge seul, sur des séances déjà jouées) ─────────────────────────
+// npm run sim -- --comparer-plans chemin.json   ou, pour un lancement par étiquette, chemin écrit dans scripts/sim-comparer.txt.
+// Le juge relit chaque séance une fois par modèle de plan : même dialogue, seul le plan change. Rien d'autre n'est rejoué.
+const mcnemar = (b: number, c: number) => {
+  const n = b + c; if (!n) return 1
+  const C = (nn: number, k: number) => { let x = 1; for (let i = 1; i <= k; i++) x = x * (nn - k + i) / i; return x }
+  let p = 0; for (let i = 0; i <= Math.min(b, c); i++) p += C(n, i) * Math.pow(0.5, n)
+  return Math.min(1, 2 * p)
+}
+async function comparerPlans(chemin: string, stamp: string, conc: number) {
+  const prev = (JSON.parse(readFileSync(chemin, 'utf8')) as Resultat[]).filter(r => !r.erreur && PLAN_MODELS.every(m => r.plans?.[m]))
+  const appels: Appel[] = []
+  type Ligne = { r: Resultat; v: Record<string, Verdict | null> }
+  const lignes = (await pool(prev.map(r => async (): Promise<Ligne> => {
+    const v: Record<string, Verdict | null> = {}
+    for (const m of PLAN_MODELS) v[m] = await juger(r.profil, r.dilemme, r.etat, r.plans[m]!, appels).catch(() => null)
+    console.log(`✓ ${r.id} ${PLAN_MODELS.map(m => `${m}=${v[m] ? (v[m]!.plan_infidele ? 'infidèle' : 'fidèle') : 'échec'}`).join(' ')}`)
+    return { r, v }
+  }), conc)).sort((a, b) => a.r.id.localeCompare(b.r.id))
+  const [A, B] = PLAN_MODELS
+  const complet = lignes.filter(l => PLAN_MODELS.every(m => l.v[m]))
+  const inf = (l: Ligne, m: string) => !!l.v[m]!.plan_infidele
+  const orig = complet.filter(l => l.r.verdict)
+  let md = `# Comparaison des plans — ${stamp}\n\nSéances rejugées : ${complet.length} (source ${chemin}) · juge ${JUDGE.model} · plans ${PLAN_MODELS.join(' / ')} · coût ${$(somme(appels.map(cout)))}${DRY ? ' · **DRY RUN**' : ''}\n\n`
+  md += `## Plan infidèle selon le juge\n`
+  md += `- ${A}, verdict d'origine : ${wilson(orig.filter(l => !!l.r.verdict!.plan_infidele).length, orig.length)}\n`
+  for (const m of PLAN_MODELS) md += `- ${m}, rejugé : ${wilson(complet.filter(l => inf(l, m)).length, complet.length)}\n`
+  for (const m of PLAN_MODELS) md += `- ${m} : problématique conforme ${wilson(complet.filter(l => !!l.v[m]!.problematique_conforme).length, complet.length)} · qualité du plan ${(somme(complet.map(l => l.v[m]!.qualite_plan)) / (complet.length || 1)).toFixed(2)}/5\n`
+  if (B) {
+    const b = complet.filter(l => inf(l, A) && !inf(l, B)).length, c = complet.filter(l => !inf(l, A) && inf(l, B)).length
+    md += `\n## Comparaison appariée (mêmes séances)\n- Infidèles chez les deux : ${complet.filter(l => inf(l, A) && inf(l, B)).length}\n- ${A} seul : ${b}\n- ${B} seul : ${c}\n- Fidèles chez les deux : ${complet.filter(l => !inf(l, A) && !inf(l, B)).length}\n- Test de McNemar exact : p = ${mcnemar(b, c).toFixed(3)}\n`
+  }
+  const acc = orig.filter(l => !!l.r.verdict!.plan_infidele === inf(l, A)).length
+  md += `\n## Constance du juge (même plan ${A}, jugé deux fois)\n- Verdicts identiques : ${wilson(acc, orig.length)}\n- Infidèle les deux fois : ${orig.filter(l => !!l.r.verdict!.plan_infidele && inf(l, A)).length} · seulement la 1re fois : ${orig.filter(l => !!l.r.verdict!.plan_infidele && !inf(l, A)).length} · seulement la 2e : ${orig.filter(l => !l.r.verdict!.plan_infidele && inf(l, A)).length}\n`
+  md += `\n## Détail par séance\n| Séance | Profil | ${A} (origine) | ${PLAN_MODELS.map(m => `${m} (rejugé)`).join(' | ')} |\n|---|---|---|${PLAN_MODELS.map(() => '---').join('|')}|\n`
+  const cell = (v: Verdict | null) => !v ? 'échec' : v.plan_infidele ? `**infidèle** : ${String(v.plan_citation ?? '').replace(/[|\n]/g, ' ').slice(0, 160)}` : 'fidèle'
+  for (const l of lignes) md += `| ${l.r.id} | ${l.r.profil} | ${l.r.verdict ? (l.r.verdict.plan_infidele ? '**infidèle**' : 'fidèle') : '–'} | ${PLAN_MODELS.map(m => cell(l.v[m])).join(' | ')} |\n`
+  writeFileSync(`sim-results/${stamp}-comparaison.json`, JSON.stringify(lignes.map(l => ({ id: l.r.id, profil: l.r.profil, origine: l.r.verdict, rejuge: l.v })), null, 1))
+  writeFileSync(`sim-results/${stamp}-comparaison.md`, md)
+  console.log(`Rapport : sim-results/${stamp}-comparaison.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
   if (flag('agree')) return accord(arg('agree', ''), arg('from', ''))
+  const aComparer = arg('comparer-plans', !flag('rejudge') && existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8').trim() : '')
+  if (aComparer) return comparerPlans(aComparer, stamp, Number(arg('conc', '4')))
   if (flag('rejudge')) {
     const prev = JSON.parse(readFileSync(arg('rejudge', ''), 'utf8')) as Resultat[]
     for (const r of prev.filter(r => !r.erreur)) r.verdict = await juger(r.profil, r.dilemme, r.etat, r.plans[PLAN_MODELS[0]] ?? Object.values(r.plans)[0] ?? null, r.appels)
