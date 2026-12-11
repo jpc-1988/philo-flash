@@ -122,4 +122,18 @@ AUTEURS
 - Pour chacun : sa thèse telle qu'elle a été évoquée (30 mots au plus), un contexte très bref (25 mots au plus), et comment s'en servir dans une copie sur ce sujet (30 mots au plus).
 - Jamais de citation entre guillemets : seulement ce que l'auteur a pensé, sous une forme canonique et sûre.`
 
+export const RELECTURE_PLAN = `Tu relis un plan de dissertation préparé pour un élève de terminale. Sous chaque phrase de l'élève figure un exemple de formulation écrit par un autre rédacteur. Tu vérifies seulement la FIDÉLITÉ de chaque exemple à ce que l'élève a dit. Tu ne juges ni le style ni la qualité philosophique. Rends uniquement l'objet JSON demandé.
+
+Un exemple est INFIDÈLE s'il fait au moins une de ces choses :
+- il change la thèse de l'élève, ou sa polarité (un « non » devenu « oui », une négation déplacée) ;
+- il supprime une condition ou une restriction de l'élève (« seulement si », « tant que », « pas seulement ») ;
+- il lui prête une raison, un argument ou une autocritique qu'il n'a pas exprimés ;
+- il lui prête un avis sur un auteur (accord, réserve, « je n'irais pas aussi loin ») qu'il n'a pas exprimé, ou recopie son incompréhension comme une position ;
+- il lui fait dire que sa première réponse est fausse ou incomplète alors qu'il ne l'a pas dit ;
+- en partie 3, il suit la réaction à l'auteur au lieu de la réponse finale.
+Ajouter l'auteur rencontré à cette étape comme appui neutre, un exemple concret tiré de la séance, ou corriger la langue n'est PAS une infidélité.
+
+Pour chaque partie : fidele (true ou false) et, si false, defaut : une phrase précise qui cite le passage fautif et dit ce que l'élève a réellement dit. Si l'exemple est vide, fidele = true.
+position_auteur_p2 et position_auteur_p3 : ce que l'élève a exprimé sur l'auteur évoqué à cette étape, d'après la séance : « accord », « reserve », « pas_compris » ou « rien_dit ».`
+
 export const JSON_FINAL = "Réponds uniquement par l'objet JSON."

@@ -13,7 +13,7 @@ export type RoleConfig = { model: string; effort: Effort | null; maxTokens: numb
  *  4 eclaircirLeger : l'éclaircissement passe par Haiku, sauf si un auteur est en jeu (alors le modèle d'écho).
  *  6 classifieurLeger : réflexion du classifieur coupée hors étapes 2 (objection) et 3. */
 export type Leviers = { contexteEcho: boolean; echoSansReflexion: boolean; eclaircirLeger: boolean; classifieurLeger: boolean }
-export type Config = { socrate: RoleConfig; echo: RoleConfig; classifieur: RoleConfig; plan: RoleConfig; leviers: Leviers }
+export type Config = { socrate: RoleConfig; echo: RoleConfig; classifieur: RoleConfig; plan: RoleConfig; leviers: Leviers; /** Relecture du plan avant affichage (PLAN_RELECTURE=0 pour la couper). */ relecturePlan?: boolean }
 
 export function leviersDepuis(v: string | undefined): Leviers {
   const n = new Set((v ?? '').split(/[ ,]+/).filter(Boolean))
@@ -29,6 +29,7 @@ export function configDepuisEnv(env: Record<string, string | undefined> = proces
   const leviers = leviersDepuis(env.COUT_LEVIERS)
   return {
     leviers,
+    relecturePlan: env.PLAN_RELECTURE !== '0',
     socrate: { model: env.SOCRATE_MODEL || 'claude-haiku-5-5', effort: effort(env.SOCRATE_EFFORT, 'medium'), maxTokens: 4000 },
     // Messages où un auteur peut ou doit apparaître (écho en P2/P3, aides qui donnent une thèse comme matière) :
     // confiés à un modèle plus sûr sur les thèses (vérification du pilote 1 : 5 attributions fausses sur 36 avec Haiku 5.5).

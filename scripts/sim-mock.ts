@@ -62,6 +62,7 @@ export function mockLLM(seed = 1): LLM {
           return msg(`Tu dis « ${mots} ». Qu'est-ce qui te fait pencher de ce côté ?\n[[AUTEUR: aucun]]`, p.model, input)
         }
         if (system.startsWith('Tu aides un tuteur')) return msg(JSON.stringify({ proposition: "choisir soi-même ses études compte plus que ne jamais se tromper" }), p.model, input)
+        if (system.startsWith('Tu relis un plan')) return msg(JSON.stringify({ p1: { fidele: true, defaut: '' }, p2: { fidele: true, defaut: '' }, p3: { fidele: rnd() > 0.3, defaut: 'exemple (dry run)' }, position_auteur_p2: 'rien_dit', position_auteur_p3: 'reserve' }), p.model, input)
         if (system.startsWith('Tu es professeur agrégé')) return msg(JSON.stringify({
           problematique: "Peut-on rester libre quand une machine choisit mieux que nous ?",
           exemple_p1: "Accepter l'algorithme semble raisonnable : il évite l'erreur.", exemple_p2: "Mais choisir à ma place, c'est me retirer ma liberté.", exemple_p3: "Je garde ses conseils, mais la décision doit rester la mienne.",

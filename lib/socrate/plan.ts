@@ -3,7 +3,7 @@
 import { auteursCites, resoudreAuteur } from './auteurs'
 import { controlerProblematique } from './check'
 import { appelJSON, schemaStrict, type Config, type Journal, type LLM } from './llm'
-import { PLAN } from './prompts'
+import { PLAN, RELECTURE_PLAN } from './prompts'
 import { EXIGENCE_BAC } from './textes'
 import type { Dilemme, Etat, Partie } from './types'
 
@@ -55,6 +55,34 @@ export function bilan(etat: Etat) {
   return { seul, aide, derniers_recours: dr }
 }
 
+type Relecture = { p1: { fidele: boolean; defaut: string }; p2: { fidele: boolean; defaut: string }; p3: { fidele: boolean; defaut: string }; position_auteur_p2: string; position_auteur_p3: string }
+const POSITIONS = ['accord', 'reserve', 'pas_compris', 'rien_dit']
+const UNE_PARTIE = { type: 'object', properties: { fidele: { type: 'boolean' }, defaut: { type: 'string' } }, required: ['fidele', 'defaut'], additionalProperties: false }
+const SCHEMA_RELECTURE = schemaStrict({ p1: UNE_PARTIE, p2: UNE_PARTIE, p3: UNE_PARTIE, position_auteur_p2: { type: 'string', enum: POSITIONS }, position_auteur_p3: { type: 'string', enum: POSITIONS } })
+const CONSIGNE_POSITION: Record<string, string> = {
+  accord: "l'élève a approuvé l'auteur : présente-le comme un appui",
+  reserve: "l'élève a exprimé une réserve : reprends SA réserve, avec ses mots",
+  pas_compris: "l'élève n'a pas compris l'auteur : présente la thèse comme un appui neutre, sans aucun avis de l'élève",
+  rien_dit: "l'élève n'a rien dit de l'auteur : appui neutre (« comme le pensait… ») ou personne, aucun avis de l'élève",
+}
+
+/** Relecture de fidélité : rend la liste des défauts à corriger (vide si tout est fidèle ou si l'appel échoue). */
+async function relire(llm: LLM, cfg: Config, etat: Etat, out: Sortie, transcript: string, journal?: Journal): Promise<string[]> {
+  const contenu = [
+    `Partie 1 — phrase de l'élève : « ${etat.p1 ?? '—'} »${etat.refus?.p1 ? ' (proposition de Socrate REFUSÉE par l\'élève)' : ''}\nExemple : ${out.exemple_p1 || '(vide)'}`,
+    `Partie 2 — objection de l'élève : « ${etat.objection ?? '—'} »${etat.refus?.p2 ? ' (proposition de Socrate REFUSÉE par l\'élève)' : ''}\n${etat.qualificationParDefaut ? "L'élève n'a PAS dit si sa première réponse est fausse ou incomplète." : `L'élève juge sa première réponse ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}.`}\nExemple : ${out.exemple_p2 || '(vide)'}`,
+    `Partie 3 — réponse finale de l'élève : « ${etat.finale ?? '—'} »${etat.refus?.p3 ? ' (proposition de Socrate REFUSÉE par l\'élève)' : ''}\n${etat.nuance ? `Sa réaction à l'auteur de l'étape 3 : « ${etat.nuance} »\n` : ''}Exemple : ${out.exemple_p3 || '(vide)'}`,
+    `\nSÉANCE :\n${transcript}`,
+  ].join('\n\n')
+  let r: Relecture | null = null
+  try { r = await appelJSON<Relecture>(llm, 'relecture_plan', cfg.plan, RELECTURE_PLAN, contenu, SCHEMA_RELECTURE, journal) } catch (e) { console.error('relecture du plan', e) }
+  if (!r) return []
+  const d: string[] = []
+  for (const [k, n] of [['p1', 1], ['p2', 2], ['p3', 3]] as const) if (r[k] && r[k].fidele === false) d.push(`exemple de la partie ${n} infidèle : ${r[k].defaut}`)
+  if (d.length) for (const [k, n] of [['position_auteur_p2', 2], ['position_auteur_p3', 3]] as const) if (CONSIGNE_POSITION[r[k]]) d.push(`auteur de la partie ${n} : ${CONSIGNE_POSITION[r[k]]}`)
+  return d
+}
+
 export async function genererPlan(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, journal?: Journal): Promise<PlanV3 | null> {
   const metAuteurs = [...new Set(etat.auteurs.map(a => a.nom))]
   const transcript = etat.transcript.map(l => `${l.role === 'eleve' ? 'ÉLÈVE' : 'SOCRATE'} : ${l.texte}`).join('\n')
@@ -72,12 +100,17 @@ export async function genererPlan(llm: LLM, cfg: Config, dilemme: Dilemme, etat:
     `\nSÉANCE :\n${transcript}`,
   ].filter(Boolean).join('\n')
 
+  // Deux essais au plus. Après chaque essai : contrôle de la problématique par le code, puis relecture de fidélité par un
+  // second appel (même principe que pour le dialogue : vérifier, faire réécrire une fois).
   let out: Sortie | null = null, defauts: string[] = []
   for (let i = 0; i < 2; i++) {
-    const c = i === 0 ? contenu : `${contenu}\n\nTA PROPOSITION PRÉCÉDENTE A ÉTÉ REFUSÉE : ${defauts.join(' ; ')}. Corrige la problématique.`
-    try { out = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN, c, SCHEMA, journal) } catch (e) { console.error('plan', e); out = null }
-    if (!out) continue
+    const c: string = i === 0 ? contenu : `${contenu}\n\nTA PROPOSITION PRÉCÉDENTE A ÉTÉ REFUSÉE. Voici ce qu'elle contenait et ce qu'il faut corriger :\n${JSON.stringify({ problematique: out?.problematique, exemple_p1: out?.exemple_p1, exemple_p2: out?.exemple_p2, exemple_p3: out?.exemple_p3 })}\nDÉFAUTS : ${defauts.join(' ; ')}.\nGarde ce qui n'est pas en cause, corrige seulement ces défauts.`
+    let essai: Sortie | null = null
+    try { essai = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN, c, SCHEMA, journal) } catch (e) { console.error('plan', e) }
+    if (!essai) continue
+    out = essai
     defauts = controlerProblematique(out.problematique, dilemme.texte)
+    if (cfg.relecturePlan !== false && i === 0) defauts.push(...await relire(llm, cfg, etat, out, transcript, journal))
     if (!defauts.length) break
   }
   if (!out) return null
