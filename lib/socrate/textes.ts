@@ -27,16 +27,27 @@ export const avancerP1 = (p1: string, n: number) => n % 2
   : `Tu dis : ${citer(p1)}. C'est ton point de départ. Vois-tu une situation où ta réponse te mettrait mal à l'aise ?`
 
 /** Entrée en étape 3 (décidé par JP) : rappel de P1 et de l'objection, puis question selon la branche. */
+const deSocrate = (etat: Etat, p: 'p1' | 'p2' | 'p3', phrase: string | null) => !!phrase && etat.dernierRecours[p] === phrase
+
 export function entreeP3(etat: Etat): string {
-  const rappel = `Tu as d'abord répondu : ${g(etat.p1 ?? '')}. Puis tu as objecté : ${g(etat.objection ?? '')}.`
+  const debut = deSocrate(etat, 'p1', etat.p1) ? `Pour commencer, je t'ai proposé : ${g(etat.p1 ?? '')}.` : `Tu as d'abord répondu : ${g(etat.p1 ?? '')}.`
+  const obj = deSocrate(etat, 'p2', etat.objection) ? `Puis je t'ai proposé une objection : ${g(etat.objection ?? '')}.` : `Puis tu as objecté : ${g(etat.objection ?? '')}.`
+  const rappel = `${debut} ${obj}`
+  const ton = deSocrate(etat, 'p2', etat.objection) ? 'cette' : 'ton'
   return etat.qualification === 'fausse'
-    ? `${rappel} Si ta première réponse ne tient pas, que répondrais-tu maintenant, en tenant compte de ton objection ?`
-    : `${rappel} Comment reformulerais-tu ta première réponse pour qu'elle résiste à ton objection ?`
+    ? `${rappel} Si ta première réponse ne tient pas, que répondrais-tu maintenant, en tenant compte de ${ton} objection ?`
+    : `${rappel} Comment reformulerais-tu ta première réponse pour qu'elle résiste à ${ton} objection ?`
 }
 
 /** Métacognition (décidé par JP) : rappel avant/après, une seule question. */
-export const metacognition = (etat: Etat) =>
-  `Merci. Au début, tu pensais : ${g(etat.p1 ?? '')}. Maintenant, tu penses : ${g(etat.finale ?? '')}. Entre les deux, qu'est-ce qui t'a fait bouger ?`
+export function metacognition(etat: Etat): string {
+  // Jamais « tu penses » devant une phrase de Socrate (série de 90 : propositions refusées attribuées à l'élève).
+  const avant = deSocrate(etat, 'p1', etat.p1) ? `Au début, je t'ai proposé : ${g(etat.p1 ?? '')}.` : `Au début, tu pensais : ${g(etat.p1 ?? '')}.`
+  if (deSocrate(etat, 'p3', etat.finale) && etat.refus?.p3)
+    return `Merci. ${avant} Pour la fin, je t'ai proposé une réponse que tu n'as pas reprise à ton compte, et c'est ton droit. Qu'est-ce qui, pour toi, reste à régler dans ce dilemme ?`
+  const apres = deSocrate(etat, 'p3', etat.finale) ? `Maintenant, tu as accepté : ${g(etat.finale ?? '')}.` : `Maintenant, tu penses : ${g(etat.finale ?? '')}.`
+  return `Merci. ${avant} ${apres} Entre les deux, qu'est-ce qui t'a fait bouger ?`
+}
 
 export const RELANCE_METACOG = "Il n'y a pas de mauvaise réponse ici : une idée, un exemple, une objection… Qu'est-ce qui a compté pour toi ?"
 
@@ -53,6 +64,8 @@ export function cloture(etat: Etat, fin: Fin, qualif: Qualification | null): str
   if (fin === 'recadrage') return "On va s'arrêter là pour aujourd'hui. Je garde ce que tu as commencé à construire : tu pourras reprendre un autre dilemme quand tu voudras. À bientôt !"
   if (fin === 'garde_fou') return "On a beaucoup échangé : arrêtons-nous ici. Je prépare la trace de ce que tu as construit, avec les parties qui manquent encore."
   const proposee = Object.keys(etat.dernierRecours).length > 0
+  if (Object.values(etat.refus ?? {}).some(Boolean))
+    return "Merci d'avoir tenu jusqu'au bout. Tu as donné une première réponse, et je t'ai fait des propositions que tu n'as pas toutes reprises : ton plan les signale comme des pistes à discuter, pas comme tes idées. Je prépare ton plan de dissertation et tes fiches."
   return `Bravo : tu as fait les trois gestes d'une dissertation. Tu as donné une première réponse, tu as trouvé ce qui la ${qualif === 'fausse' ? 'met en défaut' : 'limite'}, et tu as construit une réponse qui progresse. ${proposee ? "Sur un point je t'ai donné un coup de main : je le signale dans ton plan. " : ''}Je prépare ton plan de dissertation et tes fiches.`
 }
 

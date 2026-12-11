@@ -1,6 +1,6 @@
 // Plan final (spécification §9) : phrases exactes de l'élève + exemples de formulation fidèles + problématique
 // écrite par Socrate + auteurs rencontrés + bilan factuel calculé par le code.
-import { resoudreAuteur } from './auteurs'
+import { auteursCites, resoudreAuteur } from './auteurs'
 import { controlerProblematique } from './check'
 import { appelJSON, schemaStrict, type Config, type Journal, type LLM } from './llm'
 import { PLAN } from './prompts'
@@ -48,7 +48,7 @@ export function bilan(etat: Etat) {
   const parts: [Partie, string | null][] = [['p1', etat.p1], ['p2', etat.objection], ['p3', etat.finale]]
   for (const [p, phrase] of parts) {
     if (!phrase) continue
-    if (etat.dernierRecours[p]) dr.push(`${NOMS[p]} (je t'ai fait une proposition)`)
+    if (etat.dernierRecours[p]) dr.push(`${NOMS[p]} (je t'ai fait une proposition${etat.refus?.[p] ? ' que tu n\'as pas reprise' : ''})`)
     else if (etat.echelon[p] > 0) aide.push(`${NOMS[p]} (${etat.echelon[p]} coup${etat.echelon[p] > 1 ? 's' : ''} de pouce)`)
     else seul.push(NOMS[p])
   }
@@ -60,10 +60,10 @@ export async function genererPlan(llm: LLM, cfg: Config, dilemme: Dilemme, etat:
   const transcript = etat.transcript.map(l => `${l.role === 'eleve' ? 'ÉLÈVE' : 'SOCRATE'} : ${l.texte}`).join('\n')
   const contenu = [
     `Notion : ${dilemme.notion}`, `Sujet (dilemme) : « ${dilemme.texte} »`,
-    `Partie 1, phrase de l'élève : « ${etat.p1 ?? '—'} »${etat.dernierRecours.p1 ? ' (proposée par Socrate en dernier recours)' : ''}`,
-    `Partie 2, objection de l'élève : « ${etat.objection ?? '—'} »${etat.dernierRecours.p2 ? ' (proposée par Socrate en dernier recours)' : ''}`,
+    `Partie 1, phrase de l'élève : « ${etat.p1 ?? '—'} »${etat.dernierRecours.p1 ? (etat.refus?.p1 ? ' (proposée par Socrate en dernier recours, REFUSÉE par l\'élève)' : ' (proposée par Socrate en dernier recours)') : ''}`,
+    `Partie 2, objection de l'élève : « ${etat.objection ?? '—'} »${etat.dernierRecours.p2 ? (etat.refus?.p2 ? ' (proposée par Socrate en dernier recours, REFUSÉE par l\'élève)' : ' (proposée par Socrate en dernier recours)') : ''}`,
     `L'élève juge sa première réponse : ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}`,
-    `Partie 3, réponse finale de l'élève : « ${etat.finale ?? '—'} »${etat.dernierRecours.p3 ? ' (proposée par Socrate en dernier recours)' : ''}`,
+    `Partie 3, réponse finale de l'élève : « ${etat.finale ?? '—'} »${etat.dernierRecours.p3 ? (etat.refus?.p3 ? ' (proposée par Socrate en dernier recours, REFUSÉE par l\'élève)' : ' (proposée par Socrate en dernier recours)') : ''}`,
     etat.nuance ? `Sa réaction à l'écho d'auteur de l'étape 3 (peut préciser sa réponse finale, ou marquer une réserve sur l'auteur) : « ${etat.nuance} »` : '',
     etat.declic ? `Ce qui l'a fait bouger : « ${etat.declic} »` : '',
     `Auteurs rencontrés dans la séance : ${metAuteurs.length ? metAuteurs.join(', ') : 'aucun'}`,
@@ -85,7 +85,8 @@ export async function genererPlan(llm: LLM, cfg: Config, dilemme: Dilemme, etat:
   const autP = (p: Partie) => etat.auteurs.find(a => partieDe(a.etape) === p)?.nom ?? '—'
   const q = etat.qualification
   const partie = (p: Partie, label: string, nature: PartieV3['nature'], phrase: string | null, exemple: string): PartieV3 => ({
-    label, nature, phrase_eleve: phrase, exemple: phrase ? exemple || null : null, auteur: autP(p), proposee: !!etat.dernierRecours[p],
+    // Le champ auteur suit l'auteur réellement nommé dans l'exemple (série de 90 : champ et exemple discordants).
+    label, nature, phrase_eleve: phrase, exemple: phrase ? exemple || null : null, auteur: (phrase && auteursCites(exemple)[0]) || (phrase && exemple ? '—' : autP(p)), proposee: !!etat.dernierRecours[p],
     titre: phrase ?? 'À toi de la formuler', argument: (phrase ? exemple : '') || '',
   })
   const parties = [

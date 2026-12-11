@@ -84,10 +84,23 @@ async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, mess
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
   const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").trim()
   const ex = plat(c.extrait ?? '').replace(/^[«"\s]+|[»"\s]+$/g, '')
-  c.extrait = ex.length >= 3 && plat(message).includes(ex) ? ex : plat(message)
+  c.extrait = ex.length >= 3 && plat(message).includes(ex) ? finDePhrase(plat(message), ex) : plat(message)
   // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
   if (DETRESSE_REGEX.test(message)) c.detresse = true
   return c
+}
+
+/** Prolonge l'extrait jusqu'à la fin de sa phrase quand la suite est courte : une condition (« tant que », « sauf si ») ne doit
+ *  jamais être coupée (série de 90 : plans et rappels qui perdaient la restriction de l'élève). */
+const ACCORD_REGEX = /\b(oui|ouais|ok|d'accord|dac|je signe|je signerais|ça me va|ca me va|carrément|grave|exactement|je suis d'accord)\b/i
+const REFUS_REGEX = /\b(non|nan|pas d'accord|je signe pas|je signerais pas|jamais)\b/i
+
+export function finDePhrase(message: string, ex: string): string {
+  const i = message.indexOf(ex); if (i < 0) return ex
+  const reste = message.slice(i + ex.length)
+  const m = reste.match(/^[^.!?…]*[.!?…]?/)
+  const suite = m ? m[0] : ''
+  return suite.trim() && suite.split(/\s+/).length <= 20 ? (ex + suite).trim() : ex
 }
 
 function messagesPourSocrate(dilemme: Dilemme, etat: Etat, consigne: string, model: string, court = false): Anthropic.MessageParam[] {
@@ -225,7 +238,12 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
     else if (enAttente && ['p1', 'p2_objection', 'p3'].includes(etat.etape)) {
       // Après un dernier recours : la réponse de l'élève est acceptée ; la partie sera marquée « proposée ».
       const dr = etat.dernierRecours[partie]!
-      const propre = (l: string[]) => (l.includes(lab) && ex.split(/\s+/).length >= 4 ? ex : dr)
+      // Sa propre phrase si elle convient ; sinon la proposition, acceptée (« oui », « je signe ») ou refusée.
+      const propre = (l: string[]) => {
+        if (l.includes(lab) && ex.split(/\s+/).length >= 4) return ex
+        if (!ACCORD_REGEX.test(texte) || REFUS_REGEX.test(texte)) etat.refus = { ...(etat.refus ?? {}), [partie]: true }
+        return dr
+      }
       rep = etat.etape === 'p1' ? await avancerP1(propre(['position_raison', 'position_sans_raison', 'trop_particulier']))
         : etat.etape === 'p2_objection' ? await avancerP2(propre(['objection', 'situation_sans_conclusion', 'objection_a_cote']))
         : await avancerP3(propre(['reponse_finale', 'compromis_mou']))

@@ -37,6 +37,8 @@ export type Etat = {
   echelon: Record<Partie, number>
   /** texte proposé au dernier recours, par partie (la partie sera marquée « proposée ») */
   dernierRecours: Partial<Record<Partie, string>>
+  /** Proposition de dernier recours que l'élève n'a pas reprise à son compte (la séance avance quand même). */
+  refus?: Partial<Record<Partie, boolean>>
   tentatives: Record<string, number>
   recadrages: number
   /** message d'attention (souffrance sans danger) déjà donné dans la séance */
