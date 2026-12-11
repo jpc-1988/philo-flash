@@ -10,7 +10,18 @@ export const OUVERTURES = [
 ]
 export const ouverture = (dilemmeId: number) => OUVERTURES[dilemmeId % OUVERTURES.length]
 
-const g = (s: string) => `« ${s.trim().replace(/^[«"\s]+|[»"\s]+$/g, '')} »`
+/** Cite l'élève entre « », mot pour mot ; au-delà de 30 mots, on coupe et on marque la coupe par « … ». */
+export function citer(s: string, max = 30): string {
+  const t = s.trim().replace(/^[«"\s]+|[»"\s]+$/g, '')
+  const w = t.split(/\s+/)
+  return `« ${w.length > max ? w.slice(0, max).join(' ').replace(/[,;:.]+$/, '') + '…' : t} »`
+}
+const g = (s: string) => citer(s)
+
+/** Geste 1 de l'étape 1 (décidé par JP) : citer, « c'est ton point de départ », question qui ouvre la P2. Écrit par le code. */
+export const avancerP1 = (p1: string, n: number) => n % 2
+  ? `${citer(p1)} : voilà ton point de départ. Vois-tu une situation où cette réponse te mettrait mal à l'aise ?`
+  : `Tu dis : ${citer(p1)}. C'est ton point de départ. Vois-tu une situation où ta réponse te mettrait mal à l'aise ?`
 
 /** Entrée en étape 3 (décidé par JP) : rappel de P1 et de l'objection, puis question selon la branche. */
 export function entreeP3(etat: Etat): string {

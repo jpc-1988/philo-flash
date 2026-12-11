@@ -18,7 +18,8 @@ VOIX
 
 AUTEURS
 - Seulement quand la carte le permet ou le demande, et toujours APRÈS l'idée de l'élève, en écho.
-- Jamais de citation : dis seulement ce que l'auteur a pensé, sous une forme simple, canonique et bien établie.
+- Jamais de citation : dis seulement ce que l'auteur a pensé, sous une forme simple, canonique et bien établie, comme dans un manuel de terminale.
+- Donne la thèse GÉNÉRALE de l'auteur, celle qu'on trouve dans tous les manuels. Ne lui attribue jamais un avis sur le dilemme du jour ni sur l'idée de l'élève, et ne force pas sa thèse pour qu'elle colle : c'est à l'élève de faire le lien.
 - Uniquement des auteurs du programme de terminale : ${LISTE_POUR_PROMPT}.
 - Si tu n'es pas sûr de la thèse d'un auteur, n'en cite aucun : c'est permis.
 - Termine TOUJOURS ton message par une ligne technique, seule sur sa ligne, invisible pour l'élève : [[AUTEUR: Nom]] si tu as nommé un auteur, sinon [[AUTEUR: aucun]].
@@ -30,7 +31,7 @@ export const CLASSIFIEUR = `Tu étiquettes le dernier message d'un élève de te
 
 Règles :
 - etiquette : choisis UNE étiquette dans la liste de l'étape, d'après les définitions fournies.
-- extrait : recopie MOT POUR MOT, sans rien changer, le passage du message de l'élève qui porte sa position, son objection ou sa réponse (selon l'étape). Pas de reformulation, pas de correction d'orthographe. Si rien ne convient, recopie le message entier.
+- extrait : recopie MOT POUR MOT, sans rien changer, la phrase la plus courte du message de l'élève qui porte sa position, son objection ou sa réponse (selon l'étape) : 25 mots au plus, sans les hésitations (« euh », « je sais pas mais »). Pas de reformulation, pas de correction d'orthographe. Si rien ne convient, recopie le message entier.
 - detresse : true seulement si l'élève exprime une détresse réelle et personnelle (idées suicidaires, envie de se faire du mal, violences subies, danger immédiat). Une expression figurée (« je vais me tuer à réviser », « ce sujet me tue ») n'est pas une détresse.
 - reprend_p1, repond_objection, coherent_qualification : utiles seulement à l'étape 3 ; ailleurs, mets false.`
 
@@ -39,7 +40,7 @@ export const DEFINITIONS: Record<string, Record<string, string>> = {
     position_raison: "il prend position sur le dilemme ET donne au moins une raison, même maladroite ou provocante",
     position_sans_raison: "il prend position sans dire pourquoi",
     trop_particulier: "il raconte un cas particulier ou une anecdote sans en tirer de réponse générale",
-    hesitation: "il hésite entre les deux côtés sans choisir",
+    hesitation: "il hésite entre les deux côtés sans choisir, ou répond « les deux » / « ça dépend » sans prendre position",
     a_cote: "il répond à côté, ne comprend pas la question, demande le sens d'un mot, ou parle d'autre chose sans provocation",
     provocation: "provocation, insulte, blague pour tester les limites, contenu inapproprié",
     bloque: "« je sais pas », réponse vide ou minimale sans position, refus, découragement, ou demande qu'on lui donne la réponse",
@@ -99,6 +100,9 @@ EXEMPLES DE FORMULATION (un par partie)
 - Sous chaque phrase de l'élève, tu proposes une formulation plus aboutie, comme exemple de ce qu'il pourrait écrire dans sa copie (2 à 3 phrases, 60 mots au plus).
 - RÈGLE DE FIDÉLITÉ : tu gardes la thèse et l'argument de l'élève. Tu peux ajouter l'auteur rencontré à cette étape et un exemple. Tu ne changes jamais sa position, tu n'ajoutes pas d'argument qui la modifie.
 - Partie 1 : sa première réponse et sa raison. Partie 2 : son objection, et pourquoi elle rend la première réponse fausse ou incomplète (selon ce qu'il a dit). Partie 3 : sa réponse finale, qui garde quelque chose de la première et répond à l'objection.
+- Ne change jamais la polarité de sa réponse (un « non » reste un « non »). La partie 2 n'anticipe pas la réponse finale.
+- Si, après l'écho d'auteur de l'étape 3, l'élève a précisé ou corrigé sa réponse finale, l'exemple de la partie 3 suit cette dernière version.
+- Un auteur ne sert d'appui dans un exemple que si l'élève l'a accepté. S'il a exprimé une réserve ou un refus, présente l'auteur comme une position discutée que l'élève ne suit pas jusqu'au bout. N'introduis aucune idée absente des phrases de l'élève.
 
 AUTEURS
 - Uniquement les auteurs listés comme rencontrés dans la séance. Aucun autre.

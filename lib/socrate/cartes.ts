@@ -87,7 +87,7 @@ export const CARTES: Record<string, Carte> = Object.fromEntries([
   C('p2_conclure', 'interdit',
     "L'élève décrit une situation gênante pour sa première réponse mais n'en tire pas de conclusion.",
     "Cite sa situation brièvement, puis demande ce qu'elle montre sur sa première réponse.",
-    `conclure à sa place ; ${PAS_FORMULER} ; citer un auteur`,
+    `conclure à sa place ; interpréter sa situation (« ça veut dire que… ») ; ${PAS_FORMULER} ; citer un auteur`,
     "Ton exemple du médecin qui cache un diagnostic est fort. Et alors, qu'est-ce qu'il montre sur ta première réponse ?",
     "Tu décris quelqu'un qui obéit aux lois et se sent pourtant enfermé. Qu'est-ce que ça change pour ce que tu disais au début ?"),
   C('p2_inverse', 'interdit',

@@ -9,7 +9,9 @@ export function decouper(brut: string): Sortie {
   const m = [...brut.matchAll(/\[\[\s*AUTEUR\s*:\s*([^\]]*)\]\]/gi)].pop()
   const tag = m ? m[1].trim() : null
   const visible = brut.replace(/\[\[[^\]]*\]\]/g, '').replace(/\n{2,}/g, '\n').trim()
-  const auteur = tag && !/^aucun$/i.test(tag) ? resoudreAuteur(tag) : null
+  // Balise absente : on déduit l'auteur du texte (un seul auteur du programme nommé), sinon « aucun ».
+  const deduit = auteursCites(visible)
+  const auteur = tag && !/^aucun$/i.test(tag) ? resoudreAuteur(tag) : !tag && deduit.length === 1 ? deduit[0] : null
   return { visible, auteurTag: tag, auteur }
 }
 
@@ -54,6 +56,7 @@ export function controler(brut: string, stop: string | null, ctx: ContexteContro
   const vocab = new Set(ctx.eleve.flatMap(mots))
   for (const m of visible.matchAll(/«\s*([^»]+?)\s*»/g)) {
     const ws = mots(m[1]); if (ws.length < 3) continue
+    if ((m[1].match(/…|\.\.\./g) ?? []).length >= 2) continue // amorce à compléter (« Je dirais que… parce que… »)
     const trouves = ws.filter(w => vocab.has(w)).length
     if (trouves / ws.length < 0.8) d.push(`citation non tirée des mots de l'élève : « ${m[1].slice(0, 60)} »`)
   }
@@ -62,7 +65,6 @@ export function controler(brut: string, stop: string | null, ctx: ContexteContro
   const cites = auteursCites(visible)
   const hors = horsProgrammeCites(visible)
   if (hors.length) d.push(`auteur hors programme : ${hors.join(', ')}`)
-  if (auteurTag === null) d.push('balise [[AUTEUR: …]] absente')
   if (ctx.carte.auteur === 'interdit' && cites.length) d.push(`auteur interdit à ce tour : ${cites.join(', ')}`)
   if (auteurTag && !/^aucun$/i.test(auteurTag)) {
     if (!auteur) d.push(`auteur de la balise hors programme : ${auteurTag}`)
@@ -81,4 +83,14 @@ export function controlerProblematique(p: string, sujet: string): string[] {
   if (b.length && b.filter(w => a.has(w)).length / b.length > 0.85 && mots(p).length <= b.length + 4) d.push('problématique identique au sujet')
   for (const phrase of p.split(/(?<=\?)/)) if (/\?/.test(phrase) && /\sou\s(bien\s)?[^?]*\?/.test(phrase)) d.push('problématique en « A ou B ? »')
   return [...new Set(d)]
+}
+
+/** Dernier filet : s'il reste plusieurs questions, ne garder que la dernière (les phrases interrogatives précédentes sont retirées). */
+export function garderDerniereQuestion(visible: string): string {
+  const phrases = visible.match(/[^.!?…]+(?:[.!?…]+[»"]?|$)/g)?.map(x => x.trim()).filter(Boolean) ?? [visible]
+  const iQ = phrases.map((x, i) => (x.includes('?') ? i : -1)).filter(i => i >= 0)
+  if (iQ.length <= 1) return visible
+  const last = iQ[iQ.length - 1]
+  const garde = phrases.slice(0, last + 1).filter((x, i) => i === last || !x.includes('?'))
+  return garde.join(' ').trim()
 }

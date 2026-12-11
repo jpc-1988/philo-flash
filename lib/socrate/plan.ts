@@ -64,6 +64,7 @@ export async function genererPlan(llm: LLM, cfg: Config, dilemme: Dilemme, etat:
     `Partie 2, objection de l'élève : « ${etat.objection ?? '—'} »${etat.dernierRecours.p2 ? ' (proposée par Socrate en dernier recours)' : ''}`,
     `L'élève juge sa première réponse : ${etat.qualification === 'fausse' ? 'fausse' : 'incomplète'}`,
     `Partie 3, réponse finale de l'élève : « ${etat.finale ?? '—'} »${etat.dernierRecours.p3 ? ' (proposée par Socrate en dernier recours)' : ''}`,
+    etat.nuance ? `Sa réaction à l'écho d'auteur de l'étape 3 (peut préciser sa réponse finale, ou marquer une réserve sur l'auteur) : « ${etat.nuance} »` : '',
     etat.declic ? `Ce qui l'a fait bouger : « ${etat.declic} »` : '',
     `Auteurs rencontrés dans la séance : ${metAuteurs.length ? metAuteurs.join(', ') : 'aucun'}`,
     etat.auteurs.length ? `Ce que Socrate en a dit :\n${etat.auteurs.map(a => `- ${a.nom} : ${a.phrase}`).join('\n')}` : '',

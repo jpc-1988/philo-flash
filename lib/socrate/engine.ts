@@ -3,10 +3,10 @@
 // (ou texte fixe) → contrôles → une régénération au plus → mise à jour de l'état.
 import type Anthropic from '@anthropic-ai/sdk'
 import { CARTES, rendreCarte, type Carte } from './cartes'
-import { controler, decouper } from './check'
+import { controler, decouper, garderDerniereQuestion } from './check'
 import { appelJSON, appelTexte, accepteSystemeEnCours, schemaStrict, type Config, type Journal, type LLM } from './llm'
 import { CLASSIFIEUR, DEFINITIONS, DERNIER_RECOURS, SOCLE } from './prompts'
-import { cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
+import { avancerP1 as texteAvancerP1, cloture, DETRESSE, dernierRecoursTexte, entreeP3, metacognition, ouverture, RELANCE_METACOG, SECOURS } from './textes'
 import type { Appel, Classement, Dilemme, Etape, Etat, Fin, Partie, TraceTour } from './types'
 
 export const MAX_MESSAGES_SEANCE = 40   // garde-fou technique (spécification §10)
@@ -115,7 +115,16 @@ async function parler(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Etat, carte
   const valides = essais.filter(e => decouper(e.brut).visible)
   if (!valides.length) return { texte: SECOURS[etat.etape] ?? SECOURS.p1, code: `${carte.id}:secours`, auteur: null, essais: essais.length, defauts: essais.map(e => e.d) }
   const choisi = valides.reduce((a, b) => (b.d.length <= a.d.length ? b : a))
-  const { visible, auteur } = decouper(choisi.brut)
+  let { visible, auteur } = decouper(choisi.brut)
+  // Dernier filet après deux essais : une seule question, la dernière.
+  if (choisi.d.some(x => x.includes("points d'interrogation"))) {
+    const repare = garderDerniereQuestion(visible)
+    if (repare !== visible && (repare.match(/\?/g) ?? []).length === 1) {
+      visible = repare
+      choisi.d = choisi.d.filter(x => !x.includes("points d'interrogation")).concat('réparé : questions en trop retirées')
+      if (auteur && !visible.includes(auteur.split(' ').pop()!)) auteur = null
+    }
+  }
   if (choisi.d.length) etat.defauts.push(`${carte.id} : ${choisi.d.join(' ; ')}`)
   if (auteur) etat.auteurs.push({ nom: auteur, phrase: visible, etape: etat.etape })
   return { texte: visible, code: carte.id, auteur, essais: essais.length, defauts: essais.map(e => e.d) }
@@ -167,7 +176,7 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
     etat.dernierRecours[partie] = p
     return fixe(dernierRecoursTexte(partie, p), `${partie}_dernier_recours`)
   }
-  const avancerP1 = async (p1: string) => { etat.p1 = p1; const r = await carte('p1_avancer'); changer('p2_objection'); return r }
+  const avancerP1 = async (p1: string) => { etat.p1 = p1; changer('p2_objection'); return fixe(texteAvancerP1(p1, etat.nEleve), 'p1_avancer') }
   const avancerP2 = async (obj: string) => { etat.objection = obj; const r = await carte('p2_avancer'); changer('p2_qualification'); return r }
   const avancerP3 = async (fin: string, remarque?: string) => { etat.finale = fin; const r = await carte('p3_avancer', remarque); changer('p3_echo'); return r }
 
@@ -203,7 +212,7 @@ export async function tour(llm: LLM, cfg: Config, dilemme: Dilemme, etatIn: Etat
         rep = lab === 'objection' ? await avancerP2(ex)
           : lab === 'situation_sans_conclusion' ? (tentative('p2_conclure') <= MAX_TENTATIVES ? await carte('p2_conclure') : await avancerP2(ex))
           : lab === 'exemple_confirmant' ? (tentative('p2_inverse') <= MAX_TENTATIVES ? await carte('p2_inverse') : await aider('p2'))
-          : lab === 'objection_a_cote' ? (tentative('p2_ramener') <= MAX_TENTATIVES ? await carte('p2_ramener') : await avancerP2(ex))
+          : lab === 'objection_a_cote' ? (tentative('p2_ramener') <= MAX_TENTATIVES ? await carte('p2_ramener') : await aider('p2'))
           : lab === 'renversement_sec' || lab === 'saut_synthese' ? (tentative('p2_bouger') <= MAX_TENTATIVES ? await carte('p2_bouger') : await avancerP2(ex))
           : lab === 'a_cote' ? await carte('ramener')
           : await aider('p2')

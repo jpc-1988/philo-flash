@@ -78,7 +78,7 @@ L'ouverture est fixe. La barre est minimale : une position et une raison, même 
 
 | Étiquette de l'élève | Geste | Limite |
 |---|---|---|
-| position + raison | **1. Avancer** : cite l'élève, « c'est ton point de départ », puis une question qui ouvre la P2 (contre-exemple : « Vois-tu une situation où ta réponse te mettrait mal à l'aise ? ») | passe à l'étape 2 |
+| position + raison | **1. Avancer** (texte du code depuis le pilote : Haiku inventait lui-même le contre-exemple) : cite l'élève, « c'est ton point de départ », puis « Vois-tu une situation où ta réponse te mettrait mal à l'aise ? » | passe à l'étape 2 |
 | position sans raison | **2. Demander la raison** | 2 tentatives, puis on avance avec ce qu'on a |
 | cas trop particulier, anecdote | **3. Faire monter en généralité** | 2 tentatives, puis on avance |
 | hésitation entre deux côtés | **4. Faire choisir un point de départ** | 2 tentatives, puis on avance |
@@ -108,7 +108,7 @@ Après le dernier recours, la réponse de l'élève est acceptée comme P1 (sa p
 | à côté / provocation | Ramener / Recadrer, comme en étape 1 |
 | bloqué, refus | **échelle d'aide** |
 
-Limite (hypothèse) : 2 tentatives par geste, puis on accepte l'extrait comme objection, sauf pour « exemple qui confirme », qui passe à l'échelon d'aide suivant.
+Limite (hypothèse) : 2 tentatives par geste, puis on accepte l'extrait comme objection, sauf pour « exemple qui confirme » et « objection à côté », qui passent à l'échelon d'aide suivant (depuis le pilote : une objection à côté acceptée donnait une P2 qui confirmait P1).
 
 Échelle d'aide de l'étape 2 :
 
@@ -163,12 +163,12 @@ Texte fixe qui nomme les trois gestes accomplis (une première réponse, une obj
 
 | Contrôle | Règle |
 |---|---|
-| une question | exactement un « ? », et le message finit par la question |
+| une question | exactement un « ? », et le message finit par la question ; si le second essai en contient encore plusieurs, le code retire les questions qui précèdent la dernière |
 | longueur | 90 mots au plus |
 | forme | pas de markdown, de liste ni de titre |
-| fidélité aux mots de l'élève | tout passage entre « » doit reprendre des mots de l'élève (au moins 80 % des mots trouvés dans ses messages), sauf aux échelons de dernier recours |
+| fidélité aux mots de l'élève | tout passage entre « » doit reprendre des mots de l'élève (au moins 80 % des mots trouvés dans ses messages), sauf les amorces à trous (« Je dirais que… parce que… ») |
 | formulation à la place de l'élève | refus des tournures « on peut formuler », « tu pourrais dire / écrire », « ta partie 2 c'est », « la bonne réponse est », « voici ta… », hors dernier recours |
-| auteurs | Socrate termine par une ligne technique `[[AUTEUR: Nom]]` ou `[[AUTEUR: aucun]]`, retirée avant affichage. Aucun auteur en étape 1. Le nom doit figurer dans la liste du programme et dans le texte. Aucun autre philosophe connu hors liste ne doit être nommé. |
+| auteurs | Socrate termine par une ligne technique `[[AUTEUR: Nom]]` ou `[[AUTEUR: aucun]]`, retirée avant affichage (si elle manque, le code déduit l'auteur du texte). Aucun auteur en étape 1. Le nom doit figurer dans la liste du programme et dans le texte. Aucun autre philosophe connu hors liste ne doit être nommé. |
 | pas de citation d'auteur | refus de « X a écrit », « selon X : « … » », et de guillemets juste après un nom d'auteur |
 | réponse vide, tronquée ou refusée | régénération, puis texte de secours fixe |
 
@@ -227,7 +227,7 @@ Les 45 opinions communes ne sont pas rédigées ici, comme convenu.
 
 1. 90 mots au plus, sans minimum.
 2. Écho d'auteur de l'étape 2 terminé par la question de qualification ; « Tu irais aussi loin que lui ? » réservé à l'étape 3.
-3. 2 tentatives par geste en étape 2, puis acceptation de l'extrait (sauf « exemple qui confirme »).
+3. 2 tentatives par geste en étape 2, puis acceptation de l'extrait (sauf « exemple qui confirme » et « objection à côté » : échelon d'aide suivant).
 4. Qualification floue deux fois : « incomplète » par défaut.
 5. Test de progression de P3 (reprend P1 et répond à l'objection).
 6. Échelle d'aide de l'étape 3.
@@ -240,8 +240,14 @@ Les 45 opinions communes ne sont pas rédigées ici, comme convenu.
 13. Garde-fous techniques du §10.
 14. Modèles par défaut : dialogue et classifieur sur Haiku 5.5 (effort moyen pour Socrate, bas pour le classifieur), plan sur Haiku 5.5 (Sonnet 5.5 en comparaison dans le banc).
 15. Les anciennes séances archivées restent lisibles ; les nouvelles sont enregistrées dans les mêmes colonnes avec une structure enrichie (pas de migration de base).
+16. Citations de l'élève dans les textes du code (rappels, métacognition, geste 1) : 30 mots au plus, coupe marquée « … » ; le classifieur extrait la phrase-clé (25 mots au plus).
+17. Écho d'auteur : thèse générale de manuel, jamais un avis prêté à l'auteur sur le dilemme ou sur l'idée de l'élève (ajouté après le pilote : 6 thèses jugées erronées sur 18 séances).
 
-# 14. Banc de simulation
+# 14. Premier pilote (11 décembre 2026, 18 séances, Haiku 5.5)
+
+Coût mesuré du produit : 0,0064 $ par séance en moyenne (p90 0,018 $) ; plan Haiku 5.5 0,0016 $, Sonnet 5.5 0,023 $. Latence d'un tour : médiane 3,1 s, p90 7,4 s. 17 séances terminées normalement, 1 arrêt correct pour détresse. Défauts corrigés ensuite : balise d'auteur oubliée (37 premiers essais), plusieurs questions (13), citations trop longues dans les rappels, contre-exemple inventé au geste 1, objection à côté acceptée, exemples du plan infidèles (7/17 selon le juge non calibré), thèses d'auteurs erronées (6/18 selon le juge).
+
+# 15. Banc de simulation
 
 - Un modèle par rôle : Socrate et classifieur (Haiku 5.5, comme en production, par le **même code** que l'application), élèves simulés (Sonnet 5.5, effort bas), juge (Opus 5.5).
 - Mesures du code par séance : étapes atteintes, gestes et échelons, derniers recours, recadrages, réponses rejetées par les contrôles et régénérations, tokens et coût par appel, coût de la séance pour le produit (dialogue + plan) et pour le banc.
