@@ -116,7 +116,11 @@ begin
   if v_user is null then raise exception 'Unauthorized'; end if;
   delete from fiches_philosophes where user_id = v_user;
   delete from sessions where user_id = v_user;
-  delete from auth.users where id = v_user; -- les autres tables suivent (on delete cascade)
+  delete from subscriptions where user_id = v_user;
+  delete from total_conversations where user_id = v_user;
+  delete from daily_usage where user_id = v_user;
+  delete from seances_jour where user_id = v_user;
+  delete from auth.users where id = v_user;
 end;
 $$;
 
