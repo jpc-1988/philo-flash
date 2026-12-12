@@ -12,10 +12,10 @@ export default function LegalPage() {
     <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/" className="text-sm underline" style={{ color: '#8B5E3C' }}>← Retour</Link>
       <h1 className="titre mt-4 text-3xl font-semibold" style={{ color: '#6B1E2E' }}>Mentions légales et confidentialité</h1>
-      <p className="mt-2 text-sm italic">Dernière mise à jour : novembre 2026.</p>
+      <p className="mt-2 text-sm italic">Dernière mise à jour : décembre 2026.</p>
 
       <h2 className="titre mt-6 text-2xl">Éditeur</h2>
-      <p>Philo Flash est un service gratuit, proposé à titre non professionnel et sans aucune activité commerciale, par Jean-Philippe Chemineau, personne physique résidant aux États-Unis. Directeur de la publication : Jean-Philippe Chemineau. Contact : <Contact />.</p>
+      <p>Philo Flash est proposé par Jean-Philippe Chemineau, personne physique résidant aux États-Unis. Le service n&apos;est pas commercialisé à ce jour : le parcours d&apos;achat fonctionne en mode test et aucun paiement n&apos;est demandé ni encaissé. Directeur de la publication : Jean-Philippe Chemineau. Contact : <Contact />.</p>
 
       <h2 className="titre mt-6 text-2xl">Hébergement</h2>
       <p>Site hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. Base de données et authentification : Supabase Inc.</p>
@@ -24,10 +24,15 @@ export default function LegalPage() {
       <p>Philo Flash est un outil d&apos;entraînement à la réflexion philosophique. Les réponses sont générées par une intelligence artificielle et peuvent contenir des erreurs : vérifie les références et les citations dans tes cours. Le service ne remplace pas ton professeur.</p>
 
       <h2 className="titre mt-6 text-2xl">Données personnelles</h2>
-      <p>Responsable du traitement : l&apos;éditeur ci-dessus, qui réside aux États-Unis. Les données sont hébergées aux États-Unis. Données collectées : adresse email, mot de passe (chiffré, jamais lisible), tes messages dans les conversations, et les plans et fiches générés. Finalités : fournir le service et conserver tes archives. Base légale : exécution du service que tu demandes.</p>
+      <p>Responsable du traitement : l&apos;éditeur ci-dessus, qui réside aux États-Unis. Les données sont hébergées aux États-Unis. Données enregistrées : adresse email, mot de passe (chiffré, jamais lisible), les plans et fiches générés (le plan reprend certaines de tes phrases), la date de tes séances et ta formule. La conversation elle-même n&apos;est pas enregistrée par Philo Flash : elle reste dans ton navigateur le temps de la séance et ses messages sont transmis à Anthropic pour générer les réponses. Pour la démonstration sans compte, seule une empreinte anonymisée de l&apos;adresse IP est gardée, pour limiter le nombre d&apos;essais par jour. Finalités : fournir le service et conserver tes archives. Base légale : exécution du service que tu demandes.</p>
       <p className="mt-2">Prestataires qui traitent tes données : Anthropic (génération des réponses : le texte de tes messages lui est envoyé), Supabase (base de données et connexion) et Vercel (hébergement), tous situés aux États-Unis. Tes messages ne sont pas vendus.</p>
-      <p className="mt-2">Durée de conservation : tant que ton compte existe. Tu peux demander la suppression de ton compte et de tes données à tout moment à <Contact />. Droits : accès, rectification, effacement, limitation, opposition, portabilité. En cas de difficulté, tu peux saisir la CNIL (cnil.fr).</p>
+      <p className="mt-2">Durée de conservation : tant que ton compte existe. Depuis la page Compte, tu peux à tout moment télécharger toutes tes données, supprimer un plan, ou supprimer ton compte et toutes tes données. Tu peux aussi écrire à <Contact />. Droits : accès, rectification, effacement, limitation, opposition, portabilité. En cas de difficulté, tu peux saisir la CNIL (cnil.fr).</p>
       <p className="mt-2">Le service est réservé aux personnes de plus de 15 ans (âge du consentement numérique en France).</p>
+
+      <p className="mt-2">Si tu vas mal : Philo Flash n&apos;est pas un service d&apos;écoute. Un message qui évoque un danger pour toi interrompt la séance et affiche des numéros d&apos;aide (3114, gratuit, jour et nuit). Ce message n&apos;est ni enregistré ni signalé à qui que ce soit.</p>
+
+      <h2 className="titre mt-6 text-2xl">Vente</h2>
+      <p>Les <Link href="/legal/cgv" className="underline">conditions générales de vente</Link> sont publiées à l&apos;état de projet. Elles ne s&apos;appliqueront qu&apos;à l&apos;ouverture de la vente.</p>
 
       <h2 className="titre mt-6 text-2xl">Cookies</h2>
       <p>Seuls des cookies strictement nécessaires à ta connexion sont utilisés. Aucun cookie publicitaire ou de mesure d&apos;audience.</p>

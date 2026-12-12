@@ -16,7 +16,16 @@ export async function POST(req: Request) {
   if (refus) return refus
   try {
     const plan = await genererPlan(anthropic(), config(), dilemme, etat)
-    return plan ? Response.json(plan) : new Response('Plan indisponible', { status: 502 })
+    if (!plan) return new Response('Plan indisponible', { status: 502 })
+    // Sauvegarde côté serveur : le plan est conservé même si l'élève ferme la page pendant la génération.
+    const { error } = await supabase.rpc('enregistrer_seance', {
+      p_dilemme_id: dilemme.id, p_notion: dilemme.notion, p_dilemme: dilemme.texte,
+      p_plan: plan.plan_dissertation, p_exigence_bac: plan.exigence_bac,
+      p_pensee_avant: plan.pensee_avant, p_pensee_apres: plan.pensee_apres, p_declic: plan.declic,
+      p_point_fort: plan.point_fort, p_point_a_travailler: plan.point_a_travailler, p_fiches: plan.fiches_philosophes,
+    })
+    if (error) console.error('enregistrer_seance', error)
+    return Response.json({ ...plan, sauvegarde: !error })
   } catch (e) {
     console.error('plan error', e)
     return new Response('Erreur du service', { status: 502 })

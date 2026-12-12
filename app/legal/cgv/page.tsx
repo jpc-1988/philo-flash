@@ -1,0 +1,62 @@
+import Link from 'next/link'
+import { GRATUITES, OFFRES } from '@/lib/offres'
+
+export const metadata = { title: 'Conditions générales de vente (projet) — Philo Flash' }
+
+const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
+const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
+const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">{EMAIL}</a> : <A>[email de contact]</A>
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="titre mt-6 text-2xl">{children}</h2>
+
+// PROJET rédigé sans juriste : à faire relire par un avocat français avant toute vente réelle.
+// Les passages surlignés sont à compléter par JP. Points à faire vérifier en priorité : articles 6, 7, 8 et 11.
+export default function CGV() {
+  const [mensuel, pack] = OFFRES
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
+      <Link href="/legal" className="text-sm underline" style={{ color: '#8B5E3C' }}>← Mentions légales</Link>
+      <h1 className="titre mt-4 text-3xl font-semibold" style={{ color: '#6B1E2E' }}>Conditions générales de vente</h1>
+      <p className="mt-3 rounded-xl border p-4 text-sm" style={{ borderColor: '#8B5E3C' }}><b>Projet, non applicable à ce jour.</b> Philo Flash fonctionne en mode test : aucun paiement n&apos;est demandé ni encaissé. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+
+      <H>1. Vendeur</H>
+      <p>Jean-Philippe Chemineau, entrepreneur individuel, <A>[adresse postale professionnelle]</A>, États-Unis. Contact : <Contact />, <A>[téléphone]</A>.</p>
+
+      <H>2. Objet</H>
+      <p>Philo Flash est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
+
+      <H>3. Formules et prix</H>
+      <p>Découverte : {GRATUITES} dilemmes gratuits par compte. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
+
+      <H>4. Commande</H>
+      <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>
+
+      <H>5. Mineurs</H>
+      <p>Le service s&apos;adresse à des lycéens de plus de 15 ans. Un élève mineur ne peut commander qu&apos;avec l&apos;accord de son parent ou responsable légal, qui passe la commande avec lui et en assure le paiement.</p>
+
+      <H>6. Paiement</H>
+      <p>Le paiement s&apos;effectue par carte bancaire auprès de <A>[prestataire de paiement]</A>. Philo Flash ne reçoit ni ne conserve aucun numéro de carte.</p>
+
+      <H>7. Droit de rétractation</H>
+      <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande.</p>
+      <p className="mt-2 text-sm italic">Formulaire de rétractation : « Je vous notifie par la présente ma rétractation du contrat portant sur la formule [nom], commandée le [date]. Nom, adresse email du compte, date. »</p>
+
+      <H>8. Durée et résiliation</H>
+      <p>L&apos;abonnement mensuel est sans engagement. Il se résilie à tout moment, en un clic, depuis la page Compte : l&apos;accès reste ouvert jusqu&apos;à la fin du mois payé, puis aucun prélèvement n&apos;a plus lieu. Le pack prend fin de lui-même à sa date d&apos;échéance.</p>
+
+      <H>9. Disponibilité et nature du service</H>
+      <p>Les réponses sont générées par une intelligence artificielle. Elles peuvent contenir des erreurs et ne remplacent ni un professeur ni un cours. Philo Flash ne garantit aucun résultat à l&apos;examen. Le service peut être interrompu pour maintenance ; une interruption prolongée ouvre droit à un remboursement au prorata.</p>
+
+      <H>10. Garanties légales</H>
+      <p>Le client bénéficie de la garantie légale de conformité applicable aux contenus et services numériques, prévue par le code de la consommation, ainsi que de la garantie des vices cachés prévue par le code civil.</p>
+
+      <H>11. Réclamations et médiation</H>
+      <p>Toute réclamation s&apos;adresse d&apos;abord à <Contact />. À défaut d&apos;accord, le client peut saisir gratuitement le médiateur de la consommation : <A>[médiateur à désigner]</A>.</p>
+
+      <H>12. Données personnelles</H>
+      <p>Voir la page <Link href="/legal" className="underline">Mentions légales et confidentialité</Link>.</p>
+
+      <H>13. Droit applicable</H>
+      <p>Le client qui réside en France bénéficie des dispositions protectrices du droit français de la consommation et peut saisir les tribunaux français.</p>
+    </main>
+  )
+}
