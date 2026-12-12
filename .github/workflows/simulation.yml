@@ -1,0 +1,100 @@
+# Banc de simulation de Socrate (scripts/sim.ts), lancé sur GitHub plutôt que sur un ordinateur.
+# Déclenchement : ajouter l'étiquette « sim-pilote » (18 séances, ~5 $ estimés) ou « sim-complet »
+# (90 séances, ~25 $ estimés) à une pull request de ce dépôt ; ou bouton « Run workflow » une fois ce
+# fichier sur main. La clé est lue dans le secret de dépôt ANTHROPIC_API_KEY ; elle n'apparaît jamais
+# dans les journaux. Résultats : artefact « sim-results » et commentaire sur la pull request.
+name: Simulation Socrate
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Séances par profil
+        default: '1'
+      dilemmes:
+        description: Nombre de dilemmes (notions différentes)
+        default: '3'
+      profiles:
+        description: Profils (all ou liste séparée par des virgules)
+        default: all
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: simulation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sim:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sim-pilote' || github.event.label.name == 'sim-complet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Paramètres
+        id: p
+        env:
+          LABEL: ${{ github.event.label.name }}
+          IN_PROFILES: ${{ inputs.profiles }}
+          IN_RUNS: ${{ inputs.runs }}
+          IN_DILEMMES: ${{ inputs.dilemmes }}
+        run: |
+          if [ "$LABEL" = "sim-complet" ]; then
+            echo "args=--profiles all --runs 5 --dilemmes 6 --conc 6 --label complet" >> "$GITHUB_OUTPUT"
+          elif [ "$LABEL" = "sim-pilote" ]; then
+            echo "args=--profiles all --runs 1 --dilemmes 3 --conc 4 --label pilote" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=--profiles ${IN_PROFILES//[^a-z_,]/} --runs ${IN_RUNS//[^0-9]/} --dilemmes ${IN_DILEMMES//[^0-9]/} --conc 4" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Vérifier la clé
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::Secret ANTHROPIC_API_KEY absent (Settings → Secrets and variables → Actions)."; exit 1; fi
+      - name: Simulation
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: npm run sim -- ${{ steps.p.outputs.args }}
+      - name: Résumé
+        if: always()
+        run: |
+          f=$(ls -t sim-results/*.md 2>/dev/null | grep -v -e '-plans.md' -e '-a-noter.md' | head -1)
+          if [ -n "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; head -c 60000 "$f" > /tmp/rapport.md; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-results
+          path: sim-results/
+          retention-days: 90
+      - name: Commentaire sur la pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/rapport.md ] || exit 0
+          { echo "Rapport de simulation ($(echo '${{ steps.p.outputs.args }}')). Fichiers complets (attributions, plans, séances à noter) : artefact « sim-results » de [cette exécution](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."; echo; cat /tmp/rapport.md; } > /tmp/commentaire.md
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/commentaire.md
+          # Exports lisibles sans télécharger l'artefact : un commentaire par fichier, découpé en morceaux de 60 000 caractères.
+          for motif in verdicts.csv attributions.csv plans.md a-noter.md; do
+            f=$(ls -t sim-results/*-"$motif" 2>/dev/null | head -1)
+            [ -n "$f" ] || continue
+            rm -f /tmp/morceau_*
+            split -C 60000 -d "$f" /tmp/morceau_
+            n=$(ls /tmp/morceau_* | wc -l); i=0
+            for m in /tmp/morceau_*; do
+              i=$((i+1))
+              { echo "Export \`$(basename "$f")\` ($i/$n)"; echo; case "$motif" in *.csv) echo '```csv'; cat "$m"; echo '```';; *) cat "$m";; esac; } > /tmp/export.md
+              gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/export.md
+            done
+          done

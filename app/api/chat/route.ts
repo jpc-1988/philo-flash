@@ -1,32 +1,34 @@
-import { anthropic, MODEL, validate } from '@/lib/chat-server'
-import { SOCRATE_SYSTEM_PROMPT } from '@/lib/socrate-prompt'
-import { computeDirective } from '@/lib/socrate-flow'
+// Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle).
+// Avec jeton + message : classification, carte, contrôles (lib/socrate/engine.ts). Réponse JSON, sans streaming :
+// le code doit contrôler la réponse de Socrate avant de l'afficher.
+import { anthropic, config, consommer, DERNIERS_RECOURS, lireCorps, MAX_CHARS, trouverDilemme, utilisateur } from '@/lib/chat-server'
+import { nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
+import { signer, verifier } from '@/lib/socrate/jeton'
 
 export const maxDuration = 60
 
 export async function POST(req: Request) {
-  const v = await validate(req)
-  if ('error' in v) return v.error
+  const { supabase, user } = await utilisateur()
+  if (!user) return new Response('Non connecté', { status: 401 })
+  const body = await lireCorps(req)
+  const dilemme = trouverDilemme(body?.dilemmeId)
+  if (!dilemme) return new Response('Requête invalide', { status: 400 })
 
-  const system = `${SOCRATE_SYSTEM_PROMPT}\n\nCONSIGNE POUR CE MESSAGE\n${computeDirective(v.messages)}\n\nNOTION : ${v.dilemme.notion}\nDILEMME DU JOUR (déjà affiché à l'élève) : ${v.dilemme.texte}`
+  if (!body.jeton) {
+    const etat = nouvelleSeance(user.id, dilemme)
+    return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false })
+  }
+
+  const etat = verifier(body.jeton, user.id)
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
+  if (!etat || etat.dilemmeId !== dilemme.id || !message || message.length > MAX_CHARS) return new Response('Requête invalide', { status: 400 })
+  if (etat.fin) return new Response('seance_terminee', { status: 409 })
+  const refus = await consommer(supabase)
+  if (refus) return refus
+
   try {
-    const stream = anthropic().messages.stream({ model: MODEL, max_tokens: 700, system, messages: v.messages })
-    const encoder = new TextEncoder()
-    return new Response(
-      new ReadableStream({
-        async start(controller) {
-          try {
-            for await (const ev of stream) {
-              if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta')
-                controller.enqueue(encoder.encode(ev.delta.text))
-            }
-            controller.close()
-          } catch (e) { console.error('stream error', e); controller.error(e) }
-        },
-        cancel() { stream.abort() },
-      }),
-      { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }
-    )
+    const r = await tour(anthropic(), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+    return Response.json({ reponse: r.reponse, jeton: signer(r.etat), termine: !!r.etat.fin, fin: r.etat.fin, plan: planPossible(r.etat) })
   } catch (e) {
     console.error('chat error', e)
     return new Response('Erreur du service', { status: 502 })
