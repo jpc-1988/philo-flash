@@ -1,10 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { createHash } from 'crypto'
 import dilemmes from '@/data/dilemmes.json'
 import derniersRecours from '@/data/derniers-recours.json'
 import { createClient } from '@/lib/supabase/server'
 import { configDepuisEnv } from '@/lib/socrate/llm'
 import type { DerniersRecoursJP } from '@/lib/socrate/engine'
 import type { Dilemme } from '@/lib/socrate/types'
+import { GRATUITES } from '@/lib/offres'
+import { getDilemmeduJour } from '@/lib/getDilemmeduJour'
 
 export const MAX_CHARS = 2000
 export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 40) // messages élève par compte et par jour
@@ -25,9 +28,37 @@ export async function utilisateur() {
 export async function consommer(supabase: Awaited<ReturnType<typeof createClient>>): Promise<Response | null> {
   const { data: allowed, error } = await supabase.rpc('consume_message', { p_limit: DAILY_LIMIT })
   if (error) { console.error('consume_message', error); return new Response('Erreur du service', { status: 500 }) }
-  return allowed ? null : new Response('limite_jour', { status: 429 })
+  return allowed ? null : new Response('limite_messages', { status: 429 })
 }
 
 export async function lireCorps(req: Request): Promise<any> {
   try { return await req.json() } catch { return null }
+}
+
+type Supa = Awaited<ReturnType<typeof createClient>>
+
+/** Un dilemme par jour, 3 gratuits puis accès payant (fonction SQL ouvrir_seance). consommer = true au premier message. */
+export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer: boolean): Promise<Response | null> {
+  const { data, error } = await supabase.rpc('ouvrir_seance', { p_dilemme_id: dilemmeId, p_gratuites: GRATUITES, p_consommer: consommer })
+  if (error) { console.error('ouvrir_seance', error); return new Response('Erreur du service', { status: 500 }) }
+  return data === 'ok' ? null : new Response(String(data), { status: data === 'paiement' ? 402 : 429 })
+}
+
+// ───────── Démo sans compte : le dilemme du jour, plafonné par visiteur et par jour ─────────
+export const DEMO_MESSAGES = Number(process.env.DEMO_MESSAGES || 16) // messages par visiteur et par jour (une séance + son plan)
+export const DEMO_VISITEURS = Number(process.env.DEMO_VISITEURS || 30) // visiteurs par jour : borne la dépense API de la démo
+export const dilemmeDemo = (): Dilemme => getDilemmeduJour()
+
+/** Identifiant de visiteur : empreinte de l'adresse IP (l'adresse elle-même n'est jamais enregistrée). */
+export function visiteurDemo(req: Request): string {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'inconnu'
+  const sel = process.env.SOCRATE_STATE_SECRET || process.env.ANTHROPIC_API_KEY || ''
+  return createHash('sha256').update(`philo-flash:demo:${sel}:${ip}`).digest('hex')
+}
+
+export async function consommerDemo(visiteur: string): Promise<Response | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('consommer_demo', { p_cle: visiteur, p_max_messages: DEMO_MESSAGES, p_max_visiteurs: DEMO_VISITEURS })
+  if (error) { console.error('consommer_demo', error); return new Response('Erreur du service', { status: 500 }) }
+  return data === 'ok' ? null : new Response(`demo_${data}`, { status: 429 })
 }

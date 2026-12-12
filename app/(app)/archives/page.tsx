@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { BoutonSupprimerPlan } from '@/components/ActionsCompte'
 
 // v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
 type Partie = { titre: string; argument: string; auteur: string; phrase_eleve?: string | null; exemple?: string | null; proposee?: boolean }
@@ -73,6 +74,10 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                   {s.exigence_bac && <p><b>🎯 Attente du correcteur :</b> {s.exigence_bac}</p>}
                   {s.point_fort && <p><b>Point fort :</b> {s.point_fort}</p>}
                   {s.point_a_travailler && <p><b>À travailler :</b> {s.point_a_travailler}</p>}
+                  {s.pensee_avant && <p><b>Je pensais :</b> « {s.pensee_avant} »</p>}
+                  {s.pensee_apres && <p><b>Maintenant je pense :</b> « {s.pensee_apres} »</p>}
+                  {s.declic && <p><b>Ce qui m&apos;a fait bouger :</b> « {s.declic} »</p>}
+                  <BoutonSupprimerPlan id={s.id} />
                 </div>
               </details>
             )

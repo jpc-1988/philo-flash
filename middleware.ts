@@ -1,7 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// Toutes les routes exigent une connexion, sauf /login, /auth/* et /legal.
+// Pages publiques : connexion, pages légales, tarifs, coulisses, démo sans compte. Tout le reste exige une connexion.
+// Un visiteur non connecté qui arrive sur / voit la page de présentation (/bienvenue).
+const PUBLIC = ['/login', '/auth', '/legal', '/tarifs', '/coulisses', '/behind-the-scenes', '/demo', '/api/demo', '/bienvenue']
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
@@ -20,7 +22,12 @@ export async function middleware(request: NextRequest) {
   )
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
-  const isPublic = pathname.startsWith('/login') || pathname.startsWith('/auth') || pathname.startsWith('/legal')
+  const isPublic = PUBLIC.some(p => pathname === p || pathname.startsWith(p + '/'))
+  if (!user && pathname === '/') {
+    const url = request.nextUrl.clone(); url.pathname = '/bienvenue'
+    return NextResponse.rewrite(url)
+  }
+  if (!user && pathname.startsWith('/api/')  && !isPublic) return new NextResponse('Non connecté', { status: 401 })
   if (!user && !isPublic) {
     const url = request.nextUrl.clone(); url.pathname = '/login'
     return NextResponse.redirect(url)
