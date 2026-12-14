@@ -1,9 +1,9 @@
-// Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle).
-// Avec jeton + message : classification, carte, contrôles (lib/socrate/engine.ts). Réponse JSON, sans streaming :
-// le code doit contrôler la réponse de Socrate avant de l'afficher.
-import { anthropic, config, consommer, DERNIERS_RECOURS, lireCorps, MAX_CHARS, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
-import { nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
+// Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle) ou reprend celle du jour.
+// Avec jeton + message : un tour de Socrate (lib/seance-serveur.ts). Réponse JSON, sans streaming :
+// le code contrôle la réponse de Socrate avant de l'afficher.
+import { consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
+import { jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
 
 export const maxDuration = 60
 
@@ -15,9 +15,15 @@ export async function POST(req: Request) {
   if (!dilemme) return new Response('Requête invalide', { status: 400 })
 
   if (!body.jeton) {
+    // Séance du jour interrompue : on la reprend là où elle s'était arrêtée.
+    const garde = await seanceGardee(supabase, dilemme.id)
+    const repris = garde ? verifier(garde, user.id) : null
+    if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
+      return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true })
+    }
     const ferme = await verifierAcces(supabase, dilemme.id, false)
     if (ferme) return ferme
-    const etat = nouvelleSeance(user.id, dilemme)
+    const etat = ouvrirSeance(user.id, dilemme)
     return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false })
   }
 
@@ -33,8 +39,12 @@ export async function POST(req: Request) {
   if (refus) return refus
 
   try {
-    const r = await tour(anthropic(), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
-    return Response.json({ reponse: r.reponse, jeton: signer(r.etat), termine: !!r.etat.fin, fin: r.etat.fin, plan: planPossible(r.etat) })
+    const r = await jouerTour(etat, dilemme, message)
+    const jeton = signer(r.etat)
+    // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.
+    if (!r.termine || r.plan) await garderSeance(supabase, user.id, dilemme.id, jeton)
+    else await oublierSeance(supabase, user.id)
+    return Response.json({ reponse: r.reponse, jeton, termine: r.termine, fin: r.fin, plan: r.plan })
   } catch (e) {
     console.error('chat error', e)
     return new Response('Erreur du service', { status: 502 })

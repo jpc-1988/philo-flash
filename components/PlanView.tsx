@@ -4,6 +4,7 @@ export type Plan = PlanV3
 
 const box = 'rounded-xl p-4'
 const COLORS = ['#EDE6D6', '#E6D9C3', '#DCCBB0']
+const ORIGINE: Record<string, string> = { eleve_seul: 'Cette idée, tu l’as trouvée seul.', avec_aide: 'Tu l’as trouvée avec un coup de pouce de Socrate.', apportee_par_socrate: 'Piste apportée par Socrate, que tu as reprise et discutée.' }
 const NATURE: Record<string, string> = { fausse: 'elle est fausse', limites: 'elle a des limites', nouvelle_solution: 'nouvelle solution', amelioration: 'réponse 1 améliorée' }
 
 export function PlanView({ plan }: { plan: Plan }) {
@@ -18,10 +19,13 @@ export function PlanView({ plan }: { plan: Plan }) {
       {pd.parties.map((p, i) => (
         <div key={i} className={box} style={{ background: COLORS[i] }}>
           <p className="titre text-lg font-semibold">{p.label}{NATURE[p.nature] ? ` (${NATURE[p.nature]})` : ''}</p>
+          {p.role && p.titre && <p className="titre text-xl font-semibold" style={{ color: '#6B1E2E' }}>{p.titre}</p>}
           {p.phrase_eleve ? (
             <>
-              <p className="mt-1"><b>{p.proposee ? 'Ce que je t’ai proposé et que tu as gardé :' : 'Ta phrase :'}</b> « {p.phrase_eleve} »</p>
+              <p className="mt-1"><b>{p.origine ? 'Ce que tu as dit :' : p.proposee ? 'Ce que je t’ai proposé et que tu as gardé :' : 'Ta phrase :'}</b> « {p.phrase_eleve} »</p>
               {p.exemple && <p className="mt-2"><b>Exemple de formulation pour ta copie :</b> {p.exemple}</p>}
+              {p.role && <p className="mt-2"><b>Dans ta dissertation :</b> {p.role}</p>}
+              {p.origine && <p className="mt-2 text-sm" style={{ color: '#8B5E3C' }}>{ORIGINE[p.origine]}</p>}
             </>
           ) : <p className="mt-1 italic">Pas abordée dans la séance : à toi de la formuler.</p>}
           {p.auteur && p.auteur !== '—' && <p className="mt-1 text-sm" style={{ color: '#8B5E3C' }}>Auteur rencontré : {p.auteur}</p>}
@@ -34,7 +38,7 @@ export function PlanView({ plan }: { plan: Plan }) {
       <div className={box} style={{ background: '#EDE6D6' }}>
         <p><b>Je pensais :</b> « {plan.pensee_avant} »</p>
         <p><b>Maintenant je pense :</b> « {plan.pensee_apres} »</p>
-        {plan.declic && <p><b>Ce qui m&apos;a fait bouger :</b> « {plan.declic} »</p>}
+        {plan.declic && <p><b>Ce qui m&apos;a aidé à passer de l&apos;une à l&apos;autre :</b> « {plan.declic} »</p>}
         <p className="mt-2">{plan.point_fort}</p>
         <p>{plan.point_a_travailler}</p>
       </div>

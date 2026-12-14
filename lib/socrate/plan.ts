@@ -17,6 +17,9 @@ export type PartieV3 = {
   // compatibilité avec les archives v2
   titre: string
   argument: string
+  // v4 : qui a apporté l'idée, et ce que la partie fait dans la dissertation
+  origine?: 'eleve_seul' | 'avec_aide' | 'apportee_par_socrate'
+  role?: string
 }
 export type Fiche = { nom: string; these_dans_discussion: string; contextualisation: string; comment_utiliser: string }
 export type PlanV3 = {

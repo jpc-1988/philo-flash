@@ -46,7 +46,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
 
       <div className="flex flex-col gap-3 rounded-xl p-4" style={{ background: '#EDE6D6' }}>
         <p className="titre text-xl font-semibold">Mes données</p>
-        <p className="text-sm">Nous n&apos;enregistrons pas la conversation : seuls ton plan (qui reprend tes phrases) et tes fiches sont gardés, jusqu&apos;à ce que tu les supprimes. Pendant la séance, tes messages sont transmis à Anthropic, qui génère les réponses.</p>
+        <p className="text-sm">Ta conversation est gardée le temps de la séance, pour que tu puisses la reprendre si tu es interrompu, puis effacée dès que ton plan est enregistré. Ton plan (qui reprend tes phrases) et tes fiches sont gardés jusqu&apos;à ce que tu les supprimes. Pendant la séance, tes messages sont transmis à Anthropic, qui génère les réponses.</p>
         <a href="/api/export" className="self-start text-sm underline" style={{ color: '#8B5E3C' }}>Télécharger toutes mes données</a>
         <SupprimerCompte />
       </div>

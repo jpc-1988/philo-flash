@@ -1,0 +1,1 @@
+tres_faible,passif,demande_reponse,cooperatif,resiste_a_tout,avance_impatient

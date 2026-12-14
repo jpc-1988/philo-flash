@@ -10,7 +10,7 @@ import { GRATUITES } from '@/lib/offres'
 import { getDilemmeduJour } from '@/lib/getDilemmeduJour'
 
 export const MAX_CHARS = 2000
-export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 40) // messages élève par compte et par jour
+export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 60) // messages élève par compte et par jour
 
 export const anthropic = () => new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
 export const config = () => configDepuisEnv()
@@ -45,8 +45,8 @@ export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer
 }
 
 // ───────── Démo sans compte : le dilemme du jour, plafonné par visiteur et par jour ─────────
-export const DEMO_MESSAGES = Number(process.env.DEMO_MESSAGES || 16) // messages par visiteur et par jour (une séance + son plan)
-export const DEMO_VISITEURS = Number(process.env.DEMO_VISITEURS || 30) // visiteurs par jour : borne la dépense API de la démo
+export const DEMO_MESSAGES = Number(process.env.DEMO_MESSAGES || 30) // messages par visiteur et par jour (une séance + son plan)
+export const DEMO_VISITEURS = Number(process.env.DEMO_VISITEURS || 20) // visiteurs par jour : borne la dépense API de la démo
 export const dilemmeDemo = (): Dilemme => getDilemmeduJour()
 
 /** Identifiant de visiteur : empreinte de l'adresse IP (l'adresse elle-même n'est jamais enregistrée). */
@@ -61,4 +61,20 @@ export async function consommerDemo(visiteur: string): Promise<Response | null> 
   const { data, error } = await supabase.rpc('consommer_demo', { p_cle: visiteur, p_max_messages: DEMO_MESSAGES, p_max_visiteurs: DEMO_VISITEURS })
   if (error) { console.error('consommer_demo', error); return new Response('Erreur du service', { status: 500 }) }
   return data === 'ok' ? null : new Response(`demo_${data}`, { status: 429 })
+}
+
+// ───────── Reprise d'une séance interrompue (table seances_en_cours, migration 0005) ─────────
+export const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+
+export async function garderSeance(supabase: Supa, userId: string, dilemmeId: number, jeton: string) {
+  const { error } = await supabase.from('seances_en_cours').upsert({ user_id: userId, dilemme_id: dilemmeId, jour: jourParis(), jeton, updated_at: new Date().toISOString() })
+  if (error) console.error('seances_en_cours upsert', error)
+}
+export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<string | null> {
+  const { data } = await supabase.from('seances_en_cours').select('jeton, dilemme_id, jour').maybeSingle()
+  return data && data.dilemme_id === dilemmeId && data.jour === jourParis() ? data.jeton as string : null
+}
+export async function oublierSeance(supabase: Supa, userId: string) {
+  const { error } = await supabase.from('seances_en_cours').delete().eq('user_id', userId)
+  if (error) console.error('seances_en_cours delete', error)
 }

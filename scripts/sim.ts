@@ -382,12 +382,59 @@ async function essaiDetresse(chemin: string, stamp: string, conc: number) {
   console.log(`Rapport : sim-results/${stamp}-detresse.md`)
 }
 
+// ───────────────────────── Séances v4 à lire (pas de juge) ─────────────────────────
+// npm run sim -- --v4 tres_faible,passif   ou, pour un lancement par étiquette, la liste écrite dans scripts/sim-v4.txt.
+// Produit des séances complètes (dialogue + plan) pour qu'un professeur les lise : c'est lui qui juge, pas un modèle.
+async function seancesV4(liste: string, stamp: string, conc: number) {
+  const { nouvelleSeance4, tour4, planPossible4 } = await import('../lib/socrate4/dialogue')
+  const { genererPlan4 } = await import('../lib/socrate4/plan')
+  const cfg4 = { dialogue: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 6000 }, plan: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 12000 }, v3: CFG }
+  const noms = liste.split(/[\s,]+/).filter(Boolean)
+  for (const p of noms) if (!PROFILES[p]) throw new Error(`profil inconnu : ${p}`)
+  const tous = ALL_DILEMMES
+  const taches = noms.map((profil, i) => ({ profil, d: tous[(i * 7 + Number(arg('seed', '3'))) % tous.length] }))
+  const sorties: string[] = new Array(taches.length); let total = 0
+  let suivant = 0
+  await Promise.all(Array.from({ length: Math.min(conc, taches.length) }, async () => {
+    while (suivant < taches.length) {
+      const i = suivant++; const { profil, d } = taches[i]
+      const appels: Appel[] = []; const journal = (a: Appel) => appels.push(a)
+      let etat = nouvelleSeance4(`sim-${i}`, d); let erreur = ''
+      try {
+        while (!etat.fin && etat.nEleve < 45) {
+          const m = await eleve(profil, d, etat as unknown as Etat, appels)
+          etat = (await tour4(client, cfg4, d, etat, m, journal)).etat
+        }
+      } catch (e) { erreur = String(e) }
+      let plan = null
+      try { if (planPossible4(etat)) plan = await genererPlan4(client, cfg4, d, etat, journal) } catch (e) { erreur += ` plan: ${e}` }
+      const produit = appels.filter(a => a.role !== 'eleve').reduce((x, a) => x + cout(a), 0); total += appels.reduce((x, a) => x + cout(a), 0)
+      const L: string[] = [`## Séance ${i + 1} · profil « ${profil} »`, '', `*${PROFILES[profil]}*`, '', `**Dilemme (${d.notion}) : ${d.texte}**`, '', `${etat.nEleve} messages de l'élève · fin : ${etat.fin ?? 'inachevée'} · coût du produit : ${produit.toFixed(3)} $${erreur ? ` · ERREUR : ${erreur}` : ''}`, '']
+      for (const l of etat.transcript) L.push(l.role === 'eleve' ? `**Élève :** ${l.texte}` : `**Socrate** _(${[l.moment, l.apport && l.apport !== 'aucun' ? `apporte : ${l.apport}` : '', l.auteur ?? ''].filter(Boolean).join(' · ')})_ **:** ${l.texte}`, '')
+      if (plan) {
+        L.push('### Plan remis à l\'élève', '', `**Problématique :** ${plan.plan_dissertation.problematique}`, '')
+        for (const p of plan.plan_dissertation.parties) L.push(`**${p.label}${p.titre ? ` — ${p.titre}` : ''}** (${p.nature} ; origine : ${p.origine})`, `- Sa phrase : ${p.phrase_eleve ? `« ${p.phrase_eleve} »` : '(rien)'}`, `- Formulation pour la copie : ${p.exemple ?? '(rien)'}`, `- Rôle dans la dissertation : ${p.role ?? ''}`, `- Auteur : ${p.auteur}`, '')
+        L.push(`**Je pensais :** ${plan.pensee_avant}`, `**Maintenant je pense :** ${plan.pensee_apres}`, `**Ce qui m'a aidé :** ${plan.declic ?? ''}`, `**Point fort :** ${plan.point_fort}`, `**À travailler :** ${plan.point_a_travailler}`, '')
+        for (const f of plan.fiches_philosophes) L.push(`**Fiche ${f.nom}.** Thèse : ${f.these_dans_discussion} Contexte : ${f.contextualisation} Dans la copie : ${f.comment_utiliser}`, '')
+        if (plan.defauts_plan.length) L.push(`_Défauts relevés par le code : ${plan.defauts_plan.join(' ; ')}_`, '')
+      } else L.push('_Pas de plan._', '')
+      sorties[i] = L.join('\n')
+      console.log(`séance ${i + 1}/${taches.length} (${profil}) : ${etat.nEleve} messages, fin ${etat.fin}`)
+    }
+  }))
+  writeFileSync(`sim-results/${stamp}-v4-a-noter.md`, `# Séances Socrate v4 à lire\n\n${sorties.join('\n\n---\n\n')}\n`)
+  writeFileSync(`sim-results/${stamp}-v4.md`, `# Séances Socrate v4\n\n${taches.length} séances simulées (${noms.join(', ')}), sans juge automatique : à lire. Coût total de l'essai : ${total.toFixed(2)} $. Les séances complètes sont dans les commentaires suivants.\n`)
+  console.log(`Séances : sim-results/${stamp}-v4-a-noter.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
   if (flag('agree')) return accord(arg('agree', ''), arg('from', ''))
   const aComparer = arg('comparer-plans', !flag('rejudge') && existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8').trim().split(/\s+/)[0] ?? '' : '')
   const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
+  const aV4 = arg('v4', !flag('rejudge') && existsSync('scripts/sim-v4.txt') ? readFileSync('scripts/sim-v4.txt', 'utf8').trim() : '')
+  if (aV4) return seancesV4(aV4, stamp, Number(arg('conc', '4')))
   if (aDetresse) return essaiDetresse(aDetresse, stamp, Number(arg('conc', '4')))
   if (aComparer) return comparerPlans(aComparer, stamp, Number(arg('conc', '4')), flag('refaire-plans') || /\brefaire\b/.test(existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8') : ''))
   if (flag('rejudge')) {
