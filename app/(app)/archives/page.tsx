@@ -41,7 +41,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                   <div key={f.id} className="mt-3 border-t pt-3 text-sm" style={{ borderColor: 'rgba(107,30,46,.15)' }}>
                     <p className="titre text-sm uppercase" style={{ color: '#8B5E3C' }}>{f.notion}</p>
                     <p><b>Sa thèse :</b> {f.these_dans_discussion}</p>
-                    <p><b>Contexte :</b> {f.contextualisation}</p>
+                    <p><b>Contexte et raisonnement :</b> {f.contextualisation}</p>
                     <p><b>Dans ta copie :</b> {f.comment_utiliser}</p>
                   </div>
                 ))}

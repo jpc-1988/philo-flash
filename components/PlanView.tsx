@@ -48,7 +48,7 @@ export function PlanView({ plan }: { plan: Plan }) {
         <div key={i} className={box} style={{ background: '#EDE6D6' }}>
           <p className="titre text-lg font-semibold">{f.nom}</p>
           <p><b>Sa thèse :</b> {f.these_dans_discussion}</p>
-          <p><b>Contexte :</b> {f.contextualisation}</p>
+          <p><b>Contexte et raisonnement :</b> {f.contextualisation}</p>
           <p><b>Dans ta copie :</b> {f.comment_utiliser}</p>
         </div>
       ))}

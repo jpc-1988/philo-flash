@@ -30,7 +30,7 @@ TRADUCTION EN PLAN DE BAC :
 - nature de la partie 2 : « fausse » si l'objection renverse la première réponse, « limites » si elle en montre seulement les limites. Nature de la partie 3 : « nouvelle_solution » ou « amelioration » (la première réponse précisée, limitée ou mieux fondée).
 - problematique : le problème que pose LE SUJET, tel que la réflexion de l'élève l'a fait apparaître. Elle porte sur les notions du sujet et sur rien d'autre : un cas particulier rencontré en chemin (un exemple, une situation imaginée par Socrate ou par l'élève) n'entre pas dans la problématique. Les distinctions trouvées pendant la discussion (par exemple faits et valeurs) non plus : elles sont des résultats, leur place est dans les parties. La problématique se pose AVANT la réflexion, avec les mots du sujet : elle dit pourquoi la question est difficile, pas ce que l'élève a découvert pour y répondre. Vérifie : quelqu'un qui lirait seulement le sujet doit reconnaître dans ta question une difficulté de ce sujet. Jamais identique au sujet, jamais de la forme « A ou B ? ». Une seule question (pas deux reliées par « et »), 30 mots au plus.
 
-AUTEURS : seulement ceux dont Socrate a présenté la pensée dans la séance. Pour chacun : sa thèse telle qu'elle a été dite dans la séance (sans citation entre guillemets), un mot de contexte (époque, courant), et comment l'utiliser dans cette copie. « auteur » d'une partie : le nom de l'auteur rencontré à ce moment-là, sinon une chaîne vide.
+AUTEURS : seulement ceux dont Socrate a présenté la pensée dans la séance. Pour chacun, une fiche assez développée pour qu'il puisse s'en servir dans une copie : « these » : sa thèse telle qu'elle a été dite dans la séance, en une ou deux phrases, dans les termes de l'auteur et non dans ceux du cas discuté (pas de « pilule » ni de « potes » prêtés à Aristote). « contextualisation » : époque et courant, en une phrase. « raisonnement » : pourquoi il le pense, en trois ou quatre phrases simples (50 à 90 mots) : l'argument qui mène à la thèse, et la notion clé expliquée en mots de tous les jours. « comment_utiliser » : en trois ou quatre phrases (50 à 90 mots), dans quelle partie le placer, l'exemple de la séance qui l'illustre, et une limite ou une objection que l'élève pourrait lui adresser à partir de ce qu'il a dit lui-même. Uniquement ce qui est canonique et bien établi chez cet auteur : pas de citation entre guillemets, pas de titre d'œuvre dont tu n'es pas certain. Si tu n'es pas sûr d'un point, reste plus court plutôt que d'inventer. « auteur » d'une partie : le nom de l'auteur rencontré à ce moment-là, sinon une chaîne vide.
 
 BILAN, à partir de ses trois réponses de fin de séance (mets ses réponses au propre : une phrase complète et correcte, sans « euh », « ben », « genre » ni points d'interrogation d'hésitation, à la première personne, avec ses mots à lui et à son niveau de langue ; n'ajoute aucune idée, aucune raison, aucun terme savant qu'il n'a pas employé ; vide si la question n'a pas été posée) : pensee_avant, pensee_apres, declic (ce qui l'a aidé à passer de l'une à l'autre).
 point_fort : une phrase, précise, sur ce qu'il a réussi dans cette séance. point_a_travailler : une phrase, précise et utile, sur ce qu'il peut améliorer la prochaine fois. Pas de compliment général.`
@@ -38,7 +38,7 @@ point_fort : une phrase, précise, sur ce qu'il a réussi dans cette séance. po
 type Sortie = {
   problematique: string
   parties: { titre: string; nature: string; phrase_eleve: string; formulation: string; origine: string; role: string; auteur: string }[]
-  auteurs: { nom: string; these: string; contextualisation: string; comment_utiliser: string }[]
+  auteurs: { nom: string; these: string; contextualisation: string; raisonnement: string; comment_utiliser: string }[]
   pensee_avant: string; pensee_apres: string; declic: string; point_fort: string; point_a_travailler: string
 }
 const partie = schemaStrict({
@@ -49,7 +49,7 @@ const partie = schemaStrict({
 const SCHEMA = schemaStrict({
   problematique: { type: 'string' },
   parties: { type: 'array', items: partie },
-  auteurs: { type: 'array', items: schemaStrict({ nom: { type: 'string' }, these: { type: 'string' }, contextualisation: { type: 'string' }, comment_utiliser: { type: 'string' } }) },
+  auteurs: { type: 'array', items: schemaStrict({ nom: { type: 'string' }, these: { type: 'string' }, contextualisation: { type: 'string' }, raisonnement: { type: 'string' }, comment_utiliser: { type: 'string' } }) },
   pensee_avant: { type: 'string' }, pensee_apres: { type: 'string' }, declic: { type: 'string' }, point_fort: { type: 'string' }, point_a_travailler: { type: 'string' },
 })
 
@@ -101,7 +101,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
     pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
     point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: EXIGENCE_BAC,
-    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: a.these.trim(), contextualisation: a.contextualisation.trim(), comment_utiliser: a.comment_utiliser.trim() })),
+    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: a.these.trim(), contextualisation: [a.contextualisation.trim(), a.raisonnement.trim()].filter(Boolean).join(' '), comment_utiliser: a.comment_utiliser.trim() })),
     bilan: { seul, aide, derniers_recours: apporte },
     defauts_plan: restants,
   }
