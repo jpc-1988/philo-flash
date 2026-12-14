@@ -32,7 +32,7 @@ TRADUCTION EN PLAN DE BAC :
 
 AUTEURS : seulement ceux dont Socrate a présenté la pensée dans la séance. Pour chacun : sa thèse telle qu'elle a été dite dans la séance (sans citation entre guillemets), un mot de contexte (époque, courant), et comment l'utiliser dans cette copie. « auteur » d'une partie : le nom de l'auteur rencontré à ce moment-là, sinon une chaîne vide.
 
-BILAN, à partir de ses trois réponses de fin de séance (recopie ses mots, coupe si besoin ; vide si la question n'a pas été posée) : pensee_avant, pensee_apres, declic (ce qui l'a aidé à passer de l'une à l'autre).
+BILAN, à partir de ses trois réponses de fin de séance (mets ses réponses au propre : une phrase complète et correcte, sans « euh », « ben », « genre » ni points d'interrogation d'hésitation, à la première personne, avec ses mots à lui et à son niveau de langue ; n'ajoute aucune idée, aucune raison, aucun terme savant qu'il n'a pas employé ; vide si la question n'a pas été posée) : pensee_avant, pensee_apres, declic (ce qui l'a aidé à passer de l'une à l'autre).
 point_fort : une phrase, précise, sur ce qu'il a réussi dans cette séance. point_a_travailler : une phrase, précise et utile, sur ce qu'il peut améliorer la prochaine fois. Pas de compliment général.`
 
 type Sortie = {
