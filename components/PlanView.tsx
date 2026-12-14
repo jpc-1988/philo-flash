@@ -22,8 +22,9 @@ export function PlanView({ plan }: { plan: Plan }) {
           {p.role && p.titre && <p className="titre text-xl font-semibold" style={{ color: '#6B1E2E' }}>{p.titre}</p>}
           {p.phrase_eleve ? (
             <>
-              <p className="mt-1"><b>{p.origine ? 'Ce que tu as dit :' : p.proposee ? 'Ce que je t’ai proposé et que tu as gardé :' : 'Ta phrase :'}</b> « {p.phrase_eleve} »</p>
-              {p.exemple && <p className="mt-2"><b>Exemple de formulation pour ta copie :</b> {p.exemple}</p>}
+              {/* v4 (plan avec « origine ») : on n'affiche plus la phrase brute de l'élève à côté de sa version rédigée (demande de JP). Elle reste vérifiée mot pour mot côté serveur. */}
+              {!(p.origine && p.exemple) && <p className="mt-1"><b>{p.origine ? 'Ce que tu as dit :' : p.proposee ? 'Ce que je t’ai proposé et que tu as gardé :' : 'Ta phrase :'}</b> « {p.phrase_eleve} »</p>}
+              {p.exemple && <p className="mt-2"><b>{p.origine ? 'Ton idée, rédigée pour ta copie :' : 'Exemple de formulation pour ta copie :'}</b> {p.exemple}</p>}
               {p.role && <p className="mt-2"><b>Dans ta dissertation :</b> {p.role}</p>}
               {p.origine && <p className="mt-2 text-sm" style={{ color: '#8B5E3C' }}>{ORIGINE[p.origine]}</p>}
             </>
