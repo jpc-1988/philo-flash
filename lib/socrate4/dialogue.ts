@@ -42,7 +42,7 @@ const mots = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
 /** Contrôles légers de forme. Renvoie une remarque pour une unique réécriture, ou null. */
 function defautDeForme(s: Sortie): string | null {
   if (!s.reponse.trim()) return 'Ton message était vide.'
-  if (mots(s.reponse) > 130) return `Ton message faisait ${mots(s.reponse)} mots : 90 au plus.`
+  if (mots(s.reponse) > (s.auteur.trim() ? 160 : 130)) return `Ton message faisait ${mots(s.reponse)} mots : ${s.auteur.trim() ? 130 : 90} au plus.`
   if (/^\s*([-*•]|\d+[.)])\s/m.test(s.reponse) || /\*\*/.test(s.reponse)) return 'Ton message contenait une liste ou du gras : écris un paragraphe simple.'
   if (!s.seance_terminee && (s.reponse.match(/\?/g) ?? []).length > 2) return 'Ton message posait plusieurs questions : une seule, à la fin.'
   return null
