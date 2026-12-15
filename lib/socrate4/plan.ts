@@ -55,6 +55,8 @@ const SCHEMA = schemaStrict({
 
 const LABELS = ['Partie 1 · ta première réponse', 'Partie 2 · ce qui la met en difficulté', 'Partie 3 · ta réponse finale']
 const NATURES: PartieV3['nature'][][] = [['reponse_simple'], ['fausse', 'limites'], ['nouvelle_solution', 'amelioration']]
+/** Retire les débris de structure que le modèle laisse parfois en fin de champ (« } », « ]}], »). */
+const net = (s: string) => s.replace(/[\s\]\}\[\{,]+$/, '').trim()
 const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").replace(/^[«"\s]+|[»"\s]+$/g, '').trim().toLowerCase()
 
 export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, etat: Etat4, journal?: Journal): Promise<PlanV3 | null> {
@@ -101,7 +103,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
     pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
     point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: EXIGENCE_BAC,
-    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: a.these.trim(), contextualisation: [a.contextualisation.trim(), a.raisonnement.trim()].filter(Boolean).join(' '), comment_utiliser: a.comment_utiliser.trim() })),
+    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: net(a.these), contextualisation: [net(a.contextualisation), net(a.raisonnement)].filter(Boolean).join(' '), comment_utiliser: net(a.comment_utiliser) })),
     bilan: { seul, aide, derniers_recours: apporte },
     defauts_plan: restants,
   }

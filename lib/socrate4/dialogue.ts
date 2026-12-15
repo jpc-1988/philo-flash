@@ -27,6 +27,7 @@ export function repere(etat: Etat4): string {
   if (m === 'difficulte' && n >= 8) lignes.push("La séance est avancée : s'il ne trouve pas, apporte toi-même un cas ou l'objection, puis demande-lui ce qu'elle change à sa réponse.")
   if (m !== 'bilan' && n >= 12) lignes.push("Le quart d'heure est passé : conduis-le maintenant vers sa réponse finale, en apportant une piste à discuter si nécessaire.")
   if (m !== 'bilan' && n >= 18) lignes.push('La séance est longue : obtiens sa réponse finale dans ce message ou le suivant, puis passe au bilan.')
+  if (m !== 'bilan' && n >= 4 && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)) lignes.push("Aucun philosophe n'a encore été présenté dans cette séance : il en faut un avant le bilan. S'il en a cité un lui-même, discute celui-là ; sinon, présente celui qui prolonge ou contredit son idée.")
   if (m === 'bilan') lignes.push('Tu es dans le bilan : continue dans l’ordre des trois questions, une par message, puis conclus.')
   if (n >= MAX_MESSAGES - 4) lignes.push('La séance doit se terminer : conclus dès ce message (seance_terminee = true), en disant ce qui a été accompli.')
   return lignes.join('\n')
@@ -80,7 +81,9 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   if (c?.detresse) return finir(DETRESSE, 'detresse')
 
   let s = premier
-  const defaut = s ? defautDeForme(s) : 'Ton message n’a pas pu être lu.'
+  // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).
+  const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !x.auteur.trim() && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)
+  const defaut = s ? defautDeForme(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir("Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
