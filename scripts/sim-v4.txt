@@ -1,0 +1,1 @@
+graine=5 faible,excellent_cultive,excellent_contradicteur,cynique,familier,anxieux,excellent_rigoureux,emotionnel,devie,bloque_systematiquement
