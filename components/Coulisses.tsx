@@ -40,7 +40,7 @@ const FR: Contenu = {
     'Un modèle plus libre peut se tromper sur un auteur ou trop aider : c’est le prix d’un vrai dialogue, et c’est surveillé par la lecture.',
     'Le paiement fonctionne en mode test : le service n’est pas commercialisé.',
   ],
-  autre: ['/behind-the-scenes', 'Read this page in English'], essayer: 'Essayer la démonstration',
+  autre: ['/behind-the-scenes', 'Read this page in English'], essayer: 'Créer un compte gratuit pour essayer',
 }
 
 const EN: Contenu = {
@@ -79,7 +79,7 @@ const EN: Contenu = {
     'A freer model can get a philosopher wrong or help too much: that is the price of a real dialogue, and it is watched by reading.',
     'Payment runs in test mode: the service is not sold.',
   ],
-  autre: ['/coulisses', 'Lire cette page en français'], essayer: 'Try the demo (in French)',
+  autre: ['/coulisses', 'Lire cette page en français'], essayer: 'Create a free account to try it (in French)',
 }
 
 export function Coulisses({ langue }: { langue: 'fr' | 'en' }) {
@@ -116,7 +116,7 @@ export function Coulisses({ langue }: { langue: 'fr' | 'en' }) {
         <ul className="mt-2 list-disc pl-5">{c.limites.map(l => <li key={l} className="mt-1">{l}</li>)}</ul>
       </section>
       <p className="text-sm" style={{ color: 'var(--gris)' }}>Next.js, TypeScript, Supabase (Postgres, RLS), Vercel, Claude API (Haiku 5.5, Sonnet 5.5, Opus 5.5), GitHub Actions</p>
-      <Link href="/demo" className="bouton">{c.essayer}</Link>
+      <Link href="/login" className="bouton">{c.essayer}</Link>
     </main>
   )
 }
