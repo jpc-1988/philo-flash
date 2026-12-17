@@ -24,6 +24,11 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
   const api = demo ? '/api/demo' : '/api'
   const [code, setCode] = useState('')
   const [sauvegarde, setSauvegarde] = useState(true)
+  const [copie, setCopie] = useState(false)
+  async function copier() {
+    const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? 'Élève' : 'Socrate'} : ${m.content}`)].join('\n\n')
+    try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError('La copie a échoué : sélectionne le texte à la main.') }
+  }
 
   const [messages, setMessages] = useState<Msg[]>([])
   const [jeton, setJeton] = useState<string | null>(null)
@@ -43,7 +48,11 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
     ouvert.current = true
     fetch(`${api}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dilemmeId: id }) })
       .then(lire)
-      .then(d => { setMessages([{ role: 'assistant', content: d.reponse }]); setJeton(d.jeton) })
+      .then(d => {
+        setMessages(d.messages ?? [{ role: 'assistant', content: d.reponse }]); setJeton(d.jeton)
+        // Séance reprise alors qu'elle était finie mais que son plan n'avait pas été produit.
+        if (d.termine) { setTermine(true); if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) } }
+      })
       .catch((e: Error) => echec(e, 'Impossible de démarrer la séance. Recharge la page.'))
   }, [api, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -109,6 +118,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
         {termine && !planLoading && (plan || !planAttendu) && (
           <button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={demo ? { border: '1px solid rgba(107,30,46,.25)', color: '#6B1E2E' } : { background: '#6B1E2E', color: '#F5F0E8' }}>{demo ? "Retour à l'accueil" : 'Terminer'}</button>
         )}
+        {messages.length > 2 && <button onClick={copier} className="self-start text-sm underline" style={{ color: '#8B5E3C' }}>{copie ? 'Dialogue copié' : 'Copier le dialogue'}</button>}
         {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
         {code === 'paiement' && <Link href="/tarifs" className="titre inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Voir les formules</Link>}
         {code === 'deja_fait' && <Link href="/archives" className="titre inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Voir mes archives</Link>}

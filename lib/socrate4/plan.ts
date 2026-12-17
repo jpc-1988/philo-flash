@@ -1,0 +1,111 @@
+// Plan final v4 : retrace le parcours réel de l'élève et montre comment il se transcrit en plan de bac.
+// Même forme que le plan v3 (PlanV3) pour que l'affichage, la sauvegarde et les archives ne changent pas.
+import { resoudreAuteur } from '../socrate/auteurs'
+import { controlerProblematique } from '../socrate/check'
+import { appelJSON, schemaStrict, type Journal, type LLM } from '../socrate/llm'
+import type { PartieV3, PlanV3 } from '../socrate/plan'
+import { EXIGENCE_BAC } from '../socrate/textes'
+import type { Dilemme } from '../socrate/types'
+import { transcriptTexte, type Config4 } from './dialogue'
+import type { Etat4 } from './types'
+
+const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
+
+BUT : lui montrer que le chemin qu'il vient de parcourir EST un plan de dissertation de baccalauréat. Le plan retrace son parcours réel, fidèlement, et le traduit dans la forme attendue au bac.
+
+FIDÉLITÉ, avant tout :
+- Chaque partie part d'une phrase de l'élève, recopiée MOT POUR MOT depuis la séance (tu peux couper, jamais modifier ni compléter). Choisis la phrase où il exprime le mieux l'idée de cette partie.
+- La partie 3 est sa réponse finale, celle qu'il a donnée en une phrase au bilan si elle existe, avec ses conditions et ses nuances. Ne la renverse pas, ne la durcis pas, ne lui ajoute pas de raison qu'il n'a pas donnée.
+- « formulation » : la même idée, écrite comme dans une copie de bac (une à deux phrases, correctes et précises). Tu corriges la langue, pas le sens.
+- Si un moment n'a vraiment pas eu lieu dans la séance, mets phrase_eleve et formulation à vide pour cette partie : n'invente rien.
+
+ORIGINE de chaque partie, honnêtement :
+- eleve_seul : l'idée vient de lui sans que Socrate l'ait formulée.
+- avec_aide : Socrate a apporté un cas ou une question qui l'a mis sur la voie, et l'élève a formulé l'idée.
+- apportee_par_socrate : Socrate a formulé l'objection ou la piste, et l'élève l'a reprise ou discutée.
+
+TRADUCTION EN PLAN DE BAC :
+- titre : le titre de la partie comme dans un plan de copie (court, sous forme d'affirmation).
+- role : une phrase qui explique à l'élève ce que cette partie fait dans la dissertation et comment elle répond à la précédente (« Ta deuxième partie montre que… ce qui oblige à… »).
+- nature de la partie 2 : « fausse » si l'objection renverse la première réponse, « limites » si elle en montre seulement les limites. Nature de la partie 3 : « nouvelle_solution » ou « amelioration » (la première réponse précisée, limitée ou mieux fondée).
+- problematique : le problème que pose LE SUJET, tel que la réflexion de l'élève l'a fait apparaître. Elle porte sur les notions du sujet et sur rien d'autre : un cas particulier rencontré en chemin (un exemple, une situation imaginée par Socrate ou par l'élève) n'entre pas dans la problématique. Les distinctions trouvées pendant la discussion (par exemple faits et valeurs) non plus : elles sont des résultats, leur place est dans les parties. La problématique se pose AVANT la réflexion, avec les mots du sujet : elle dit pourquoi la question est difficile, pas ce que l'élève a découvert pour y répondre. Vérifie : quelqu'un qui lirait seulement le sujet doit reconnaître dans ta question une difficulté de ce sujet. Jamais identique au sujet, jamais de la forme « A ou B ? ». Une seule question (pas deux reliées par « et »), 30 mots au plus.
+
+AUTEURS : ceux dont Socrate a présenté la pensée dans la séance, et ceux que l'élève a lui-même cités en expliquant correctement leur idée (pas un nom simplement mentionné, pas une idée attribuée à tort : dans le doute, pas de fiche). Pour chacun, une fiche assez développée pour qu'il puisse s'en servir dans une copie : « these » : sa thèse telle qu'elle a été dite dans la séance, en une ou deux phrases, dans les termes de l'auteur et non dans ceux du cas discuté (pas de « pilule » ni de « potes » prêtés à Aristote). « contextualisation » : son époque seulement, en une courte phrase, sans nommer de courant ni d'école. « raisonnement » : pourquoi il le pense, en trois ou quatre phrases simples (50 à 90 mots) : l'argument qui mène à la thèse, et la notion clé expliquée en mots de tous les jours. « comment_utiliser » : en deux ou trois phrases (40 à 70 mots), dans quelle partie le placer et l'exemple de la séance qui l'illustre. N'ajoute ni limite ni objection à l'auteur. Uniquement ce qui est canonique et bien établi chez cet auteur : pas de citation entre guillemets, pas de titre d'œuvre dont tu n'es pas certain. Si tu n'es pas sûr d'un point, reste plus court plutôt que d'inventer. N'attribue à un auteur ni image ni exemple qui ne sont pas de lui : une comparaison trouvée par Socrate pendant la séance (« confier le poulailler au loup ») s'écrit comme une illustration (« on peut l'illustrer ainsi… »), jamais comme la pensée de l'auteur. « auteur » d'une partie : le nom de l'auteur rencontré à ce moment-là, qu'il ait été présenté par Socrate ou mobilisé par l'élève lui-même pour soutenir cette partie ; un seul nom, le plus important pour cette partie ; sinon une chaîne vide. « point_a_travailler » ne reproche jamais à l'élève une question qu'il a soulevée et que la séance n'a pas traitée.
+
+BILAN, à partir de ses trois réponses de fin de séance (mets ses réponses au propre : une phrase complète et correcte, sans « euh », « ben », « genre » ni points d'interrogation d'hésitation, à la première personne, avec ses mots à lui et à son niveau de langue ; n'ajoute aucune idée, aucune raison, aucun terme savant qu'il n'a pas employé ; vide si la question n'a pas été posée) : pensee_avant, pensee_apres, declic (ce qui l'a aidé à passer de l'une à l'autre).
+point_fort : une phrase, précise, sur ce qu'il a réussi dans cette séance. point_a_travailler : une phrase, précise et utile, sur ce qu'il peut améliorer la prochaine fois, tirée de CETTE séance (un endroit précis où son raisonnement pouvait aller plus loin), pas un conseil de méthode valable pour n'importe quelle copie (« annonce l'idée au début de chaque partie »). Il ne contredit jamais ce que la séance a encouragé : ne reproche pas à un élève de mobiliser des auteurs, ni d'avoir discuté ceux que Socrate lui a apportés. Pas de compliment général.`
+
+type Sortie = {
+  problematique: string
+  parties: { titre: string; nature: string; phrase_eleve: string; formulation: string; origine: string; role: string; auteur: string }[]
+  auteurs: { nom: string; these: string; contextualisation: string; raisonnement: string; comment_utiliser: string }[]
+  pensee_avant: string; pensee_apres: string; declic: string; point_fort: string; point_a_travailler: string
+}
+const partie = schemaStrict({
+  titre: { type: 'string' }, nature: { type: 'string', enum: ['reponse_simple', 'fausse', 'limites', 'nouvelle_solution', 'amelioration'] },
+  phrase_eleve: { type: 'string' }, formulation: { type: 'string' }, origine: { type: 'string', enum: ['eleve_seul', 'avec_aide', 'apportee_par_socrate'] },
+  role: { type: 'string' }, auteur: { type: 'string' },
+})
+const SCHEMA = schemaStrict({
+  problematique: { type: 'string' },
+  parties: { type: 'array', items: partie },
+  auteurs: { type: 'array', items: schemaStrict({ nom: { type: 'string' }, these: { type: 'string' }, contextualisation: { type: 'string' }, raisonnement: { type: 'string' }, comment_utiliser: { type: 'string' } }) },
+  pensee_avant: { type: 'string' }, pensee_apres: { type: 'string' }, declic: { type: 'string' }, point_fort: { type: 'string' }, point_a_travailler: { type: 'string' },
+})
+
+const LABELS = ['Partie 1 · ta première réponse', 'Partie 2 · ce qui la met en difficulté', 'Partie 3 · ta réponse finale']
+const NATURES: PartieV3['nature'][][] = [['reponse_simple'], ['fausse', 'limites'], ['nouvelle_solution', 'amelioration']]
+/** Retire les débris de structure que le modèle laisse parfois en fin de champ (« } », « ]}], »). */
+const net = (s: string) => s.replace(/[\s\]\}\[\{,]+$/, '').trim()
+const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").replace(/^[«"\s]+|[»"\s]+$/g, '').trim().toLowerCase()
+
+export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, etat: Etat4, journal?: Journal): Promise<PlanV3 | null> {
+  const eleve = plat(etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte).join(' ¶ '))
+  const rencontres = [...new Set(etat.transcript.map(l => l.auteur).filter((a): a is string => !!a))]
+  const contenu = (note?: string) => [
+    `SUJET (${dilemme.notion}) : ${dilemme.texte}`,
+    'SÉANCE :', transcriptTexte(etat.transcript),
+    `AUTEURS PRÉSENTÉS PAR SOCRATE (d'après ses propres déclarations) : ${rencontres.join(', ') || 'aucun'}`,
+    "Les auteurs cités par l'élève sont à relever dans ses propres messages.",
+    etat.fin === 'garde_fou' ? 'La séance a été interrompue avant la fin : ne complète pas ce qui manque.' : '',
+    note ? `REMARQUES SUR TA PREMIÈRE VERSION, à corriger : ${note}` : '',
+  ].filter(Boolean).join('\n\n')
+
+  const defauts = (s: Sortie): string[] => {
+    const d: string[] = []
+    if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')
+    s.parties.forEach((p, i) => { if (p.phrase_eleve.trim() && !plat(p.phrase_eleve).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))) d.push(`Partie ${i + 1} : « ${p.phrase_eleve} » n'est pas mot pour mot dans les messages de l'élève.`) })
+    d.push(...controlerProblematique(s.problematique, dilemme.texte))
+    return d
+  }
+  let s = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN4, contenu(), SCHEMA, journal)
+  let restants = s ? defauts(s) : []
+  if (s && restants.length) {
+    const r = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN4, contenu(restants.join(' ')), SCHEMA, journal)
+    if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
+  }
+  if (!s || s.parties.length < 3) return null
+
+  const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {
+    const phrase = p.phrase_eleve.trim() || null
+    const nature = (NATURES[i].includes(p.nature as PartieV3['nature']) ? p.nature : NATURES[i][NATURES[i].length - 1]) as PartieV3['nature']
+    const auteur = p.auteur.trim() ? resoudreAuteur(p.auteur) ?? p.auteur.trim() : '—'
+    return {
+      label: LABELS[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,
+      proposee: p.origine === 'apportee_par_socrate', titre: p.titre.trim(), argument: p.formulation.trim(),
+      origine: p.origine as PartieV3['origine'], role: p.role.trim(),
+    }
+  })
+  const seul = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'eleve_seul' ? [LABELS[i]] : [])
+  const aide = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'avec_aide' ? [LABELS[i]] : [])
+  const apporte = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'apportee_par_socrate' ? [LABELS[i]] : [])
+  return {
+    version: 3,
+    plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
+    pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
+    point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: EXIGENCE_BAC,
+    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: net(a.these), contextualisation: [net(a.contextualisation), net(a.raisonnement)].filter(Boolean).join(' '), comment_utiliser: net(a.comment_utiliser) })),
+    bilan: { seul, aide, derniers_recours: apporte },
+    defauts_plan: restants,
+  }
+}

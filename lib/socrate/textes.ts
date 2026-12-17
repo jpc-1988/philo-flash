@@ -4,9 +4,9 @@ import type { Etat, Fin, Qualification } from './types'
 
 /** Ouverture (décidé par JP). Variantes pour éviter la répétition d'une séance à l'autre. */
 export const OUVERTURES = [
-  "À chaud, tu répondrais quoi ? Donne-moi ta première idée, même brouillonne, et ce qui te fait pencher de ce côté.",
+  "À chaud, tu répondrais quoi ? Donne-moi ta première idée, et ce qui te fait pencher de ce côté.",
   "Première réaction, sans réfléchir trop longtemps : tu répondrais quoi ? Dis-moi aussi ce qui te fait pencher de ce côté.",
-  "Avant toute chose, ton intuition : tu répondrais quoi, et pourquoi tu penches de ce côté, même si c'est brouillon ?",
+  "Avant toute chose, ton intuition : tu répondrais quoi, et pourquoi tu penches de ce côté ?",
 ]
 export const ouverture = (dilemmeId: number) => OUVERTURES[dilemmeId % OUVERTURES.length]
 

@@ -39,7 +39,7 @@ export default async function HomePage() {
       ) : (
         <>
           <Link href={`/chat?id=${autre ? etat!.aujourdhui!.dilemme_id : d.id}`} className={bouton} style={plein}>
-            {etat?.aujourdhui ? 'Recommencer mon dilemme' : 'Donner ma première réponse'}
+            {etat?.aujourdhui ? 'Reprendre mon dilemme' : 'Donner ma première réponse'}
           </Link>
           <p className="text-sm" style={{ color: '#8B5E3C' }}>Dix minutes avec Socrate. À la fin, tu repars avec ton plan en trois parties.</p>
         </>
