@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { traduction } from '@/lib/langue-serveur'
 import { LogoutButton } from '@/components/LogoutButton'
-import { BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
+import { BoutonReprendre, BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
 import { GRATUITES, OFFRES, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +26,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
-      {commande === 'ok' && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
+      {commande === 'ok' && f?.status !== 'cancelling' && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
       <div className="bloc">
         <p><b>{t('Email :', 'Email:')}</b> {user?.email ?? t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
         <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
@@ -41,7 +41,8 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             <p><b>{x.nom}</b>, {offre.prix} {x.periode}{!PAIEMENT_REEL && t(' (mode test, rien n’est débité)', ' (test mode, nothing is charged)')}</p>
             {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
-            {f?.plan === 'mensuel' && f.status === 'cancelling' && <p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p>}
+            {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}
+            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${OFFRES[1].en.nom}” (${OFFRES[1].prix}, one payment)` : `Passer à la formule « ${OFFRES[1].nom} » (${OFFRES[1].prix} en une fois)`}</Link>}
           </>
         ) : (
           <>

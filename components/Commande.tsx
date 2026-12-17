@@ -8,7 +8,7 @@ import { useLangue, useT } from '@/components/Langue'
 
 // Récapitulatif de commande. Selon le serveur : parcours simulé (aucun prestataire branché, activer_acces_demo)
 // ou page de paiement Stripe (bac à sable tant que PAIEMENT_REEL vaut false).
-function Paiement({ stripe }: { stripe: boolean }) {
+function Paiement({ stripe, mensuel }: { stripe: boolean; mensuel: boolean }) {
   const router = useRouter()
   const offre = trouverOffre(useSearchParams().get('offre'))
   const [majeur, setMajeur] = useState(false)
@@ -44,6 +44,7 @@ function Paiement({ stripe }: { stripe: boolean }) {
         <p className="titre text-2xl">{x.nom}</p>
         <p>{x.resume}</p>
         <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {offre.prix} {t('TTC', 'incl. tax')} {x.periode}</p>
+        {offre.id === 'pack' && mensuel && <p className="mt-1 text-sm">{t('Ton abonnement mensuel s’arrête dès ce paiement : plus aucun prélèvement mensuel. Le mois en cours, déjà payé, n’est pas remboursé.', 'Your monthly subscription stops as soon as this payment is made: no further monthly charge. The current month, already paid, is not refunded.')}</p>}
         {offre.id === 'mensuel' && <p className="mt-1 text-sm">{t('Renouvelé chaque mois jusqu’à résiliation. Résiliation en un clic depuis la page Compte.', 'Renewed every month until cancelled. Cancel in one click from the Account page.')}</p>}
       </div>
       <label className="flex items-start gap-2 text-sm">
@@ -63,4 +64,4 @@ function Paiement({ stripe }: { stripe: boolean }) {
   )
 }
 
-export function Commande({ stripe }: { stripe: boolean }) { return <Suspense><Paiement stripe={stripe} /></Suspense> }
+export function Commande({ stripe, mensuel = false }: { stripe: boolean; mensuel?: boolean }) { return <Suspense><Paiement stripe={stripe} mensuel={mensuel} /></Suspense> }

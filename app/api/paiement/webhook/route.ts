@@ -27,6 +27,11 @@ export async function POST(req: Request) {
       const ligne = plan === 'mensuel'
         ? { ...etatAbonnement(await s.subscriptions.retrieve(id(session.subscription)!)), stripe_subscription_id: id(session.subscription) }
         : { status: 'active', current_period_end: finPack(), stripe_subscription_id: null }
+      if (plan === 'pack') {
+        // Passage du mensuel au pack : l'abonnement s'arrête tout de suite, pour qu'il n'y ait plus aucun prélèvement mensuel.
+        const { data: avant } = await db.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user).maybeSingle()
+        if (avant?.stripe_subscription_id && avant.status !== 'cancelled') await s.subscriptions.cancel(avant.stripe_subscription_id).catch(e => { if (e?.code !== 'resource_missing') throw e })
+      }
       const { error } = await db.from('subscriptions').upsert({ user_id: user, plan, stripe_customer_id: id(session.customer), ...ligne })
       if (error) throw error
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {

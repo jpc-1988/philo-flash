@@ -8,8 +8,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { PAIEMENT_REEL } from './offres'
 
 export function stripe(): Stripe | null {
-  const cle = process.env.STRIPE_SECRET_KEY
+  const cle = process.env.STRIPE_SECRET_KEY?.trim() // un espace ou un retour à la ligne collé avec la clé la rend inutilisable
   if (!cle) return null
+  if (!/^[\x21-\x7e]+$/.test(cle)) throw new Error('STRIPE_SECRET_KEY contient un caractère invalide (clé copiée masquée ou incomplète ?).')
   if (!PAIEMENT_REEL && !/^(sk|rk)_test_/.test(cle)) throw new Error('Clé Stripe réelle refusée : PAIEMENT_REEL vaut false.')
   return new Stripe(cle)
 }

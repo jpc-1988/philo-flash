@@ -1,6 +1,14 @@
 import { Commande } from '@/components/Commande'
+import { createClient } from '@/lib/supabase/server'
+import { GRATUITES, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
 
 // Le serveur dit au formulaire si un prestataire de paiement est branché (la clé elle-même ne quitte jamais le serveur).
-export default function PaiementPage() { return <Commande stripe={Boolean(process.env.STRIPE_SECRET_KEY)} /> }
+export default async function PaiementPage() {
+  const { data } = await (await createClient()).rpc('etat_acces', { p_gratuites: GRATUITES })
+  const etat = data as EtatAcces | null
+  // Abonné mensuel (actif ou résilié mais encore ouvert) : la commande du pack remplace son abonnement.
+  const mensuel = !!etat?.acces && etat.formule?.plan === 'mensuel'
+  return <Commande stripe={Boolean(process.env.STRIPE_SECRET_KEY)} mensuel={mensuel} />
+}

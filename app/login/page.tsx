@@ -31,11 +31,15 @@ export default function LoginPage() {
       if (error) setError(t('Email ou mot de passe incorrect.', 'Wrong email or password.'))
       else { router.push('/'); router.refresh() }
     } else {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email, password,
         options: { emailRedirectTo: `${location.origin}/auth/callback` },
       })
       if (error) setError(error.message)
+      // Sans confirmation par email (réglage Supabase actuel), le compte est ouvert tout de suite : on entre directement.
+      else if (data.session) { router.push('/'); router.refresh() }
+      // Adresse déjà inscrite : Supabase répond sans erreur, avec un utilisateur sans identité.
+      else if (data.user && data.user.identities?.length === 0) setError(t('Un compte existe déjà avec cette adresse. Connecte-toi.', 'An account already exists with this address. Log in.'))
       else setInfo(t('Vérifie tes emails pour confirmer ton compte.', 'Check your inbox to confirm your account.'))
     }
     setBusy(false)
