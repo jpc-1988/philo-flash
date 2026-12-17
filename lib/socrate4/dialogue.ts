@@ -4,6 +4,7 @@ import { appelJSON, schemaStrict, type Config, type Journal, type LLM, type Role
 import { ATTENTION, DETRESSE, ouverture } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { CONSIGNE_SORTIE, PRINCIPES } from './principes'
+import { ATTENTION_EN, DETRESSE_EN, GARDE_FOU_EN, MODE_ANGLAIS, SECOURS_EN, ouvertureEn } from './anglais'
 import type { Apport, Etat4, Ligne4, Moment } from './types'
 
 export const MAX_MESSAGES = 40 // garde-fou technique, pas une limite pédagogique
@@ -13,8 +14,8 @@ const NOMS: Record<Moment, string> = { premiere_reponse: 'premier moment (sa pre
 
 export type Config4 = { dialogue: RoleConfig; plan: RoleConfig; v3: Config }
 
-export function nouvelleSeance4(userId: string, dilemme: Dilemme): Etat4 {
-  return { v: 4, userId, dilemmeId: dilemme.id, transcript: [{ role: 'socrate', texte: ouverture(dilemme.id), moment: 'premiere_reponse' }], nEleve: 0, moment: 'premiere_reponse', fin: null }
+export function nouvelleSeance4(userId: string, dilemme: Dilemme, langue?: 'en'): Etat4 {
+  return { v: 4, userId, dilemmeId: dilemme.id, transcript: [{ role: 'socrate', texte: langue === 'en' ? ouvertureEn(dilemme.id) : ouverture(dilemme.id), moment: 'premiere_reponse' }], nEleve: 0, moment: 'premiere_reponse', fin: null, ...(langue === 'en' ? { langue } : {}) }
 }
 
 export const transcriptTexte = (lignes: Ligne4[]) => lignes.map(l => `${l.role === 'eleve' ? 'ÉLÈVE' : 'SOCRATE'} : ${l.texte}`).join('\n\n')
@@ -29,7 +30,7 @@ export function repere(etat: Etat4): string {
   if (m !== 'bilan' && n >= 18) lignes.push('La séance est longue : obtiens sa réponse finale dans ce message ou le suivant, puis passe au bilan.')
   if (m !== 'bilan' && n >= 4 && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)) lignes.push("Aucun philosophe n'a encore été présenté dans cette séance : il en faut un avant le bilan. S'il en a cité un lui-même, discute celui-là ; sinon, présente celui qui prolonge ou contredit son idée.")
   const dernier = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
-  if (dernier && debut(dernier).length) lignes.push(`Ton message précédent commençait par « ${dernier.trim().split(/\s+/).slice(0, 3).join(' ')}… » : commence celui-ci autrement${debut(dernier)[0] === 'tu' ? ', pas par « Tu »' : ''} (par le cas, par l'objection, par l'auteur, ou directement par la question).`)
+  if (dernier && debut(dernier).length) lignes.push(`Ton message précédent commençait par « ${dernier.trim().split(/\s+/).slice(0, 3).join(' ')}… » : commence celui-ci autrement${debut(dernier)[0] === 'tu' ? ', pas par « Tu »' : debut(dernier)[0] === 'you' ? ', pas par « You »' : ''} (par le cas, par l'objection, par l'auteur, ou directement par la question).`)
   if (m === 'bilan') lignes.push('Tu es dans le bilan : continue dans l’ordre des trois questions, une par message, puis conclus.')
   if (n >= MAX_MESSAGES - 4) lignes.push('La séance doit se terminer : conclus dès ce message (seance_terminee = true), en disant ce qui a été accompli.')
   return lignes.join('\n')
@@ -49,7 +50,7 @@ export const memeOuverture = (nouveau: string, precedent: string | undefined) =>
   if (!precedent) return false
   const a = debut(nouveau), b = debut(precedent)
   if (!a.length || !b.length) return false
-  return a[0] === b[0] && (a[0] === 'tu' || a[1] === b[1])
+  return a[0] === b[0] && (a[0] === 'tu' || a[0] === 'you' || a[1] === b[1])
 }
 /** Contrôles légers de forme. Renvoie une remarque pour une unique réécriture, ou null. */
 function defautDeForme(s: Sortie): string | null {
@@ -66,6 +67,7 @@ export type Resultat4 = { etat: Etat4; reponse: string }
 
 export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Etat4, message: string, journal: Journal = () => {}): Promise<Resultat4> {
   const etat: Etat4 = structuredClone(etatIn)
+  const en = etat.langue === 'en'
   etat.nEleve++
   etat.transcript.push({ role: 'eleve', texte: message })
   const finir = (texte: string, fin: Etat4['fin'], extra: Partial<Ligne4> = {}): Resultat4 => {
@@ -81,31 +83,34 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
 
   const contenu = (note?: string) => [
     `DILEMME DU JOUR (${dilemme.notion}) : ${dilemme.texte}`,
+    en ? 'LANGUE DE LA SÉANCE : anglais (voir ENGLISH MODE).' : '',
     'LA SÉANCE JUSQU’ICI :', transcriptTexte(etat.transcript),
     'REPÈRE :', repere(etat),
     note ? `REMARQUE SUR TA PREMIÈRE VERSION : ${note} Réécris ton message.` : '',
-    'Écris maintenant le prochain message de Socrate.',
+    en ? 'Écris maintenant le prochain message de Socrate, en anglais.' : 'Écris maintenant le prochain message de Socrate.',
   ].filter(Boolean).join('\n\n')
-  const appeler = (note?: string) => appelJSON<Sortie>(llm, 'socrate', cfg.dialogue, `${PRINCIPES}\n\n${CONSIGNE_SORTIE}`, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
+  const systeme = en ? `${PRINCIPES}\n\n${MODE_ANGLAIS}\n\n${CONSIGNE_SORTIE}` : `${PRINCIPES}\n\n${CONSIGNE_SORTIE}`
+  const appeler = (note?: string) => appelJSON<Sortie>(llm, 'socrate', cfg.dialogue, systeme, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
 
   const [c, premier] = await Promise.all([securite, appeler()])
-  if (c?.detresse) return finir(DETRESSE, 'detresse')
+  if (c?.detresse) return finir(en ? DETRESSE_EN : DETRESSE, 'detresse')
 
   let s = premier
   // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).
   const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !x.auteur.trim() && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)
   const precedent = [...etatIn.transcript].reverse().find(l => l.role === 'socrate')?.texte
-  const repete = (x: Sortie) => memeOuverture(x.reponse, precedent) ? `Ton message commence comme le précédent (« ${x.reponse.trim().split(/\s+/).slice(0, 3).join(' ')}… »). Garde le même contenu et la même question, mais ouvre-le autrement${debut(x.reponse)[0] === 'tu' ? ', sans commencer par « Tu »' : ''} : entre par le cas, l'objection, l'auteur ou la question.` : null
+  const repete = (x: Sortie) => memeOuverture(x.reponse, precedent) ? `Ton message commence comme le précédent (« ${x.reponse.trim().split(/\s+/).slice(0, 3).join(' ')}… »). Garde le même contenu et la même question, mais ouvre-le autrement${debut(x.reponse)[0] === 'tu' ? ', sans commencer par « Tu »' : debut(x.reponse)[0] === 'you' ? ', sans commencer par « You »' : ''} : entre par le cas, l'objection, l'auteur ou la question.` : null
   const defaut = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
-    if (etat.nEleve >= MAX_MESSAGES) return finir("Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
-    etat.transcript.push({ role: 'socrate', texte: SECOURS, moment: etat.moment })
-    return { etat, reponse: SECOURS }
+    if (etat.nEleve >= MAX_MESSAGES) return finir(en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
+    const secours = en ? SECOURS_EN : SECOURS
+    etat.transcript.push({ role: 'socrate', texte: secours, moment: etat.moment })
+    return { etat, reponse: secours }
   }
 
   let texte = s.reponse.trim()
-  if (c?.souffrance && !etat.attentionDonnee) { etat.attentionDonnee = true; texte = `${ATTENTION}\n\n${texte}` }
+  if (c?.souffrance && !etat.attentionDonnee) { etat.attentionDonnee = true; texte = `${en ? ATTENTION_EN : ATTENTION}\n\n${texte}` }
   // Le bilan ne s'ouvre qu'après le troisième moment, et la séance ne se clôt qu'après le bilan : le code tient ces deux bornes.
   const avant = MOMENTS.indexOf(etat.moment), apres = MOMENTS.indexOf(s.moment)
   if (avant === 3) etat.moment = 'bilan' // on ne ressort pas du bilan

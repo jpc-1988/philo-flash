@@ -16,4 +16,6 @@ export type Etat4 = {
   /** phrase d'attention (souffrance sans danger) déjà donnée */
   attentionDonnee?: boolean
   fin: Fin4 | null
+  /** séance en anglais (compte invité, dilemme traduit) ; absent = français */
+  langue?: 'en'
 }

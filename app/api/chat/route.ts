@@ -3,7 +3,10 @@
 // le code contrôle la réponse de Socrate avant de l'afficher.
 import { consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
-import { jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
+import { dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
+import { langue } from '@/lib/langue-serveur'
+import { dilemmeAnglais } from '@/lib/socrate4/anglais'
+import { GRATUITES } from '@/lib/offres'
 
 export const maxDuration = 60
 
@@ -19,12 +22,18 @@ export async function POST(req: Request) {
     const garde = await seanceGardee(supabase, dilemme.id)
     const repris = garde ? verifier(garde, user.id) : null
     if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
-      return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true })
+      return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true, ...(enAnglais(repris) ? { dilemme: dilemmeDe(repris, dilemme) } : {}) })
     }
     const ferme = await verifierAcces(supabase, dilemme.id, false)
     if (ferme) return ferme
-    const etat = ouvrirSeance(user.id, dilemme)
-    return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false })
+    // Séance en anglais : seulement pour un compte invité (lien remis à un recruteur) qui lit le site en anglais, sur un dilemme traduit.
+    let anglais = false
+    if (dilemmeAnglais(dilemme.id) && (await langue()) === 'en') {
+      const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+      anglais = !!data?.invite
+    }
+    const etat = ouvrirSeance(user.id, dilemme, anglais)
+    return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false, ...(enAnglais(etat) ? { dilemme: dilemmeDe(etat, dilemme) } : {}) })
   }
 
   const etat = verifier(body.jeton, user.id)

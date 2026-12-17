@@ -7,6 +7,7 @@ import type { PartieV3, PlanV3 } from '../socrate/plan'
 import { EXIGENCE_BAC } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { transcriptTexte, type Config4 } from './dialogue'
+import { controlerProblematiqueEn, EXIGENCE_BAC_EN, LABELS_EN, PLAN_ANGLAIS } from './anglais'
 import type { Etat4 } from './types'
 
 const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
@@ -60,6 +61,9 @@ const net = (s: string) => s.replace(/[\s\]\}\[\{,]+$/, '').trim()
 const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").replace(/^[«"\s]+|[»"\s]+$/g, '').trim().toLowerCase()
 
 export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, etat: Etat4, journal?: Journal): Promise<PlanV3 | null> {
+  const en = etat.langue === 'en'
+  const systeme = en ? `${PLAN4}\n\n${PLAN_ANGLAIS}` : PLAN4
+  const labels = en ? LABELS_EN : LABELS
   const eleve = plat(etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte).join(' ¶ '))
   const rencontres = [...new Set(etat.transcript.map(l => l.auteur).filter((a): a is string => !!a))]
   const contenu = (note?: string) => [
@@ -75,13 +79,13 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     const d: string[] = []
     if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')
     s.parties.forEach((p, i) => { if (p.phrase_eleve.trim() && !plat(p.phrase_eleve).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))) d.push(`Partie ${i + 1} : « ${p.phrase_eleve} » n'est pas mot pour mot dans les messages de l'élève.`) })
-    d.push(...controlerProblematique(s.problematique, dilemme.texte))
+    d.push(...(en ? controlerProblematiqueEn(s.problematique, dilemme.texte) : controlerProblematique(s.problematique, dilemme.texte)))
     return d
   }
-  let s = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN4, contenu(), SCHEMA, journal)
+  let s = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(), SCHEMA, journal)
   let restants = s ? defauts(s) : []
   if (s && restants.length) {
-    const r = await appelJSON<Sortie>(llm, 'plan', cfg.plan, PLAN4, contenu(restants.join(' ')), SCHEMA, journal)
+    const r = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(restants.join(' ')), SCHEMA, journal)
     if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
   }
   if (!s || s.parties.length < 3) return null
@@ -89,22 +93,22 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {
     const phrase = p.phrase_eleve.trim() || null
     const nature = (NATURES[i].includes(p.nature as PartieV3['nature']) ? p.nature : NATURES[i][NATURES[i].length - 1]) as PartieV3['nature']
-    const auteur = p.auteur.trim() ? resoudreAuteur(p.auteur) ?? p.auteur.trim() : '—'
+    const auteur = p.auteur.trim() ? (en ? null : resoudreAuteur(p.auteur)) ?? p.auteur.trim() : '—'
     return {
-      label: LABELS[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,
+      label: labels[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,
       proposee: p.origine === 'apportee_par_socrate', titre: p.titre.trim(), argument: p.formulation.trim(),
       origine: p.origine as PartieV3['origine'], role: p.role.trim(),
     }
   })
-  const seul = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'eleve_seul' ? [LABELS[i]] : [])
-  const aide = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'avec_aide' ? [LABELS[i]] : [])
-  const apporte = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'apportee_par_socrate' ? [LABELS[i]] : [])
+  const seul = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'eleve_seul' ? [labels[i]] : [])
+  const aide = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'avec_aide' ? [labels[i]] : [])
+  const apporte = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'apportee_par_socrate' ? [labels[i]] : [])
   return {
     version: 3,
     plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
     pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
-    point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: EXIGENCE_BAC,
-    fiches_philosophes: s.auteurs.map(a => ({ nom: resoudreAuteur(a.nom) ?? a.nom.trim(), these_dans_discussion: net(a.these), contextualisation: [net(a.contextualisation), net(a.raisonnement)].filter(Boolean).join(' '), comment_utiliser: net(a.comment_utiliser) })),
+    point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: en ? EXIGENCE_BAC_EN : EXIGENCE_BAC,
+    fiches_philosophes: s.auteurs.map(a => ({ nom: (en ? null : resoudreAuteur(a.nom)) ?? a.nom.trim(), these_dans_discussion: net(a.these), contextualisation: [net(a.contextualisation), net(a.raisonnement)].filter(Boolean).join(' '), comment_utiliser: net(a.comment_utiliser) })),
     bilan: { seul, aide, derniers_recours: apporte },
     defauts_plan: restants,
   }

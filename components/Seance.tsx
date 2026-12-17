@@ -29,16 +29,20 @@ const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
-export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boolean }) {
+export function Seance({ dilemme: dilemmeFr, demo = false }: { dilemme: Dilemme; demo?: boolean }) {
+  // Séance en anglais (compte invité, dilemme traduit) : le serveur renvoie alors le dilemme traduit.
+  const [traduit, setTraduit] = useState<Dilemme | null>(null)
+  const dilemme = traduit ?? dilemmeFr
+  const en = !!traduit
   const router = useRouter()
   const t = useT(), l = useLangue()
-  const id = dilemme.id
+  const id = dilemmeFr.id
   const api = demo ? '/api/demo' : '/api'
   const [code, setCode] = useState('')
   const [sauvegarde, setSauvegarde] = useState(true)
   const [copie, setCopie] = useState(false)
   async function copier() {
-    const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? 'Élève' : 'Socrate'} : ${m.content}`)].join('\n\n')
+    const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? (en ? 'Visitor' : 'Élève') : 'Socrate'}${en ? ':' : ' :'} ${m.content}`)].join('\n\n')
     try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError(t('La copie a échoué : sélectionne le texte à la main.', 'Copy failed: select the text by hand.')) }
   }
 
@@ -61,6 +65,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
     fetch(`${api}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dilemmeId: id }) })
       .then(lire)
       .then(d => {
+        if (d.dilemme) setTraduit(d.dilemme)
         setMessages(d.messages ?? [{ role: 'assistant', content: d.reponse }]); setJeton(d.jeton)
         // Séance reprise alors qu'elle était finie mais que son plan n'avait pas été produit.
         if (d.termine) { setTermine(true); if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) } }
@@ -109,11 +114,11 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
   return (
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
       <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
-        <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')}</p>
-        <div lang="fr"><TitreDilemme texte={dilemme.texte} petit /></div>
+        <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', en ? 'Socrate is an artificial intelligence: he can be wrong.' : 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')}</p>
+        <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={dilemme.texte} petit /></div>
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5">
-        <div lang="fr">
+        <div lang={en ? 'en' : 'fr'}>
         {messages.map((m, i) => (
           <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
         ))}
@@ -145,7 +150,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
       </div>
       {!termine && (
         <form onSubmit={e => { e.preventDefault(); send() }} className="flex items-end gap-4 border-t px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
-          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder={t('Écris ta réponse…', 'Write your answer, in French…')} aria-label={t('Ta réponse', 'Your answer')} className="champ flex-1 resize-none" />
+          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder={t('Écris ta réponse…', en ? 'Write your answer…' : 'Write your answer, in French…')} aria-label={t('Ta réponse', 'Your answer')} className="champ flex-1 resize-none" />
           <button disabled={loading || !jeton} className="bouton bouton-petit">{t('Envoyer', 'Send')}</button>
         </form>
       )}
