@@ -28,7 +28,8 @@ export default function LoginPage() {
     const supabase = createClient()
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setError(t('Email ou mot de passe incorrect.', 'Wrong email or password.'))
+      if (error?.code === 'email_not_confirmed') setError(t('Ton adresse n’est pas encore confirmée : clique sur le lien reçu par email.', 'Your address is not confirmed yet: click the link sent to you by email.'))
+      else if (error) setError(t('Email ou mot de passe incorrect.', 'Wrong email or password.'))
       else { router.push('/'); router.refresh() }
     } else {
       const { data, error } = await supabase.auth.signUp({
@@ -40,7 +41,7 @@ export default function LoginPage() {
       else if (data.session) { router.push('/'); router.refresh() }
       // Adresse déjà inscrite : Supabase répond sans erreur, avec un utilisateur sans identité.
       else if (data.user && data.user.identities?.length === 0) setError(t('Un compte existe déjà avec cette adresse. Connecte-toi.', 'An account already exists with this address. Log in.'))
-      else setInfo(t('Vérifie tes emails pour confirmer ton compte.', 'Check your inbox to confirm your account.'))
+      else setInfo(t('Un email vient de t’être envoyé : clique sur le lien qu’il contient pour ouvrir ton compte. Regarde aussi dans les indésirables.', 'An email has just been sent to you: click the link in it to open your account. Check your spam folder too.'))
     }
     setBusy(false)
   }
