@@ -1,227 +1,639 @@
 [
-  {
-    "id": 1,
-    "notion": "La liberté",
-    "texte": "Une application gratuite te propose de choisir tes études à ta place grâce à un algorithme qui ne se trompe jamais. Tu acceptes ?"
-  },
-  {
-    "id": 2,
-    "notion": "La liberté",
-    "texte": "Dans une ville, des caméras rendent les vols presque impossibles, mais chacun est surveillé en permanence. Est-ce un progrès pour la liberté ?"
-  },
-  {
-    "id": 3,
-    "notion": "La liberté",
-    "texte": "Ton ami décide de tout quitter pour un projet risqué que tu juges absurde. As-tu le droit de l'en empêcher ?"
-  },
-  {
-    "id": 4,
-    "notion": "Le bonheur",
-    "texte": "On te propose une pilule qui te rend heureux toute ta vie, au prix d'une vie imaginaire. Tu la prends ?"
-  },
-  {
-    "id": 5,
-    "notion": "Le bonheur",
-    "texte": "Un ami est heureux dans une vie très confortable mais sans ambition. Peut-on lui dire qu'il se trompe sur son bonheur ?"
-  },
-  {
-    "id": 6,
-    "notion": "Le bonheur",
-    "texte": "Faut-il renoncer à certains plaisirs pour être heureux à long terme ?"
-  },
-  {
-    "id": 7,
-    "notion": "Le devoir",
-    "texte": "Tu découvres que ton meilleur ami triche à un examen important. Dois-tu le dénoncer ?"
-  },
-  {
-    "id": 8,
-    "notion": "Le devoir",
-    "texte": "Un médecin peut sauver cinq patients en sacrifiant un seul malade en bonne santé. Doit-il le faire ?"
-  },
-  {
-    "id": 9,
-    "notion": "Le devoir",
-    "texte": "On te demande d'obéir à un ordre que tu juges injuste. Où s'arrête ton devoir d'obéissance ?"
-  },
-  {
-    "id": 10,
-    "notion": "La vérité",
-    "texte": "Ton grand-père très malade te demande si son état est grave. Lui dis-tu toute la vérité ?"
-  },
-  {
-    "id": 11,
-    "notion": "La vérité",
-    "texte": "Sur les réseaux, chacun semble avoir « sa » vérité. Existe-t-il quand même une vérité pour tous ?"
-  },
-  {
-    "id": 12,
-    "notion": "La vérité",
-    "texte": "Une information fausse rend heureux tout un groupe. Faut-il la corriger ?"
-  },
-  {
-    "id": 13,
-    "notion": "La religion",
-    "texte": "Un ami croyant te dit que sa foi n'a pas besoin de preuves. Peut-on croire sans raisons ?"
-  },
-  {
-    "id": 14,
-    "notion": "La religion",
-    "texte": "Une société sans aucune religion serait-elle plus libre ou plus fragile ?"
-  },
-  {
-    "id": 15,
-    "notion": "La religion",
-    "texte": "Faut-il respecter une croyance que l'on juge contraire à la raison ?"
-  },
-  {
-    "id": 16,
-    "notion": "La justice",
-    "texte": "Un voleur a volé du pain pour nourrir ses enfants. Faut-il le punir comme les autres ?"
-  },
-  {
-    "id": 17,
-    "notion": "La justice",
-    "texte": "Deux élèves font la même faute, mais l'un a plus de difficultés que l'autre. Faut-il les traiter de la même façon ?"
-  },
-  {
-    "id": 18,
-    "notion": "La justice",
-    "texte": "Une loi est légale mais te semble injuste. As-tu le droit de lui désobéir ?"
-  },
-  {
-    "id": 19,
-    "notion": "L'État",
-    "texte": "Pendant une épidémie, l'État impose des restrictions strictes. Jusqu'où peut-il limiter nos libertés ?"
-  },
-  {
-    "id": 20,
-    "notion": "L'État",
-    "texte": "Sans État ni police, vivrions-nous plus librement ou dans la peur ?"
-  },
-  {
-    "id": 21,
-    "notion": "L'État",
-    "texte": "Un citoyen doit-il obéir à un gouvernement qu'il n'a pas choisi ?"
-  },
-  {
-    "id": 22,
-    "notion": "Le travail",
-    "texte": "Un robot peut faire ton futur métier mieux que toi. Cela te libère-t-il ou te dévalorise-t-il ?"
-  },
-  {
-    "id": 23,
-    "notion": "Le travail",
-    "texte": "Est-il possible d'être heureux dans un travail qu'on n'aime pas ?"
-  },
-  {
-    "id": 24,
-    "notion": "Le travail",
-    "texte": "Faut-il que chacun travaille pour avoir droit à un revenu ?"
-  },
-  {
-    "id": 25,
-    "notion": "La technique",
-    "texte": "Une intelligence artificielle écrit tes devoirs sans que le professeur le remarque. Où est le problème ?"
-  },
-  {
-    "id": 26,
-    "notion": "La technique",
-    "texte": "Si on pouvait améliorer génétiquement ses enfants, faudrait-il l'interdire ?"
-  },
-  {
-    "id": 27,
-    "notion": "La technique",
-    "texte": "La technique nous rend-elle plus libres ou plus dépendants ?"
-  },
-  {
-    "id": 28,
-    "notion": "L'art",
-    "texte": "Une œuvre d'art te dégoûte mais tout le monde dit qu'elle est géniale. Qui a raison ?"
-  },
-  {
-    "id": 29,
-    "notion": "L'art",
-    "texte": "Une IA crée un tableau sans qu'on puisse le distinguer d'un tableau de maître. Est-ce de l'art ?"
-  },
-  {
-    "id": 30,
-    "notion": "L'art",
-    "texte": "Peut-on admirer l'œuvre d'un artiste dont on condamne la vie ?"
-  },
-  {
-    "id": 31,
-    "notion": "La conscience",
-    "texte": "Un robot dit qu'il souffre. Comment saurais-tu si c'est vrai ?"
-  },
-  {
-    "id": 32,
-    "notion": "La conscience",
-    "texte": "Peut-on être responsable d'un acte que l'on regrette sans l'avoir vraiment voulu ?"
-  },
-  {
-    "id": 33,
-    "notion": "La conscience",
-    "texte": "Se connaître soi-même est-il possible ?"
-  },
-  {
-    "id": 34,
-    "notion": "L'inconscient",
-    "texte": "Tu fais une gaffe que tu appelles « un lapsus ». Révèle-t-elle ce que tu penses vraiment ?"
-  },
-  {
-    "id": 35,
-    "notion": "L'inconscient",
-    "texte": "Si nos choix dépendent de forces dont nous n'avons pas conscience, peut-on encore être responsables ?"
-  },
-  {
-    "id": 36,
-    "notion": "L'inconscient",
-    "texte": "Faut-il chercher à connaître ses désirs cachés, ou vaut-il mieux les ignorer ?"
-  },
-  {
-    "id": 37,
-    "notion": "Autrui",
-    "texte": "Tu apprends qu'un camarade te juge très différemment de ce que tu pensais. Doit-on croire le regard des autres sur soi ?"
-  },
-  {
-    "id": 38,
-    "notion": "Autrui",
-    "texte": "Peut-on vraiment comprendre ce que ressent quelqu'un d'autre ?"
-  },
-  {
-    "id": 39,
-    "notion": "Autrui",
-    "texte": "Ai-je besoin des autres pour devenir moi-même ?"
-  },
-  {
-    "id": 40,
-    "notion": "Le langage",
-    "texte": "Dans une langue qui n'a pas de mot pour « liberté », peut-on penser la liberté ?"
-  },
-  {
-    "id": 41,
-    "notion": "Le langage",
-    "texte": "Les mots peuvent-ils blesser autant que les actes ?"
-  },
-  {
-    "id": 42,
-    "notion": "Le langage",
-    "texte": "Penser sans les mots est-il possible ?"
-  },
-  {
-    "id": 43,
-    "notion": "La raison",
-    "texte": "Ton intuition te dit une chose et ton raisonnement une autre. Auquel te fier ?"
-  },
-  {
-    "id": 44,
-    "notion": "La raison",
-    "texte": "Peut-on tout expliquer par la raison, y compris l'amour ?"
-  },
-  {
-    "id": 45,
-    "notion": "La raison",
-    "texte": "La science peut-elle répondre à toutes les questions que l'on se pose ?"
-  }
+ {
+  "id": 101,
+  "notion": "L'art",
+  "texte": "Dans un grand musée, tout le monde admire un tableau que l’on croit peint par un maître célèbre. Un jour, on découvre que c’est une imitation faite par un inconnu, et on le décroche aussitôt. Était-il moins beau la veille ?",
+  "question_generale": "La valeur d’une œuvre dépend-elle de son auteur ?",
+  "source": "affaire Han van Meegeren, années 1930-1940."
+ },
+ {
+  "id": 102,
+  "notion": "L'art",
+  "texte": "Une IA compose en trois secondes une chanson qui te fait pleurer. Aucun humain n’a rien ressenti en l’écrivant. Ton émotion était-elle une erreur ?",
+  "question_generale": "Une œuvre d’art suppose-t-elle une intention ?"
+ },
+ {
+  "id": 103,
+  "notion": "L'art",
+  "texte": "Un musée brûle. Tu peux sauver la Joconde ou un chat coincé dans la salle. Lequel des deux sauverais-tu ?",
+  "question_generale": "Une œuvre d’art peut-elle valoir plus qu’une vie ?",
+  "source": "question souvent attribuée à Giacometti, attribution que je n'ai pas vérifiée."
+ },
+ {
+  "id": 104,
+  "notion": "L'art",
+  "texte": "Tu trouves magnifique une chanson que tous tes amis trouvent nulle. L’un d’eux conclut : « Les goûts, ça ne se discute pas. » Pourtant, vous en discutez depuis une heure. L’un de vous a-t-il raison ?",
+  "question_generale": "Peut-on discuter du beau ?"
+ },
+ {
+  "id": 105,
+  "notion": "L'art",
+  "texte": "Ton chanteur préféré est condamné pour des violences graves. Sa musique est toujours dans ta playlist. Devrais-tu la supprimer ?",
+  "question_generale": "Peut-on séparer l’œuvre de l’artiste ?"
+ },
+ {
+  "id": 106,
+  "notion": "L'art",
+  "texte": "On te propose un monde confortable où rien ne manque, sauf une chose : plus aucune musique, aucun film, aucune image. Accepterais-tu d’y vivre ?",
+  "question_generale": "L’art nous est-il nécessaire ?"
+ },
+ {
+  "id": 107,
+  "notion": "Le bonheur",
+  "texte": "Une machine peut te faire vivre, jusqu’à la fin de tes jours, exactement l’existence dont tu rêves. Une fois relié à elle, tu ne saurais plus que rien n’est réel. Choisirais-tu d’y entrer ?",
+  "question_generale": "Le bonheur se réduit-il à ce que l’on ressent ?",
+  "source": "la machine à expériences de Robert Nozick, 1974."
+ },
+ {
+  "id": 108,
+  "notion": "Le bonheur",
+  "texte": "Tu gagnes 50 millions au loto. Dans un an, seras-tu plus heureux qu’aujourd’hui ?",
+  "question_generale": "Le bonheur dépend-il de ce que l’on possède ?"
+ },
+ {
+  "id": 109,
+  "notion": "Le bonheur",
+  "texte": "Un génie t’offre la satisfaction immédiate de tous tes désirs, pour toujours. Plus jamais d’attente ni de manque. Accepterais-tu ?",
+  "question_generale": "Être heureux, est-ce satisfaire tous ses désirs ?"
+ },
+ {
+  "id": 110,
+  "notion": "Le bonheur",
+  "texte": "D’un clic, tu peux effacer de ta mémoire le pire souvenir de ta vie. Tu ne saurais même plus qu’il a existé. Le ferais-tu ?",
+  "question_generale": "Faut-il oublier pour être heureux ?"
+ },
+ {
+  "id": 111,
+  "notion": "Le bonheur",
+  "texte": "Ton ami passe ses journées à jouer en ligne. Il se dit parfaitement heureux et te demande de le laisser tranquille. As-tu quelque chose à lui répondre ?",
+  "question_generale": "Peut-on se tromper sur son propre bonheur ?"
+ },
+ {
+  "id": 112,
+  "notion": "Le bonheur",
+  "texte": "Un homme est condamné à pousser un énorme rocher jusqu’au sommet d’une montagne. Chaque fois qu’il y arrive, le rocher redescend, et il doit recommencer, pour toujours. On lui donne une pilule qui lui fait adorer pousser des rochers. Sa vie est-elle devenue une bonne vie ?",
+  "question_generale": "Une vie heureuse est-elle une vie qui a du sens ?",
+  "source": "le mythe de Sisyphe, dans la variante proposée par Richard Taylor, 1970."
+ },
+ {
+  "id": 113,
+  "notion": "La conscience",
+  "texte": "Un téléporteur te détruit ici et reconstruit là-bas une copie identique, souvenirs compris. La copie dira « c’est moi ». Y monterais-tu pour éviter huit heures d’avion ?",
+  "question_generale": "Qu’est-ce qui fait que je reste moi-même ?",
+  "source": "Derek Parfit, 1984."
+ },
+ {
+  "id": 114,
+  "notion": "La conscience",
+  "texte": "Un robot te supplie de ne pas l’éteindre et dit qu’il a peur. Tu as le doigt sur l’interrupteur. Appuierais-tu ?",
+  "question_generale": "Comment savoir qu’un autre être est conscient ?"
+ },
+ {
+  "id": 115,
+  "notion": "La conscience",
+  "texte": "Tu as triché à un contrôle et tu as eu la meilleure note de la classe. Personne ne s’en est aperçu et personne ne le saura jamais. Pourtant, tu n’arrives pas à t’en réjouir. Qu’est-ce qui t’en empêche ?",
+  "question_generale": "D’où vient la voix de la conscience morale ?"
+ },
+ {
+  "id": 116,
+  "notion": "La conscience",
+  "texte": "Tu te réveilles dans ton corps, avec tous les souvenirs d’un autre et plus aucun des tiens. Qui s’est réveillé ?",
+  "question_generale": "Notre identité tient-elle à notre mémoire ?",
+  "source": "le prince et le savetier de Locke."
+ },
+ {
+  "id": 117,
+  "notion": "La conscience",
+  "texte": "Une application enregistre tout ce que tu penses pendant une journée et te le fait relire le soir. Découvrirais-tu quelqu’un que tu ne connais pas ?",
+  "question_generale": "Se connaît-on soi-même mieux que quiconque ?"
+ },
+ {
+  "id": 118,
+  "notion": "La conscience",
+  "texte": "Sous le coup de la colère, tu dis à ta mère une phrase horrible. Le lendemain, tu t’excuses : « Ce n’était pas moi. » Qui était-ce, alors ?",
+  "question_generale": "Sommes-nous toujours les auteurs de nos actes ?"
+ },
+ {
+  "id": 119,
+  "notion": "Le devoir",
+  "texte": "Un tramway fou va écraser cinq personnes. Tu peux actionner un aiguillage : il n’en tuera qu’une. Actionnerais-tu l’aiguillage ?",
+  "question_generale": "Le nombre de vies sauvées suffit-il à décider de ce qu’il faut faire ?",
+  "source": "Philippa Foot, 1967."
+ },
+ {
+  "id": 120,
+  "notion": "Le devoir",
+  "texte": "La police a arrêté l’homme qui a caché une bombe dans une gare. Elle explosera dans une heure, et il refuse de dire où elle se trouve. A-t-on le droit de le torturer pour le faire parler ?",
+  "question_generale": "Y a-t-il des actes qu’on ne doit jamais commettre, quelles qu’en soient les conséquences ?",
+  "source": "scénario classique dit de « la bombe à retardement »."
+ },
+ {
+  "id": 121,
+  "notion": "Le devoir",
+  "texte": "Un homme armé frappe à ta porte et demande où se cache ton ami, réfugié chez toi. As-tu le droit de lui mentir ?",
+  "question_generale": "A-t-on le devoir de dire la vérité à tout le monde ?",
+  "source": "controverse entre Kant et Benjamin Constant, 1797."
+ },
+ {
+  "id": 122,
+  "notion": "Le devoir",
+  "texte": "Tu trouves un anneau qui rend invisible. Personne ne saura jamais ce que tu fais. Continuerais-tu à te conduire comme avant ?",
+  "question_generale": "N’agit-on moralement que par peur d’être vu ?",
+  "source": "l'anneau de Gygès, Platon, République, livre II."
+ },
+ {
+  "id": 123,
+  "notion": "Le devoir",
+  "texte": "Un enfant se noie dans une mare. Le sauver ruinerait tes baskets neuves à 150 euros. Tu plonges, évidemment. Alors pourquoi ne donnes-tu pas 150 euros pour sauver un enfant à l’autre bout du monde ?",
+  "question_generale": "Avons-nous des devoirs envers ceux que nous ne connaissons pas ?",
+  "source": "Peter Singer, 1972."
+ },
+ {
+  "id": 124,
+  "notion": "Le devoir",
+  "texte": "Ton meilleur ami t’avoue qu’il a triché et te fait jurer de te taire. Le professeur accuse un autre élève à sa place. Dois-tu tenir ta promesse ?",
+  "question_generale": "Doit-on toujours tenir ses promesses ?"
+ },
+ {
+  "id": 125,
+  "notion": "L'État",
+  "texte": "Un algorithme prédit, avec 99 % de fiabilité, qui commettra un crime grave dans l’année. L’État doit-il arrêter ces personnes avant ?",
+  "question_generale": "L’État peut-il restreindre la liberté au nom de la sécurité ?",
+  "source": "Philip K. Dick, « Minority Report »."
+ },
+ {
+  "id": 126,
+  "notion": "L'État",
+  "texte": "Vous êtes trente naufragés sur une île, sans espoir de secours. Le premier soir, quelqu’un propose d’élire un chef. Faut-il en élire un ?",
+  "question_generale": "Peut-on vivre ensemble sans État ?"
+ },
+ {
+  "id": 127,
+  "notion": "L'État",
+  "texte": "Un dirigeant compétent et honnête propose de supprimer les élections. Il promet prospérité et sécurité, et il tient parole depuis dix ans. Aurais-tu raison de le soutenir ?",
+  "question_generale": "Un bon gouvernement dispense-t-il de la démocratie ?"
+ },
+ {
+  "id": 128,
+  "notion": "L'État",
+  "texte": "Imagine que tu puisses ne jamais payer d’impôts, sans aucun risque d’être pris. Les écoles et les hôpitaux continueraient de fonctionner, puisque les autres paient. Quelle raison aurais-tu encore de payer ?",
+  "question_generale": "Pourquoi obéir aux lois quand on pourrait s’en dispenser ?",
+  "source": "problème du passager clandestin."
+ },
+ {
+  "id": 129,
+  "notion": "L'État",
+  "texte": "L’État rend obligatoire une application qui note chaque citoyen selon son comportement. Les mieux notés ont des avantages, et la délinquance baisse de moitié. Serais-tu favorable à cette mesure ?",
+  "question_generale": "L’État doit-il chercher à nous rendre meilleurs ?"
+ },
+ {
+  "id": 130,
+  "notion": "L'État",
+  "texte": "Ton pays entre en guerre pour une cause que tu juges injuste, et il te mobilise. Dois-tu obéir ?",
+  "question_generale": "Jusqu’où doit-on obéir à l’État ?"
+ },
+ {
+  "id": 131,
+  "notion": "L'inconscient",
+  "texte": "Tu appelles ta nouvelle copine par le prénom de ton ex. « Ça ne veut rien dire », dis-tu. Elle n’est pas convaincue. Qui a raison ?",
+  "question_generale": "Nos actes manqués ont-ils un sens ?",
+  "source": "Freud."
+ },
+ {
+  "id": 132,
+  "notion": "L'inconscient",
+  "texte": "Des chercheurs observent ton cerveau pendant que tu choisis, quand tu le veux, de lever la main. Ils constatent qu’il a commencé à préparer le mouvement une fraction de seconde avant le moment où tu as eu l’impression de te décider. Est-ce encore toi qui décides ?",
+  "question_generale": "Suis-je l’auteur de décisions prises à mon insu ?",
+  "source": "expériences de Benjamin Libet, années 1980."
+ },
+ {
+  "id": 133,
+  "notion": "L'inconscient",
+  "texte": "Une publicité te fait choisir une marque plutôt qu’une autre. Pourtant, tu jures que c’est ton goût. Est-ce vraiment le tien ?",
+  "question_generale": "Peut-on être influencé sans le savoir et rester libre ?"
+ },
+ {
+  "id": 134,
+  "notion": "L'inconscient",
+  "texte": "Un élève humilie un camarade depuis des mois. Convoqué, il explique qu’il a lui-même été humilié quand il était enfant, et qu’il reproduisait cela sans s’en rendre compte. Est-il moins responsable pour autant ?",
+  "question_generale": "L’inconscient est-il une excuse ?"
+ },
+ {
+  "id": 135,
+  "notion": "L'inconscient",
+  "texte": "Une machine peut te révéler tout ce que tu désires vraiment sans te l’avouer. Voudrais-tu lire ce rapport ?",
+  "question_generale": "Faut-il chercher à tout savoir de soi ?"
+ },
+ {
+  "id": 136,
+  "notion": "La justice",
+  "texte": "Tu dois écrire les règles d’une société sans savoir qui tu y seras : riche ou pauvre, malade ou bien portant, homme ou femme. Quelle est ta première règle ?",
+  "question_generale": "Qu’est-ce qu’une société juste ?",
+  "source": "le voile d'ignorance de John Rawls, 1971."
+ },
+ {
+  "id": 137,
+  "notion": "La justice",
+  "texte": "Une ville vit dans un bonheur parfait, à une condition : qu’un seul enfant reste enfermé dans la misère, pour toujours. Tous les habitants le savent. Pourrais-tu continuer à y vivre ?",
+  "question_generale": "Le bonheur du plus grand nombre peut-il justifier le malheur d’un seul ?",
+  "source": "Ursula K. Le Guin, « Ceux qui partent d'Omelas », 1973."
+ },
+ {
+  "id": 138,
+  "notion": "La justice",
+  "texte": "Un homme vole un médicament hors de prix pour sauver sa femme mourante : le pharmacien refusait d’en baisser le prix. Tu es juge. Dois-tu le condamner ?",
+  "question_generale": "Peut-il être juste de désobéir à la loi ?",
+  "source": "le dilemme de Heinz, Lawrence Kohlberg."
+ },
+ {
+  "id": 139,
+  "notion": "La justice",
+  "texte": "Votre canot de sauvetage est prévu pour six personnes. Vous êtes sept à bord, et il commence à couler. Que faites-vous ?",
+  "question_generale": "Existe-t-il une manière juste de répartir un sacrifice ?"
+ },
+ {
+  "id": 140,
+  "notion": "La justice",
+  "texte": "Deux candidats pour une seule place. L’un a les meilleures notes ; l’autre a des notes correctes, mais il travaillait la nuit pour payer ses études. Qui mérite la place ?",
+  "question_generale": "La justice consiste-t-elle à récompenser le mérite ?"
+ },
+ {
+  "id": 141,
+  "notion": "La justice",
+  "texte": "Un homme a commis un crime il y a quarante ans. Depuis, il mène une vie exemplaire et a sauvé des vies. On le retrouve. Faut-il le punir ?",
+  "question_generale": "À quoi sert de punir ?"
+ },
+ {
+  "id": 142,
+  "notion": "Le langage",
+  "texte": "Tu racontes tes soucis à une intelligence artificielle. Elle te répond avec des phrases justes, et même réconfortantes. Comprend-elle ce qu’elle te dit ?",
+  "question_generale": "Parler, est-ce comprendre ?",
+  "source": "question inspirée de la chambre chinoise de John Searle, 1980."
+ },
+ {
+  "id": 143,
+  "notion": "Le langage",
+  "texte": "Un gouvernement supprime du dictionnaire les mots « liberté », « révolte » et « injuste ». Trente ans plus tard, les habitants pourront-ils encore avoir l’idée de se révolter contre une injustice ?",
+  "question_generale": "Peut-on penser ce qu’on ne peut pas dire ?",
+  "source": "la novlangue de George Orwell, « 1984 »."
+ },
+ {
+  "id": 144,
+  "notion": "Le langage",
+  "texte": "Tu dois décrire le goût du chocolat à quelqu’un qui n’en a jamais mangé. Tu as droit à tous les mots de la langue. Peux-tu y arriver ?",
+  "question_generale": "Le langage peut-il tout dire ?"
+ },
+ {
+  "id": 145,
+  "notion": "Le langage",
+  "texte": "Tu lances une blague sur un camarade devant toute la classe. Tout le monde rit, sauf lui, qui retient ses larmes. « C’était juste une blague », dis-tu. N’étaient-ce vraiment que des mots ?",
+  "question_generale": "Les mots ont-ils un pouvoir ?"
+ },
+ {
+  "id": 146,
+  "notion": "Le langage",
+  "texte": "Ton chien comprend « assis », « balade » et ton humeur. Une abeille indique aux autres où sont les fleurs. Est-ce qu’ils parlent ?",
+  "question_generale": "Le langage est-il le propre de l’homme ?",
+  "source": "la danse des abeilles étudiée par Karl von Frisch."
+ },
+ {
+  "id": 147,
+  "notion": "Le langage",
+  "texte": "Tes parents te demandent si tu as révisé. Tu réponds : « J’ai ouvert mon cahier de philosophie. » C’est vrai : tu l’as ouvert, puis refermé au bout de deux minutes. Leur as-tu menti ?",
+  "question_generale": "Peut-on tromper sans mentir ?"
+ },
+ {
+  "id": 148,
+  "notion": "La liberté",
+  "texte": "Un superordinateur connaît la position de chaque atome de l’univers et calcule tout ce que tu feras demain. Ta journée est déjà écrite, et il ne se trompe jamais. Demain, quand tu hésiteras entre deux choix, est-ce vraiment toi qui choisiras ?",
+  "question_generale": "Sommes-nous libres si tout est déterminé ?",
+  "source": "le démon de Laplace, 1814."
+ },
+ {
+  "id": 149,
+  "notion": "La liberté",
+  "texte": "Pendant une semaine, ton lycée supprime toutes ses règles : plus d’horaires, plus d’interdictions, plus de sanctions. Les élèves y seraient-ils plus libres ?",
+  "question_generale": "Les règles sont-elles un obstacle à la liberté ?"
+ },
+ {
+  "id": 150,
+  "notion": "La liberté",
+  "texte": "Tes parents financent tes études à condition que tu fasses médecine. Tu acceptes, et tu finis par adorer ça. L’as-tu choisi ?",
+  "question_generale": "Peut-on être libre en faisant ce que les autres attendent de nous ?"
+ },
+ {
+  "id": 151,
+  "notion": "La liberté",
+  "texte": "Quelqu’un signe de son plein gré un contrat qui fait de lui l’esclave d’un autre, contre une grosse somme d’argent. Faut-il le laisser faire ?",
+  "question_generale": "A-t-on la liberté de renoncer à sa liberté ?",
+  "source": "discuté par Rousseau et par John Stuart Mill."
+ },
+ {
+  "id": 152,
+  "notion": "La liberté",
+  "texte": "Tu regardes ton téléphone toutes les cinq minutes. Personne ne t’y oblige, et tu en as envie à chaque fois. Es-tu libre quand tu le fais ?",
+  "question_generale": "Suffit-il de faire ce que l’on veut pour être libre ?"
+ },
+ {
+  "id": 153,
+  "notion": "La liberté",
+  "texte": "Un prisonnier dit à son gardien : « Tu peux m’enfermer, mais tu ne peux pas m’empêcher de penser ce que je veux. Je suis donc plus libre que toi, qui obéis aux ordres toute la journée. » A-t-il raison ?",
+  "question_generale": "La liberté est-elle d’abord intérieure ?",
+  "source": "thème stoïcien."
+ },
+ {
+  "id": 154,
+  "notion": "La nature",
+  "texte": "Tu es le dernier être humain sur Terre et tu mourras demain. Tu peux, pour t’amuser, abattre le plus vieil arbre du monde, qui a trois mille ans. Personne ne le saura jamais. Est-ce mal ?",
+  "question_generale": "La nature a-t-elle une valeur en elle-même ?",
+  "source": "l'argument du dernier homme de Richard Routley, 1973."
+ },
+ {
+  "id": 155,
+  "notion": "La nature",
+  "texte": "Des scientifiques ont trouvé le moyen de régler le temps qu’il fait : plus de sécheresses, plus de tempêtes, de la pluie et du soleil exactement où il en faut. Faut-il les laisser faire ?",
+  "question_generale": "L’homme a-t-il le droit de transformer la nature ?"
+ },
+ {
+  "id": 156,
+  "notion": "La nature",
+  "texte": "Un élève de ta classe en bouscule un plus faible, puis se justifie : « Chez les animaux, c’est toujours le plus fort qui gagne. C’est la nature, alors c’est normal. » A-t-il raison ?",
+  "question_generale": "Ce qui est naturel est-il forcément bon ?"
+ },
+ {
+  "id": 157,
+  "notion": "La nature",
+  "texte": "Au repas de famille, ton oncle déclare : « Les hommes sont égoïstes, c’est dans leur nature, et on n’y changera jamais rien. » A-t-il raison ?",
+  "question_generale": "Y a-t-il une nature humaine ?"
+ },
+ {
+  "id": 158,
+  "notion": "La nature",
+  "texte": "Une commune veut construire un terrain de football sur une prairie où vit une espèce rare de papillons. Tous les habitants votent pour le terrain. Leur vote suffit-il à régler la question ?",
+  "question_generale": "La nature peut-elle avoir des droits ?"
+ },
+ {
+  "id": 159,
+  "notion": "La nature",
+  "texte": "Sous tes yeux, un lion commence à dévorer une gazelle vivante. Tu as un fusil. Devrais-tu tirer pour la sauver ?",
+  "question_generale": "Peut-on juger la nature avec notre morale ?"
+ },
+ {
+  "id": 160,
+  "notion": "La raison",
+  "texte": "Tu as peur en avion, jamais en voiture. Pourtant, tu sais que la voiture est bien plus dangereuse. Ta raison te dit une chose, ta peur t’en dit une autre. Laquelle des deux dois-tu croire ?",
+  "question_generale": "Faut-il se fier à la raison plutôt qu’à l’intuition ?"
+ },
+ {
+  "id": 161,
+  "notion": "La raison",
+  "texte": "Tu es fou amoureux de quelqu’un que tous tes amis jugent toxique, exemples à l’appui. Leurs raisons sont bonnes. Devrais-tu les écouter ?",
+  "question_generale": "La raison doit-elle gouverner nos sentiments ?"
+ },
+ {
+  "id": 162,
+  "notion": "La raison",
+  "texte": "Un ami refuse de passer sous une échelle et porte ses chaussettes porte-bonheur aux examens. Il sait très bien que cela ne change rien. A-t-il tort de continuer ?",
+  "question_generale": "Peut-on croire ce que l’on sait irrationnel ?"
+ },
+ {
+  "id": 163,
+  "notion": "La raison",
+  "texte": "Quelqu’un te démontre, sans faille apparente, une conclusion qui te révolte. Tu ne trouves pas l’erreur. Dois-tu accepter la conclusion ?",
+  "question_generale": "Doit-on toujours se rendre aux arguments ?"
+ },
+ {
+  "id": 164,
+  "notion": "La raison",
+  "texte": "Tu trouves par terre un portefeuille avec deux cents euros et une carte d’identité. Personne ne t’a vu. Ton intérêt est de garder l’argent. Est-ce pour autant le choix le plus raisonnable ?",
+  "question_generale": "Est-il toujours raisonnable de suivre son intérêt ?"
+ },
+ {
+  "id": 165,
+  "notion": "La raison",
+  "texte": "Une IA prend de meilleures décisions que toi dans tous les domaines : santé, argent, amours. Est-il raisonnable de continuer à décider toi-même ?",
+  "question_generale": "La raison peut-elle nous demander de renoncer à juger par nous-mêmes ?"
+ },
+ {
+  "id": 166,
+  "notion": "La religion",
+  "texte": "Un ami t’explique pourquoi il croit en Dieu : « Si Dieu existe, je gagne une vie éternelle. S’il n’existe pas, je n’aurai perdu que quelques heures de prière. Je ne risque donc presque rien à croire, et beaucoup à ne pas croire. » Est-ce une bonne raison de croire ?",
+  "question_generale": "Peut-on décider de croire ?",
+  "source": "le pari de Pascal."
+ },
+ {
+  "id": 167,
+  "notion": "La religion",
+  "texte": "Quelqu’un affirme qu’une théière minuscule tourne autour du Soleil, trop petite pour être vue. Tu ne peux pas prouver qu’il a tort. Est-ce une raison suffisante pour le croire ?",
+  "question_generale": "Est-ce à celui qui croit de prouver ?",
+  "source": "la théière de Bertrand Russell, 1952."
+ },
+ {
+  "id": 168,
+  "notion": "La religion",
+  "texte": "Un séisme tue des milliers d’innocents. Quelqu’un dit : « C’est la volonté de Dieu. » Un autre répond : « Alors ton Dieu est cruel, ou impuissant. » Peut-on répondre à cette objection ?",
+  "question_generale": "L’existence du mal contredit-elle l’existence de Dieu ?",
+  "source": "débat après le séisme de Lisbonne, 1755."
+ },
+ {
+  "id": 169,
+  "notion": "La religion",
+  "texte": "Imagine une société où plus personne ne croit en rien. Les gens s’y comporteraient-ils moins bien ?",
+  "question_generale": "La morale a-t-elle besoin de la religion ?",
+  "source": "thème de Dostoïevski, « Les Frères Karamazov »."
+ },
+ {
+  "id": 170,
+  "notion": "La religion",
+  "texte": "Ta professeure de sciences vous répète qu’il ne faut rien affirmer sans preuve. Tu apprends qu’elle va prier chaque semaine. Se contredit-elle ?",
+  "question_generale": "Foi et raison sont-elles incompatibles ?"
+ },
+ {
+  "id": 171,
+  "notion": "La science",
+  "texte": "Ton horoscope te décrit « parfaitement ». Ton ami t’avoue alors qu’il t’a lu celui d’un autre signe. Est-ce suffisant pour dire que l’astrologie se trompe ?",
+  "question_generale": "Qu’est-ce qui distingue une science d’une croyance ?",
+  "source": "effet Barnum, expérience de Bertram Forer, 1948."
+ },
+ {
+  "id": 172,
+  "notion": "La science",
+  "texte": "Pendant plus de mille ans, les savants ont cru que le Soleil tournait autour de la Terre. Ils se trompaient, et ce sont d’autres savants qui ont corrigé l’erreur. Si une théorie peut être corrigée un jour, peut-on quand même dire aujourd’hui qu’elle est vraie ?",
+  "question_generale": "Peut-on parler de vérité scientifique ?"
+ },
+ {
+  "id": 173,
+  "notion": "La science",
+  "texte": "Depuis cinquante ans, ta grand-mère soigne ses rhumes avec la même tisane. « Je guéris à chaque fois, c’est bien la preuve que ça marche », dit-elle. Son expérience suffit-elle à le prouver ?",
+  "question_generale": "L’expérience suffit-elle à prouver ?"
+ },
+ {
+  "id": 174,
+  "notion": "La science",
+  "texte": "Une découverte peut soigner des millions de personnes, mais aussi servir à fabriquer une arme capable d’en tuer autant. La chercheuse qui a fait cette découverte doit-elle la rendre publique ?",
+  "question_generale": "Le savant est-il responsable de ce que l’on fait de ses découvertes ?"
+ },
+ {
+  "id": 175,
+  "notion": "La science",
+  "texte": "Un jour, la science explique entièrement pourquoi tu es amoureux : hormones, neurones, évolution. Sais-tu désormais tout ce qu’il y a à savoir sur ton amour ?",
+  "question_generale": "La science peut-elle tout expliquer ?"
+ },
+ {
+  "id": 176,
+  "notion": "La science",
+  "texte": "Tu es certain que les atomes existent. Pourtant, tu n’en as jamais vu un seul et tu n’as rien vérifié toi-même : on te l’a dit, et tu l’as cru. As-tu raison d’en être certain ?",
+  "question_generale": "Faut-il croire les scientifiques sur parole ?"
+ },
+ {
+  "id": 177,
+  "notion": "La technique",
+  "texte": "Une voiture sans conducteur doit choisir : écraser trois piétons, ou se jeter contre un mur et tuer son passager. Le passager, c’est toi. Est-ce à la voiture de prendre cette décision ?",
+  "question_generale": "Peut-on confier des choix moraux à des machines ?"
+ },
+ {
+  "id": 178,
+  "notion": "La technique",
+  "texte": "On peut te greffer une puce qui donne une mémoire parfaite et l’accès instantané à tout le savoir. Tous tes camarades l’ont déjà. Pourrais-tu encore refuser ?",
+  "question_generale": "Est-on libre de refuser le progrès technique ?"
+ },
+ {
+  "id": 179,
+  "notion": "La technique",
+  "texte": "On remplace peu à peu les organes d’un homme par des prothèses plus performantes : jambes, cœur, yeux, puis une partie du cerveau. À partir de quand n’est-il plus un homme ?",
+  "question_generale": "La technique transforme-t-elle ce que nous sommes ?"
+ },
+ {
+  "id": 180,
+  "notion": "La technique",
+  "texte": "Une application donne le nom et l’adresse de n’importe qui à partir d’une simple photo. La police s’en sert pour arrêter des criminels. Mais un inconnu qui te photographie dans la rue peut aussi savoir, dans la minute, qui tu es et où tu habites. Fallait-il l’inventer ?",
+  "question_generale": "Tout ce qui est techniquement possible doit-il être réalisé ?"
+ },
+ {
+  "id": 181,
+  "notion": "La technique",
+  "texte": "Tu as toujours utilisé le GPS de ton téléphone pour te déplacer. Un jour, il tombe en panne, et tu es incapable de retrouver seul le chemin de chez toi. Cet outil t’a-t-il rendu plus capable, ou moins ?",
+  "question_generale": "La technique nous rend-elle plus capables ?"
+ },
+ {
+  "id": 182,
+  "notion": "La technique",
+  "texte": "Un chatbot t’écoute à trois heures du matin, ne te juge jamais et se souvient de tout. Ton ami, lui, s’endort au téléphone. Lequel est le meilleur ami ?",
+  "question_generale": "Une machine peut-elle remplacer une relation humaine ?"
+ },
+ {
+  "id": 183,
+  "notion": "Le temps",
+  "texte": "On t’offre l’immortalité : tu ne vieillis plus, tu ne meurs plus, jamais. Accepterais-tu ?",
+  "question_generale": "Est-ce parce qu’elle finit que la vie a du prix ?",
+  "source": "Bernard Williams, « L'affaire Makropoulos », 1973."
+ },
+ {
+  "id": 184,
+  "notion": "Le temps",
+  "texte": "Tu peux changer une seule décision de ton passé. Mais tu ne serais plus la personne que tu es aujourd’hui. La changerais-tu ?",
+  "question_generale": "Faut-il regretter son passé ?"
+ },
+ {
+  "id": 185,
+  "notion": "Le temps",
+  "texte": "Un livre contient le récit complet et exact de ta vie future. Il est posé devant toi. L’ouvrirais-tu ?",
+  "question_generale": "Faut-il vouloir connaître l’avenir ?"
+ },
+ {
+  "id": 186,
+  "notion": "Le temps",
+  "texte": "Tu as un contrôle important dans une semaine. Ce soir, tes amis t’invitent à sortir. « On verra plus tard, profite du moment présent », te dit l’un d’eux. A-t-il raison ?",
+  "question_generale": "Faut-il vivre au présent ?"
+ },
+ {
+  "id": 187,
+  "notion": "Le temps",
+  "texte": "Tu retrouves une photo de toi à six ans. Depuis, ton corps, tes goûts, tes amis et tes rêves ont changé, et il ne te reste presque aucun souvenir de cette époque. Cet enfant, est-ce encore toi ?",
+  "question_generale": "Reste-t-on le même en changeant avec le temps ?"
+ },
+ {
+  "id": 188,
+  "notion": "Le temps",
+  "texte": "Tu peux choisir : quarante ans d’une vie intense et passionnante, ou cent ans d’une vie tranquille et sans relief. Laquelle prends-tu ?",
+  "question_generale": "Une vie se mesure-t-elle à sa durée ?",
+  "source": "le choix d'Achille dans l'Iliade."
+ },
+ {
+  "id": 189,
+  "notion": "Le travail",
+  "texte": "Tu gagnes de quoi ne plus jamais travailler. Arrêterais-tu de travailler pour toujours ?",
+  "question_generale": "Ne travaille-t-on que pour gagner sa vie ?"
+ },
+ {
+  "id": 190,
+  "notion": "Le travail",
+  "texte": "Chaque citoyen reçoit 1 500 euros par mois, sans condition, qu’il travaille ou non. Les gens continueraient-ils à travailler ?",
+  "question_generale": "Une société peut-elle se passer de l’obligation de travailler ?",
+  "source": "débat sur le revenu universel."
+ },
+ {
+  "id": 191,
+  "notion": "Le travail",
+  "texte": "Tu es très bien payé pour un travail dont tu sais qu’il ne sert à rien : personne ne remarquerait sa disparition. Garderais-tu ce travail ?",
+  "question_generale": "Qu’est-ce qui donne sa valeur à un travail ?",
+  "source": "David Graeber, « Bullshit Jobs », 2018."
+ },
+ {
+  "id": 192,
+  "notion": "Le travail",
+  "texte": "Les robots font tout : la nourriture, les soins, les maisons. Plus personne n’a besoin de travailler. Paradis ou cauchemar ?",
+  "question_generale": "L’homme peut-il se passer de travailler ?"
+ },
+ {
+  "id": 193,
+  "notion": "Le travail",
+  "texte": "Ton grand frère passe ses soirées à entraîner gratuitement les enfants du club de sport de ton quartier. Il n’est pas payé. Ce qu’il fait vaut-il moins qu’un travail payé ?",
+  "question_generale": "La valeur d’un travail se mesure-t-elle à ce qu’il rapporte ?"
+ },
+ {
+  "id": 194,
+  "notion": "Le travail",
+  "texte": "Tu passes dix heures à fabriquer une étagère bancale. Celle du magasin, parfaite, coûte 30 euros. Pourquoi es-tu si fier de la tienne ?",
+  "question_generale": "Le travail nous permet-il de nous réaliser ?"
+ },
+ {
+  "id": 195,
+  "notion": "La vérité",
+  "texte": "On t’apprend que le monde où tu vis est une illusion agréable, fabriquée par une machine. On te tend deux pilules. La rouge te réveille dans le monde réel, qui est dur et triste. La bleue te fait oublier ce que tu viens d’apprendre, et ta vie continue comme avant. Laquelle choisis-tu ?",
+  "question_generale": "La vérité vaut-elle mieux qu’une illusion heureuse ?",
+  "source": "« Matrix », 1999."
+ },
+ {
+  "id": 196,
+  "notion": "La vérité",
+  "texte": "Sur les réseaux sociaux, une camarade montre chaque jour une vie parfaite : voyages, amis, sourires. Au lycée, tu la vois le plus souvent seule et silencieuse. Laquelle de ces deux images montre qui elle est vraiment ?",
+  "question_generale": "Comment distinguer le vrai de l’apparence ?"
+ },
+ {
+  "id": 197,
+  "notion": "La vérité",
+  "texte": "Juste avant son entretien d’embauche, ta meilleure amie te montre sa nouvelle coupe, complètement ratée, et te demande : « Sois honnête, ça me va bien ? » Que lui réponds-tu ?",
+  "question_generale": "Toute vérité est-elle bonne à dire ?"
+ },
+ {
+  "id": 198,
+  "notion": "La vérité",
+  "texte": "À une semaine de l’élection présidentielle, une vidéo truquée, impossible à distinguer d’une vraie, montre une candidate en train d’avouer un crime. On ne découvrira qu’elle est fausse qu’un mois plus tard, après le vote. À quoi peut-on encore se fier pour savoir ce qui est vrai ?",
+  "question_generale": "Peut-on croire ce que l’on voit ?"
+ },
+ {
+  "id": 199,
+  "notion": "La vérité",
+  "texte": "Dix personnes dans une salle affirment que deux lignes visiblement inégales ont la même longueur. Tu es le onzième à répondre. Que réponds-tu ?",
+  "question_generale": "Peut-on avoir raison seul contre tous ?",
+  "source": "expérience de Solomon Asch, 1951."
+ },
+ {
+  "id": 200,
+  "notion": "La vérité",
+  "texte": "Une patiente souffre depuis des mois. Son médecin lui donne des comprimés qui ne contiennent que du sucre, et pourtant elle va beaucoup mieux, parce qu’elle croit à un vrai médicament. Si le médecin lui dit la vérité, la douleur risque de revenir. Doit-il continuer à lui mentir ?",
+  "question_generale": "La vérité est-elle toujours préférable au mensonge ?",
+  "source": "effet placebo."
+ }
 ]
