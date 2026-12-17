@@ -21,6 +21,7 @@ export const trouverOffre = (id: unknown) => OFFRES.find(o => o.id === id)
 
 export type EtatAcces = {
   acces: boolean
+  invite?: boolean // compte de démonstration ouvert par un lien d'invitation
   gratuites_restantes: number
   aujourdhui: { dilemme_id: number; terminee: boolean } | null // dilemme en cours (même commencé un autre jour), sinon celui terminé aujourd'hui
   faits?: number[] // dilemmes déjà terminés
