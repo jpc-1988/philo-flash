@@ -1,14 +1,13 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { BoutonSupprimerPlan } from '@/components/ActionsCompte'
+import { nomDeFamille as surname, nomsCanoniques } from '@/lib/auteurs-archives'
 
 // v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
 type Partie = { titre: string; argument: string; auteur: string; phrase_eleve?: string | null; exemple?: string | null; proposee?: boolean }
 
 export const dynamic = 'force-dynamic'
 
-// Clé de tri : nom de famille (dernier mot), « Roland Barthes » se range sous B.
-const surname = (nom: string) => nom.trim().split(/\s+/).pop() ?? nom
 // Clé de tri d'une notion : sans l'article, « L'art » se range sous A et « Le travail » sous T.
 const sansArticle = (notion: string) => notion.trim().replace(/^(le|la|les)\s+|^l['’]\s*/i, '')
 const parNotion = (a: string, b: string) => sansArticle(a).localeCompare(sansArticle(b), 'fr', { sensitivity: 'base' })
@@ -32,7 +31,8 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   if (philosophes) {
     const { data: fiches } = await supabase.from('fiches_philosophes').select('*').order('nom', { ascending: true })
     const byNom = new Map<string, NonNullable<typeof fiches>>()
-    for (const f of fiches ?? []) byNom.set(f.nom, [...(byNom.get(f.nom) ?? []), f])
+    const canon = nomsCanoniques((fiches ?? []).map(f => f.nom)) // « Kant » et « Emmanuel Kant » : une seule entrée
+    for (const f of fiches ?? []) { const nom = canon.get(f.nom) ?? f.nom; byNom.set(nom, [...(byNom.get(nom) ?? []), f]) }
     return (
       <div>{header}
         {byNom.size === 0 ? <p className="italic">Aucune fiche pour l&apos;instant. Termine un dilemme pour en recevoir.</p> : (

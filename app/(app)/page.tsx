@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { TitreDilemme } from '@/components/TitreDilemme'
-import { dilemmePour, getDilemmeduJour, trouverDilemmeParId } from '@/lib/getDilemmeduJour'
+import { dilemmePour, trouverDilemmeParId } from '@/lib/getDilemmeduJour'
 import { createClient } from '@/lib/supabase/server'
 import { GRATUITES, type EtatAcces } from '@/lib/offres'
 
@@ -8,14 +8,24 @@ export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
   const etat = data as EtatAcces | null
   // Un dilemme commencé reste affiché tant qu'il n'est pas terminé, même les jours suivants.
-  // Sinon : le dilemme du jour, ou le suivant de la liste si l'élève l'a déjà fait.
+  // Sinon : un dilemme tiré au hasard pour cet élève parmi ceux qu'il n'a pas encore traités (lib/getDilemmeduJour.ts).
   const fait = etat?.aujourdhui?.terminee
   const enCours = !!etat?.aujourdhui && !fait
-  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || dilemmePour(etat?.faits ?? []) || getDilemmeduJour()
+  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || dilemmePour(user?.id ?? '', etat?.faits ?? [])
   const bloque = !!etat && !etat.acces && etat.gratuites_restantes === 0 && !etat.aujourdhui
+
+  if (!d) return (
+    <div className="marge">
+      <p className="enseigne mb-5">Philo Flash</p>
+      <h1 className="titre text-[1.7rem]">Tu as traité tous les dilemmes.</h1>
+      <p className="mt-4">Tes plans et tes fiches t&apos;attendent dans tes archives.</p>
+      <Link href="/archives" className="bouton mt-4">Ouvrir mes archives</Link>
+    </div>
+  )
 
   return (
     <div className="marge">

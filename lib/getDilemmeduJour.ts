@@ -26,14 +26,27 @@ export function getDilemmeduJour(date: Date = new Date()): Dilemme {
   return SEQUENCE[rangDuJour(date) % SEQUENCE.length]
 }
 
-/** Le dilemme à proposer à un élève : celui du jour, ou le suivant de la liste s'il l'a déjà terminé. null s'il les a tous faits. */
-export function dilemmePour(faits: number[], date: Date = new Date()): Dilemme | null {
-  const depart = rangDuJour(date)
-  for (let i = 0; i < SEQUENCE.length; i++) {
-    const d = SEQUENCE[(depart + i) % SEQUENCE.length]
-    if (!faits.includes(d.id)) return d
-  }
-  return null
+// Graine tirée de l'identifiant de l'élève : chaque élève a son propre ordre, toujours le même pour lui.
+function graine(texte: string): number {
+  let h = 2166136261
+  for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 16777619) >>> 0
+  return h
+}
+
+/**
+ * Le dilemme à proposer à un élève : tiré au hasard parmi ceux qu'il n'a pas encore traités, jamais un dilemme déjà fait.
+ * Le tirage est propre à l'élève et stable : recharger la page ne change pas le dilemme proposé.
+ * Parmi les dilemmes restants, on prend d'abord une notion qu'il a le moins travaillée, pour qu'il les rencontre toutes.
+ * null s'il a traité tous les dilemmes.
+ */
+export function dilemmePour(userId: string, faits: number[]): Dilemme | null {
+  const tous = dilemmes as Dilemme[]
+  const parNotion = new Map<string, number>()
+  for (const d of tous) if (faits.includes(d.id)) parNotion.set(d.notion, (parNotion.get(d.notion) ?? 0) + 1)
+  const restants = shuffleWithSeed(tous, graine(userId)).filter(d => !faits.includes(d.id))
+  if (!restants.length) return null
+  const min = Math.min(...restants.map(d => parNotion.get(d.notion) ?? 0))
+  return restants.find(d => (parNotion.get(d.notion) ?? 0) === min)!
 }
 
 export const trouverDilemmeParId = (id: number): Dilemme | undefined => (dilemmes as Dilemme[]).find(d => d.id === id)
