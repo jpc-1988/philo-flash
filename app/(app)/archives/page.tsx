@@ -9,6 +9,9 @@ export const dynamic = 'force-dynamic'
 
 // Clé de tri : nom de famille (dernier mot), « Roland Barthes » se range sous B.
 const surname = (nom: string) => nom.trim().split(/\s+/).pop() ?? nom
+// Clé de tri d'une notion : sans l'article, « L'art » se range sous A et « Le travail » sous T.
+const sansArticle = (notion: string) => notion.trim().replace(/^(le|la|les)\s+|^l['’]\s*/i, '')
+const parNotion = (a: string, b: string) => sansArticle(a).localeCompare(sansArticle(b), 'fr', { sensitivity: 'base' })
 
 export default async function ArchivesPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   const { vue } = await searchParams
@@ -37,7 +40,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
             {[...byNom.entries()].sort((a, b) => surname(a[0]).localeCompare(surname(b[0]), 'fr') || a[0].localeCompare(b[0], 'fr')).map(([nom, list]) => (
               <div key={nom} className="bloc">
                 <p className="titre text-xl" style={{ color: 'var(--vert)' }}>{nom}</p>
-                {list.map(f => (
+                {[...list].sort((a, b) => parNotion(a.notion ?? '', b.notion ?? '')).map(f => (
                   <div key={f.id} className="mt-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--filet)' }}>
                     <p className="note">{f.notion}</p>
                     <p><b>Sa thèse :</b> {f.these_dans_discussion}</p>
@@ -54,34 +57,45 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   }
 
   const { data: sessions } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
+  // Plans rangés par notion (ordre alphabétique, sans l'article), puis du plus récent au plus ancien dans chaque notion.
+  const parNotionMap = new Map<string, NonNullable<typeof sessions>>()
+  for (const s of sessions ?? []) parNotionMap.set(s.notion, [...(parNotionMap.get(s.notion) ?? []), s])
+  const notions = [...parNotionMap.entries()].sort((a, b) => parNotion(a[0], b[0]))
   return (
     <div>{header}
       {!sessions?.length ? <p className="italic">Tu n&apos;as pas encore exploré de dilemme. Lance-toi !</p> : (
-        <div className="flex flex-col gap-4">
-          {sessions.map(s => {
-            const plan = s.plan_dissertation as { problematique?: string; parties?: Partie[] } | null
-            return (
-              <details key={s.id} className="bloc">
-                <summary className="cursor-pointer">
-                  <span className="note">{s.notion}, {new Date(s.date).toLocaleDateString('fr-FR')}</span>
-                  <span className="titre block text-lg" style={{ color: 'var(--vert)' }}>{s.dilemme}</span>
-                </summary>
-                <div className="mt-3 flex flex-col gap-2 text-sm">
-                  {plan?.problematique && <p><b>Problématique :</b> {plan.problematique}</p>}
-                  {plan?.parties?.map((p, i) => 'phrase_eleve' in p
-                    ? <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} :</b> {p.phrase_eleve ? <>« {p.phrase_eleve} »{p.proposee ? ' (proposée)' : ''}{p.exemple && <><br /><i>Exemple : {p.exemple}</i></>}</> : <i>à toi de la formuler</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
-                    : <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
-                  {s.exigence_bac && <p><b>Attente du correcteur :</b> {s.exigence_bac}</p>}
-                  {s.point_fort && <p><b>Point fort :</b> {s.point_fort}</p>}
-                  {s.point_a_travailler && <p><b>À travailler :</b> {s.point_a_travailler}</p>}
-                  {s.pensee_avant && <p><b>Je pensais :</b> « {s.pensee_avant} »</p>}
-                  {s.pensee_apres && <p><b>Maintenant je pense :</b> « {s.pensee_apres} »</p>}
-                  {s.declic && <p><b>Ce qui m&apos;a aidé :</b> « {s.declic} »</p>}
-                  <BoutonSupprimerPlan id={s.id} />
-                </div>
-              </details>
-            )
-          })}
+        <div className="flex flex-col gap-8">
+          {notions.map(([notion, liste]) => (
+            <section key={notion}>
+              <h2 className="titre text-xl">{notion} <span className="note">{liste.length} plan{liste.length > 1 ? 's' : ''}</span></h2>
+              <div className="mt-2 flex flex-col gap-3">
+                {liste.map(s => {
+                  const plan = s.plan_dissertation as { problematique?: string; parties?: Partie[] } | null
+                  return (
+                    <details key={s.id} className="bloc">
+                      <summary className="cursor-pointer">
+                        <span className="note">{new Date(s.date).toLocaleDateString('fr-FR')}</span>
+                        <span className="block text-lg" style={{ color: 'var(--vert)' }}>{s.dilemme}</span>
+                      </summary>
+                      <div className="mt-3 flex flex-col gap-2 text-sm">
+                        {plan?.problematique && <p><b>Problématique :</b> {plan.problematique}</p>}
+                        {plan?.parties?.map((p, i) => 'phrase_eleve' in p
+                          ? <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} :</b> {p.phrase_eleve ? <>« {p.phrase_eleve} »{p.proposee ? ' (proposée)' : ''}{p.exemple && <><br /><i>Exemple : {p.exemple}</i></>}</> : <i>à toi de la formuler</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
+                          : <p key={i}><b>{['Partie 1', 'Partie 2', 'Partie 3'][i]} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
+                        {s.exigence_bac && <p><b>Attente du correcteur :</b> {s.exigence_bac}</p>}
+                        {s.point_fort && <p><b>Point fort :</b> {s.point_fort}</p>}
+                        {s.point_a_travailler && <p><b>À travailler :</b> {s.point_a_travailler}</p>}
+                        {s.pensee_avant && <p><b>Je pensais :</b> « {s.pensee_avant} »</p>}
+                        {s.pensee_apres && <p><b>Maintenant je pense :</b> « {s.pensee_apres} »</p>}
+                        {s.declic && <p><b>Ce qui m&apos;a aidé :</b> « {s.declic} »</p>}
+                        <BoutonSupprimerPlan id={s.id} />
+                      </div>
+                    </details>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>

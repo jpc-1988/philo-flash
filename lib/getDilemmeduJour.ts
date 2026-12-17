@@ -16,9 +16,24 @@ function shuffleWithSeed<T>(arr: T[], seed: number): T[] {
 
 const SEQUENCE = shuffleWithSeed(dilemmes as Dilemme[], 42)
 
-export function getDilemmeduJour(date: Date = new Date()): Dilemme {
-  const start = Date.UTC(date.getUTCFullYear(), 0, 0)
-  const today = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  const dayOfYear = Math.floor((today - start) / 86400000)
-  return SEQUENCE[dayOfYear % SEQUENCE.length]
+// Le jour est celui de Paris, comme pour la limite d'un dilemme par jour (fonction SQL jour_paris).
+function rangDuJour(date: Date): number {
+  const [a, m, j] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(date).split('-').map(Number)
+  return Math.floor((Date.UTC(a, m - 1, j) - Date.UTC(a, 0, 0)) / 86400000)
 }
+
+export function getDilemmeduJour(date: Date = new Date()): Dilemme {
+  return SEQUENCE[rangDuJour(date) % SEQUENCE.length]
+}
+
+/** Le dilemme à proposer à un élève : celui du jour, ou le suivant de la liste s'il l'a déjà terminé. null s'il les a tous faits. */
+export function dilemmePour(faits: number[], date: Date = new Date()): Dilemme | null {
+  const depart = rangDuJour(date)
+  for (let i = 0; i < SEQUENCE.length; i++) {
+    const d = SEQUENCE[(depart + i) % SEQUENCE.length]
+    if (!faits.includes(d.id)) return d
+  }
+  return null
+}
+
+export const trouverDilemmeParId = (id: number): Dilemme | undefined => (dilemmes as Dilemme[]).find(d => d.id === id)

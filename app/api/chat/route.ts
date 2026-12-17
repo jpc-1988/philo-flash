@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!dilemme) return new Response('Requête invalide', { status: 400 })
 
   if (!body.jeton) {
-    // Séance du jour interrompue : on la reprend là où elle s'était arrêtée.
+    // Séance interrompue (aujourd'hui ou un jour précédent) : on la reprend là où elle s'était arrêtée.
     const garde = await seanceGardee(supabase, dilemme.id)
     const repris = garde ? verifier(garde, user.id) : null
     if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
