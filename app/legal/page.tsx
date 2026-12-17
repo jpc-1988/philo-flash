@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { langue } from '@/lib/langue-serveur'
 
 export const metadata = { title: 'Mentions légales — Philo Flash' }
 
@@ -7,12 +8,14 @@ const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-y
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
 const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">{EMAIL}</a> : <A>[email de contact]</A>
 
-export default function LegalPage() {
+export default async function LegalPage() {
+  const en = (await langue()) === 'en'
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/" className="lien note">← Retour</Link>
       <h1 className="titre mt-4 text-3xl">Mentions légales et confidentialité</h1>
       <p className="mt-2 text-sm italic">Dernière mise à jour : décembre 2026.</p>
+      {en && <p lang="en" className="marge-grise note mt-4">This legal notice is published in French only, the language of the service and of its users. In short: the site is run by an individual based in the United States; it is not on sale (the purchase flow is in test mode); your messages are sent to Anthropic to generate the replies; data is stored in the United States with Supabase and Vercel; you can download or delete everything from the Account page.</p>}
 
       <h2 className="titre mt-6 text-2xl">Éditeur</h2>
       <p>Philo Flash est proposé par Jean-Philippe Chemineau, personne physique résidant aux États-Unis. Le service n&apos;est pas commercialisé à ce jour : le parcours d&apos;achat fonctionne en mode test et aucun paiement n&apos;est demandé ni encaissé. Directeur de la publication : Jean-Philippe Chemineau. Contact : <Contact />.</p>
@@ -36,7 +39,7 @@ export default function LegalPage() {
       <p>Les <Link href="/legal/cgv" className="underline">conditions générales de vente</Link> sont publiées à l&apos;état de projet. Elles ne s&apos;appliqueront qu&apos;à l&apos;ouverture de la vente.</p>
 
       <h2 className="titre mt-6 text-2xl">Cookies</h2>
-      <p>Seuls des cookies strictement nécessaires à ta connexion sont utilisés. Aucun cookie publicitaire ou de mesure d&apos;audience.</p>
+      <p>Seuls des cookies strictement nécessaires sont utilisés : ceux de ta connexion et, si tu changes de langue, celui qui retient ton choix. Aucun cookie publicitaire ou de mesure d&apos;audience.</p>
 
       <h2 className="titre mt-6 text-2xl">Propriété intellectuelle</h2>
       <p>Le site, son design et ses contenus sont protégés. Les plans et fiches générés pour toi sont à ta disposition pour tes révisions.</p>

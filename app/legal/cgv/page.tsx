@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { langue } from '@/lib/langue-serveur'
 import { GRATUITES, OFFRES } from '@/lib/offres'
 
 export const metadata = { title: 'Conditions générales de vente (projet) — Philo Flash' }
@@ -10,12 +11,14 @@ const H = ({ children }: { children: React.ReactNode }) => <h2 className="titre 
 
 // PROJET rédigé sans juriste : à faire relire par un avocat français avant toute vente réelle.
 // Les passages surlignés sont à compléter par JP. Points à faire vérifier en priorité : articles 6, 7, 8 et 11.
-export default function CGV() {
+export default async function CGV() {
   const [mensuel, pack] = OFFRES
+  const en = (await langue()) === 'en'
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/legal" className="lien note">← Mentions légales</Link>
       <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
+      {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
       <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> Philo Flash fonctionne en mode test : aucun paiement n&apos;est demandé ni encaissé. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
 
       <H>1. Vendeur</H>

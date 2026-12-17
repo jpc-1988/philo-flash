@@ -3,20 +3,27 @@
 export const PAIEMENT_REEL = false
 export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par compte, au total
 
-export type Offre = { id: 'mensuel' | 'pack'; nom: string; prix: string; centimes: number; periode: string; resume: string; details: string[] }
+import type { Langue } from './langue'
+
+type Textes = { nom: string; periode: string; resume: string; details: string[] }
+export type Offre = Textes & { id: 'mensuel' | 'pack'; prix: string; centimes: number; en: Textes }
 
 export const OFFRES: Offre[] = [
   {
     id: 'mensuel', nom: 'Mensuel', prix: '2,99 €', centimes: 299, periode: 'par mois',
     resume: 'Un dilemme par jour avec Socrate, sans engagement.',
     details: ['Un dilemme par jour', 'Tous tes plans et tes fiches sauvegardés', 'Résiliable en un clic, à tout moment'],
+    en: { nom: 'Monthly', periode: 'per month', resume: 'One dilemma a day with Socrate, no commitment.', details: ['One dilemma a day', 'All your outlines and author notes saved', 'Cancel in one click, at any time'] },
   },
   {
     id: 'pack', nom: "Jusqu'au bac", prix: '19,99 €', centimes: 1999, periode: 'en une fois',
     resume: "Un seul paiement, accès jusqu'au 15 juillet. Rien à résilier.",
     details: ['Un dilemme par jour', 'Tous tes plans et tes fiches sauvegardés', "Accès jusqu'au 15 juillet, oral de rattrapage compris"],
+    en: { nom: 'Until the exam', periode: 'one payment', resume: 'A single payment, access until 15 July. Nothing to cancel.', details: ['One dilemma a day', 'All your outlines and author notes saved', 'Access until 15 July, resit oral included'] },
   },
 ]
+/** Les textes d'une offre dans la langue demandée. */
+export const textesOffre = (o: Offre, l: Langue): Textes => (l === 'en' ? o.en : o)
 export const trouverOffre = (id: unknown) => OFFRES.find(o => o.id === id)
 
 export type EtatAcces = {

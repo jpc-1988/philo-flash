@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { PlanView, type Plan } from '@/components/PlanView'
 import { TitreDilemme } from '@/components/TitreDilemme'
+import { useLangue, useT } from '@/components/Langue'
 
 type Dilemme = { id: number; notion: string; texte: string }
 const MESSAGES: Record<string, string> = {
@@ -17,12 +18,20 @@ const MESSAGES: Record<string, string> = {
   demo_limite: "La démonstration est limitée à une séance par jour. Crée un compte pour continuer : tes trois premiers dilemmes sont gratuits.",
   demo_complet: "La démonstration a atteint son plafond de visiteurs pour aujourd'hui. Reviens demain, ou crée un compte : tes trois premiers dilemmes sont gratuits.",
 }
+const MESSAGES_EN: Record<string, string> = {
+  paiement: 'You have used your free dilemmas.',
+  limite_jour: 'You have another dilemma in progress. Finish it first: it is waiting on the home page.',
+  deja_fait: 'You have already done this dilemma. Your outline is in your archive.',
+  complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
+  limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
+}
 const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()) || String(r.status)); return r.json() }
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
 export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boolean }) {
   const router = useRouter()
+  const t = useT(), l = useLangue()
   const id = dilemme.id
   const api = demo ? '/api/demo' : '/api'
   const [code, setCode] = useState('')
@@ -30,7 +39,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
   const [copie, setCopie] = useState(false)
   async function copier() {
     const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? 'Élève' : 'Socrate'} : ${m.content}`)].join('\n\n')
-    try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError('La copie a échoué : sélectionne le texte à la main.') }
+    try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError(t('La copie a échoué : sélectionne le texte à la main.', 'Copy failed: select the text by hand.')) }
   }
 
   const [messages, setMessages] = useState<Msg[]>([])
@@ -56,12 +65,12 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
         // Séance reprise alors qu'elle était finie mais que son plan n'avait pas été produit.
         if (d.termine) { setTermine(true); if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) } }
       })
-      .catch((e: Error) => echec(e, 'Impossible de démarrer la séance. Recharge la page.'))
+      .catch((e: Error) => echec(e, t('Impossible de démarrer la séance. Recharge la page.', 'The session could not start. Reload the page.')))
   }, [api, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function echec(e: Error, defaut: string) {
     const c = e.message
-    if (MESSAGES[c]) { setCode(c); setError(MESSAGES[c]) } else setError(defaut)
+    if (MESSAGES[c]) { setCode(c); setError((l === 'en' && MESSAGES_EN[c]) || MESSAGES[c]) } else setError(defaut)
   }
 
   async function generatePlan(j: string) {
@@ -71,7 +80,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
       setPlan(p); setSauvegarde(demo || p.sauvegarde !== false)
     } catch (e) {
       console.error('[Philo Flash] plan', e)
-      echec(e as Error, "Je n'ai pas pu générer ton plan. Réessaie dans un instant.")
+      echec(e as Error, t("Je n'ai pas pu générer ton plan. Réessaie dans un instant.", 'Your outline could not be generated. Try again in a moment.'))
     } finally { setPlanLoading(false) }
   }
 
@@ -92,7 +101,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
       }
     } catch (e: any) {
       setMessages(avant); setInput(text)
-      echec(e, 'Une erreur est survenue. Réessaie.')
+      echec(e, t('Une erreur est survenue. Réessaie.', 'Something went wrong. Try again.'))
     } finally { setLoading(false) }
   }
 
@@ -100,18 +109,20 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
   return (
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
       <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
-        <p className="note">{dilemme.notion}. Socrate est une intelligence artificielle : il peut se tromper.</p>
-        <TitreDilemme texte={dilemme.texte} petit />
+        <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')}</p>
+        <div lang="fr"><TitreDilemme texte={dilemme.texte} petit /></div>
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div lang="fr">
         {messages.map((m, i) => (
           <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
         ))}
-        {loading && <p className="note italic">Socrate réfléchit…</p>}
-        {planLoading && <p className="note italic">Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.</p>}
-        {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>Imprimer ou enregistrer ce plan en PDF</BoutonImprimer></div>}
+        </div>
+        {loading && <p className="note italic">{t('Socrate réfléchit…', 'Socrate is thinking…')}</p>}
+        {planLoading && <p className="note italic">{t('Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.', 'Socrate is preparing your essay outline and your author notes. This takes about twenty seconds.')}</p>}
+        {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer></div>}
         <div className="mt-5 flex flex-col items-start gap-2">
-          {plan && !demo && <p className="note">{sauvegarde ? 'Ton plan et tes fiches sont enregistrés dans tes archives.' : "Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le."}</p>}
+          {plan && !demo && <p className="note">{sauvegarde ? t('Ton plan et tes fiches sont enregistrés dans tes archives.', 'Your outline and author notes are saved in your archive.') : t("Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le.", 'Your outline could not be saved: keep this page open or copy it.')}</p>}
           {plan && demo && (
             <div className="marge">
               <p>Ce plan n&apos;est pas enregistré. Avec un compte, tes plans et tes fiches sont gardés dans tes archives, et tes trois premiers dilemmes sont gratuits.</p>
@@ -119,23 +130,23 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
             </div>
           )}
           {termine && !planLoading && (plan || !planAttendu) && (
-            <button onClick={() => router.push('/')} className={demo ? 'lien' : lienFort}>{demo ? "Retour à l'accueil" : 'Terminer'}</button>
+            <button onClick={() => router.push('/')} className={demo ? 'lien' : lienFort}>{demo ? "Retour à l'accueil" : t('Terminer', 'Finish')}</button>
           )}
-          {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? 'Dialogue copié' : 'Copier le dialogue'}</button>}
+          {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? t('Dialogue copié', 'Dialogue copied') : t('Copier le dialogue', 'Copy the dialogue')}</button>}
           {error && <p className="vert" role="alert">{error}</p>}
-          {code === 'paiement' && <Link href="/tarifs" className={lienFort}>Voir les formules</Link>}
-          {code === 'deja_fait' && <Link href="/archives" className={lienFort}>Voir mes archives</Link>}
+          {code === 'paiement' && <Link href="/tarifs" className={lienFort}>{t('Voir les formules', 'See the plans')}</Link>}
+          {code === 'deja_fait' && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}
           {code.startsWith('demo_') && <Link href="/login" className={lienFort}>Créer un compte</Link>}
           {error && planAttendu && !plan && !planLoading && jeton && (
-            <button onClick={() => generatePlan(jeton)} className={lienFort}>Réessayer</button>
+            <button onClick={() => generatePlan(jeton)} className={lienFort}>{t('Réessayer', 'Try again')}</button>
           )}
         </div>
         <div ref={bottom} />
       </div>
       {!termine && (
         <form onSubmit={e => { e.preventDefault(); send() }} className="flex items-end gap-4 border-t px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
-          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder="Écris ta réponse…" aria-label="Ta réponse" className="champ flex-1 resize-none" />
-          <button disabled={loading || !jeton} className="bouton bouton-petit">Envoyer</button>
+          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder={t('Écris ta réponse…', 'Write your answer, in French…')} aria-label={t('Ta réponse', 'Your answer')} className="champ flex-1 resize-none" />
+          <button disabled={loading || !jeton} className="bouton bouton-petit">{t('Envoyer', 'Send')}</button>
         </form>
       )}
     </div>
