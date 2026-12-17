@@ -1,0 +1,27 @@
+import { utilisateur } from '@/lib/chat-server'
+import { admin, stripe } from '@/lib/paiement-serveur'
+
+export const runtime = 'nodejs'
+
+// Résiliation en ligne de l'abonnement mensuel. Par défaut l'accès reste ouvert jusqu'à la fin du mois payé ;
+// { immediat: true } arrête tout de suite (utilisé avant la suppression du compte).
+// Sans abonnement Stripe, répond { simule: true } : le navigateur passe par le parcours simulé.
+export async function POST(req: Request) {
+  const { supabase, user } = await utilisateur()
+  if (!user) return new Response('Non connecté', { status: 401 })
+  const { immediat } = await req.json().catch(() => ({}))
+  const { data } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
+  const s = stripe()
+  if (!s || !data?.stripe_subscription_id) return Response.json({ simule: true })
+  if (data.status === 'cancelled') return Response.json({ ok: true })
+  try {
+    if (immediat) await s.subscriptions.cancel(data.stripe_subscription_id)
+    else await s.subscriptions.update(data.stripe_subscription_id, { cancel_at_period_end: true })
+    // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
+    await admin().from('subscriptions').update({ status: immediat ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
+    return Response.json({ ok: true })
+  } catch (e) {
+    console.error('stripe résiliation', e)
+    return new Response('La résiliation n’a pas pu être enregistrée.', { status: 502 })
+  }
+}

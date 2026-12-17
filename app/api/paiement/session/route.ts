@@ -1,0 +1,53 @@
+import { utilisateur } from '@/lib/chat-server'
+import { GRATUITES, trouverOffre, type EtatAcces } from '@/lib/offres'
+import { stripe } from '@/lib/paiement-serveur'
+
+export const runtime = 'nodejs'
+
+// Crée la page de paiement Stripe pour la formule choisie et renvoie son adresse.
+// Sans clé Stripe, répond { simule: true } : le navigateur active alors la formule par le parcours simulé.
+export async function POST(req: Request) {
+  const { supabase, user } = await utilisateur()
+  if (!user) return new Response('Non connecté', { status: 401 })
+  const { offre: id } = await req.json().catch(() => ({}))
+  const offre = trouverOffre(id)
+  if (!offre) return new Response('Formule inconnue', { status: 400 })
+
+  const s = stripe()
+  if (!s) return Response.json({ simule: true })
+
+  const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  if ((data as EtatAcces | null)?.acces) return new Response('Tu as déjà une formule en cours.', { status: 409 })
+
+  const origine = new URL(req.url).origin
+  const abonnement = offre.id === 'mensuel'
+  const meta = { user_id: user.id, plan: offre.id }
+  try {
+    const session = await s.checkout.sessions.create({
+      mode: abonnement ? 'subscription' : 'payment',
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: 'eur',
+          unit_amount: offre.centimes,
+          tax_behavior: 'inclusive', // prix affichés TTC
+          product_data: { name: `Philo Flash, ${offre.nom}`, tax_code: process.env.STRIPE_TAX_CODE || 'txcd_10105001' },
+          ...(abonnement ? { recurring: { interval: 'month' as const } } : {}),
+        },
+      }],
+      client_reference_id: user.id,
+      customer_email: user.email,
+      metadata: meta,
+      ...(abonnement ? { subscription_data: { metadata: meta } } : {}),
+      locale: 'fr',
+      success_url: `${origine}/compte?commande=ok`,
+      cancel_url: `${origine}/paiement?offre=${offre.id}`,
+      // Stripe comme marchand officiel (vendeur légal, TVA, litiges) : à activer d'abord dans le tableau de bord Stripe.
+      ...(process.env.STRIPE_MANAGED_PAYMENTS === '1' ? { managed_payments: { enabled: true } } : {}),
+    })
+    return Response.json({ url: session.url })
+  } catch (e) {
+    console.error('stripe checkout', e)
+    return new Response('La page de paiement n’a pas pu être ouverte.', { status: 502 })
+  }
+}

@@ -16,6 +16,11 @@ la clôture et la détresse. Les textes à rédiger par JP sont marqués `PROVIS
 |---|---|---|
 | `ANTHROPIC_API_KEY` | clé API | — |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | — |
+| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : achat simulé. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
+| `STRIPE_WEBHOOK_SECRET` | secret de signature du webhook `/api/paiement/webhook` (événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`) | — |
+| `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée seulement par le webhook et la résiliation pour écrire `subscriptions` | — |
+| `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
+| `STRIPE_TAX_CODE` | code fiscal du produit | `txcd_10105001` |
 | `SOCRATE_STATE_SECRET` | signe l'état de séance (recommandé ; sinon dérivé de la clé API) | — |
 | `SOCRATE_MODEL`, `SOCRATE_EFFORT` | modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |
 | `CLASSIFIER_MODEL`, `CLASSIFIER_EFFORT` | classifieur des messages de l'élève | `claude-haiku-5-5`, `low` |
