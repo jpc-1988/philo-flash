@@ -9,7 +9,7 @@ export default async function Invitation({ params }: { params: Promise<{ code: s
     <main className="mx-auto flex max-w-[37rem] flex-col gap-6 px-6 py-12">
       <p className="enseigne">Philo Flash</p>
       <h1 className="titre text-4xl">You have been invited to try Philo Flash.</h1>
-      <p>Philo Flash is a Socratic tutor for French high-school students preparing the philosophy essay of the baccalauréat. This link opens a demonstration account for you: no email, no password, full access for a few days. The interface is available in English; the dilemmas and the dialogue with Socrate are in French, the language of the exam.</p>
+      <p>Philo Flash is a Socratic tutor for French high-school students preparing the philosophy essay of the baccalauréat. This link opens a demonstration account for you: no email, no password, full access for a few days. The interface is in English, and ten dilemmas have been translated so that you can talk with Socrate in English; the other dilemmas are in French, the language of the exam.</p>
       <p lang="fr" className="note">Ce lien ouvre un compte de démonstration : sans email ni mot de passe, avec un accès complet pendant quelques jours.</p>
       <EntrerInvitation code={code} />
     </main>
