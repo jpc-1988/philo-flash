@@ -72,7 +72,7 @@ export async function garderSeance(supabase: Supa, userId: string, dilemmeId: nu
 }
 export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<string | null> {
   const { data } = await supabase.from('seances_en_cours').select('jeton, dilemme_id, jour').maybeSingle()
-  return data && data.dilemme_id === dilemmeId && data.jour === jourParis() ? data.jeton as string : null
+  return data && data.dilemme_id === dilemmeId ? data.jeton as string : null // reprise possible les jours suivants
 }
 export async function oublierSeance(supabase: Supa, userId: string) {
   const { error } = await supabase.from('seances_en_cours').delete().eq('user_id', userId)
