@@ -49,7 +49,6 @@ export default function Bienvenue() {
 
       <footer className="bloc note flex flex-wrap gap-x-5 gap-y-2">
         <Link href="/coulisses">Comment c&apos;est construit</Link>
-        <Link href="/behind-the-scenes">How it is built (English)</Link>
         <Link href="/tarifs">Formules</Link>
         <Link href="/legal">Mentions légales et confidentialité</Link>
       </footer>
