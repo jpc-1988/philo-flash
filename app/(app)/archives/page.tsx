@@ -6,7 +6,7 @@ import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { nomDeFamille as surname, nomsCanoniques } from '@/lib/auteurs-archives'
 
 // v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
-type Partie = { titre: string; argument: string; auteur: string; phrase_eleve?: string | null; exemple?: string | null; proposee?: boolean }
+type Partie = { titre?: string; argument: string; auteur: string; phrase_eleve?: string | null; exemple?: string | null; proposee?: boolean }
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +19,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient()
   const philosophes = vue === 'philosophes'
   const { l, t } = await traduction()
+  const deuxPoints = l === 'en' ? ':' : ' :'
   const P = (i: number) => `${t('Partie', 'Part')} ${i + 1}`
 
   const tab = (href: string, label: string, active: boolean) => (
@@ -83,14 +84,17 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                   return (
                     <details key={s.id} className="bloc" data-imprimable>
                       <summary className="cursor-pointer">
-                        <span className="note"><span className="imprime-seulement">{s.notion}</span>{new Date(s.date).toLocaleDateString(l === 'en' ? 'en-GB' : 'fr-FR')}</span>
+                        <span className="note"><span className="imprime-seulement">{s.notion}</span>{new Date(s.date).toLocaleDateString(l === 'en' ? 'en-GB' : 'fr-FR', l === 'en' ? { day: 'numeric', month: 'long', year: 'numeric' } : undefined)}</span>
                         <span className="block text-lg" style={{ color: 'var(--vert)' }}>{s.dilemme}</span>
                       </summary>
                       <div className="mt-3 flex flex-col gap-2 text-sm">
                         {plan?.problematique && <p><b>{t('Problématique :', 'Central question:')}</b> {plan.problematique}</p>}
                         {plan?.parties?.map((p, i) => 'phrase_eleve' in p
-                          ? <p key={i}><b>{P(i)} :</b> {p.phrase_eleve ? <>« {p.phrase_eleve} »{p.proposee ? t(' (proposée)', ' (suggested)') : ''}{p.exemple && <><br /><i>{t('Exemple :', 'Example:')} {p.exemple}</i></>}</> : <i>{t('à toi de la formuler', 'yours to write')}</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
-                          : <p key={i}><b>{P(i)} — {p.titre} :</b> {p.argument} <i>({p.auteur})</i></p>)}
+                          // La phrase brute de l'élève n'est montrée qu'en partie 3 (sa réponse finale), ou quand il n'existe pas de version rédigée.
+          ? <p key={i}><b>{P(i)}{p.titre ? ` — ${p.titre}` : ''}{deuxPoints}</b> {p.phrase_eleve
+              ? <>{p.exemple ?? <>« {p.phrase_eleve} »</>}{p.proposee ? t(' (proposée)', ' (suggested)') : ''}{p.exemple && i === 2 && <><br /><i>{t('Ce que tu as dit :', 'What you said:')}</i> « {p.phrase_eleve} »</>}</>
+              : <i>{t('à toi de la formuler', 'yours to write')}</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
+                          : <p key={i}><b>{P(i)} — {p.titre}{deuxPoints}</b> {p.argument} <i>({p.auteur})</i></p>)}
                         {s.exigence_bac && <p><b>{t('Attente du correcteur :', 'What the examiner expects:')}</b> {s.exigence_bac}</p>}
                         {s.point_fort && <p><b>{t('Point fort :', 'Strength:')}</b> {s.point_fort}</p>}
                         {s.point_a_travailler && <p><b>{t('À travailler :', 'To work on:')}</b> {s.point_a_travailler}</p>}

@@ -28,7 +28,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
       <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
       {commande === 'ok' && f?.status !== 'cancelling' && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
       <div className="bloc">
-        <p><b>{t('Email :', 'Email:')}</b> {user?.email ?? t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
+        <p><b>{t('Email :', 'Email:')}</b> {user?.email || t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
         <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
       </div>
 

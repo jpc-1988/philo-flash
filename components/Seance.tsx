@@ -29,7 +29,7 @@ const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
-export function Seance({ dilemme: dilemmeFr, demo = false }: { dilemme: Dilemme; demo?: boolean }) {
+export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = false }: { dilemme: Dilemme; demo?: boolean; anglaisPossible?: boolean }) {
   // Séance en anglais (compte invité, dilemme traduit) : le serveur renvoie alors le dilemme traduit.
   const [traduit, setTraduit] = useState<Dilemme | null>(null)
   const dilemme = traduit ?? dilemmeFr
@@ -113,7 +113,8 @@ export function Seance({ dilemme: dilemmeFr, demo = false }: { dilemme: Dilemme;
   const lienFort = 'bouton'
   return (
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
-      <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
+      {/* Séance peut-être en anglais : l'énoncé reste masqué jusqu'à la réponse du serveur, pour ne pas montrer le français une seconde. */}
+      <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)', visibility: anglaisPossible && !traduit && messages.length === 0 && !error ? 'hidden' : 'visible' }}>
         <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', en ? 'Socrate is an artificial intelligence: he can be wrong.' : 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')}</p>
         <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={dilemme.texte} petit /></div>
       </div>
