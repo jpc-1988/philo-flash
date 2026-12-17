@@ -11,12 +11,12 @@ const ITEMS = [
 export function BottomNav() {
   const pathname = usePathname()
   return (
-    <nav className="fixed bottom-0 inset-x-0 border-t border-[#6B1E2E]/15 bg-[#F5F0E8]">
-      <div className="mx-auto flex max-w-xl justify-around py-3">
+    <nav className="fixed bottom-0 inset-x-0 border-t border-[var(--filet)] bg-[var(--papier)]">
+      <div className="mx-auto flex max-w-[37rem] justify-between px-6 py-3">
         {ITEMS.map(({ href, label }) => {
           const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
           return (
-            <Link key={href} href={href} className="titre text-lg" style={{ color: active ? '#6B1E2E' : '#8B5E3C', fontWeight: active ? 700 : 500 }}>
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} style={{ color: active ? 'var(--vert)' : 'var(--gris)', textDecoration: active ? 'underline' : 'none', textDecorationThickness: '1.5px', textUnderlineOffset: '.22em' }}>
               {label}
             </Link>
           )

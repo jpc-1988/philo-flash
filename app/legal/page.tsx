@@ -10,8 +10,8 @@ const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">
 export default function LegalPage() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
-      <Link href="/" className="text-sm underline" style={{ color: '#8B5E3C' }}>← Retour</Link>
-      <h1 className="titre mt-4 text-3xl font-semibold" style={{ color: '#6B1E2E' }}>Mentions légales et confidentialité</h1>
+      <Link href="/" className="lien note">← Retour</Link>
+      <h1 className="titre mt-4 text-3xl">Mentions légales et confidentialité</h1>
       <p className="mt-2 text-sm italic">Dernière mise à jour : décembre 2026.</p>
 
       <h2 className="titre mt-6 text-2xl">Éditeur</h2>

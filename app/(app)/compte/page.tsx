@@ -20,18 +20,18 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="titre text-3xl font-semibold" style={{ color: '#6B1E2E' }}>Compte</h1>
-      {commande === 'ok' && <p className="rounded-xl p-4" style={{ background: '#DCCBB0' }}>Ta formule est active. Bon entraînement !</p>}
-      <div className="rounded-xl p-4" style={{ background: '#EDE6D6' }}>
+      <h1 className="titre text-3xl">Compte</h1>
+      {commande === 'ok' && <p className="bloc">Ta formule est active. Bon entraînement !</p>}
+      <div className="bloc">
         <p><b>Email :</b> {user?.email}</p>
         <p><b>Plans sauvegardés :</b> {count ?? 0}</p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl p-4" style={{ background: '#EDE6D6' }}>
-        <p className="titre text-xl font-semibold">Ma formule</p>
+      <div className="flex flex-col gap-3 bloc">
+        <p className="titre text-xl">Ma formule</p>
         {etat?.acces && offre ? (
           <>
-            <p><b>{offre.nom}</b> · {offre.prix} {offre.periode}{!PAIEMENT_REEL && ' (mode test, rien n’est débité)'}</p>
+            <p><b>{offre.nom}</b>, {offre.prix} {offre.periode}{!PAIEMENT_REEL && ' (mode test, rien n’est débité)'}</p>
             {f?.plan === 'pack' && <p>Accès jusqu&apos;au {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>Prochain renouvellement le {jour(f.fin)}.</p><BoutonResilier /></>}
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <p>Abonnement résilié. Ton accès reste ouvert jusqu&apos;au {jour(f.fin)}.</p>}
@@ -39,20 +39,20 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
         ) : (
           <>
             <p>Découverte : {etat ? `${etat.gratuites_restantes} dilemme${etat.gratuites_restantes > 1 ? 's' : ''} gratuit${etat.gratuites_restantes > 1 ? 's' : ''} restant${etat.gratuites_restantes > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.</p>
-            <Link href="/tarifs" className="titre self-start rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Voir les formules</Link>
+            <Link href="/tarifs" className="bouton self-start">Voir les formules</Link>
           </>
         )}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl p-4" style={{ background: '#EDE6D6' }}>
-        <p className="titre text-xl font-semibold">Mes données</p>
+      <div className="flex flex-col gap-3 bloc">
+        <p className="titre text-xl">Mes données</p>
         <p className="text-sm">Ta conversation est gardée le temps de la séance, pour que tu puisses la reprendre si tu es interrompu, puis effacée dès que ton plan est enregistré. Ton plan (qui reprend tes phrases) et tes fiches sont gardés jusqu&apos;à ce que tu les supprimes. Pendant la séance, tes messages sont transmis à Anthropic, qui génère les réponses.</p>
-        <a href="/api/export" className="self-start text-sm underline" style={{ color: '#8B5E3C' }}>Télécharger toutes mes données</a>
+        <a href="/api/export" className="self-start lien note">Télécharger toutes mes données</a>
         <SupprimerCompte />
       </div>
 
       <LogoutButton />
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: '#8B5E3C' }}>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: 'var(--gris)' }}>
         <Link href="/legal" className="underline">Mentions légales et confidentialité</Link>
         <Link href="/legal/cgv" className="underline">Conditions générales de vente</Link>
         <Link href="/coulisses" className="underline">Comment c&apos;est construit</Link>
