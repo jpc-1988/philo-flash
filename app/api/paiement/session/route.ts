@@ -17,7 +17,10 @@ export async function POST(req: Request) {
   if (!s) return Response.json({ simule: true })
 
   const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
-  if ((data as EtatAcces | null)?.acces) return new Response('Tu as déjà une formule en cours.', { status: 409 })
+  const etat = data as EtatAcces | null
+  // Seul changement permis avec une formule en cours : passer du mensuel au pack (le webhook arrête alors l'abonnement).
+  const versPack = offre.id === 'pack' && etat?.formule?.plan === 'mensuel' && !etat.invite
+  if (etat?.acces && !versPack) return new Response('Tu as déjà une formule en cours.', { status: 409 })
 
   const origine = new URL(req.url).origin
   const abonnement = offre.id === 'mensuel'

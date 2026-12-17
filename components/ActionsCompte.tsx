@@ -33,6 +33,26 @@ export function BoutonResilier() {
   )
 }
 
+/** Reprise d'un abonnement mensuel résilié dont le mois payé n'est pas terminé. */
+export function BoutonReprendre() {
+  const router = useRouter()
+  const [etat, setEtat] = useState<'repos' | 'envoi' | 'erreur'>('repos')
+  const t = useT()
+  async function reprendre() {
+    setEtat('envoi')
+    const r = await fetch('/api/paiement/reprendre', { method: 'POST' }).catch(() => null)
+    if (!r?.ok) return setEtat('erreur')
+    if ((await r.json()).simule) return router.push('/paiement?offre=mensuel')
+    setEtat('repos'); router.refresh()
+  }
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <button onClick={reprendre} disabled={etat === 'envoi'} className="bouton bouton-petit">{t('Reprendre mon abonnement', 'Resume my subscription')}</button>
+      <p className="note">{etat === 'erreur' ? t('La reprise n’a pas pu être enregistrée. Réessaie.', 'The subscription could not be resumed. Try again.') : t('Aucun paiement maintenant : le renouvellement mensuel reprend à l’échéance.', 'No payment now: monthly renewal starts again at the end of the paid month.')}</p>
+    </div>
+  )
+}
+
 /** Suppression d'un plan sauvegardé et de ses fiches. */
 export function BoutonSupprimerPlan({ id }: { id: string }) {
   const router = useRouter()
