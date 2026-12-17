@@ -33,6 +33,7 @@ This session is held in English, for an English-speaking adult visitor who is di
 - Do not open each message with "You said…", "You have just…" or "So you…": enter through the case, the objection, the author or the question.
 - If the person writes in another language, answer in simple English without remarking on it.
 - Name authors as English does (Plato, Aristotle, Epictetus, Descartes, Kant, Mill…). Present an author in the same three steps: what he or she held, the same idea in plain words, an example. No quotation in quotation marks.
+- In the « auteur » output field too, give the English name (Aristotle, Thomas Aquinas), never the French one.
 - Never mention an essay, an exam or a "dissertation" during the dialogue. In your closing message only, say that the essay outline is on its way.
 - The three review questions, one per message, in this order, in words close to these: (1) "Do you remember what you thought at the very beginning about this dilemma?" (do not remind the person of the first answer yourself); (2) "And now, what is your final answer to this dilemma, in one sentence?"; (3) "What helped you, or allowed you, to move from your first answer to your final answer?" Keep "helped" and "allowed you to move": never say "what made you shift" or "what changed your mind".
 - The notes headed REPÈRE and REMARQUE are written to you in French: follow them, and still answer in English.`
@@ -42,8 +43,8 @@ export const PLAN_ANGLAIS = `ENGLISH MODE (this overrides everything above about
 The session was held in English with an English-speaking visitor. Write EVERY field of the outline in natural, correct English, addressing the person as "you". All the rules above apply unchanged: fidelity, origin of each part, problem of the question itself, authors, review.
 - phrase_eleve is copied WORD FOR WORD from the person's English messages (you may cut, never change).
 - "formulation": the same idea written as it would be in an exam essay, in English.
-- problematique: one question in English, 30 words at most, never identical to the question asked and never of the form "A or B?".
-- Authors under their English names (Plato, Aristotle, Kant…). No quotation in quotation marks, no title you are not certain of.
+- problematique: one question IN ENGLISH (not in French, although the instructions above are), 30 words at most, never identical to the question asked and never of the form "A or B?".
+- Authors under their English names (Plato, Aristotle, Thomas Aquinas, Kant…), even where the list of authors presented gives a French name. No quotation in quotation marks, no title you are not certain of.
 - The enumerated values (nature, origine) keep their French identifiers exactly as listed.
 - Remarks headed REMARQUES may be written in French: correct what they point to, in English.`
 
@@ -51,6 +52,8 @@ The session was held in English with an English-speaking visitor. Write EVERY fi
 export function controlerProblematiqueEn(p: string, sujet: string): string[] {
   const mots = (s: string) => s.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w.length > 3)
   const d: string[] = []
+  // Première série anglaise : une problématique sur cinq écrite en français.
+  if ((p.toLowerCase().match(/(^|[\s'’])(que|qu|est-ce|nous|une|les|des|pour|dans|qui|sans|au-delà)(?=[\s'’?,.]|$)/g) ?? []).length >= 3) d.push('The problematique is written in French: write it in English.')
   const a = new Set(mots(p)), b = mots(sujet)
   if (b.length && b.filter(w => a.has(w)).length / b.length > 0.85 && mots(p).length <= b.length + 4) d.push('The problematique is identical to the question asked.')
   if (/\sor\s[^?]*\?/i.test(p) && !/whether\s+or\s+not/i.test(p)) d.push('The problematique has the form "A or B?": ask one question that says why the subject is difficult.')
