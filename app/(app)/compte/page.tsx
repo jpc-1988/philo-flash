@@ -21,15 +21,17 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titre text-3xl">Compte</h1>
-      {commande === 'ok' && <p className="bloc">Ta formule est active. Bon entraînement !</p>}
+      {commande === 'ok' && <p className="bloc">{etat?.acces ? 'Ta formule est active. Bon entraînement !' : 'Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.'}</p>}
       <div className="bloc">
-        <p><b>Email :</b> {user?.email}</p>
+        <p><b>Email :</b> {user?.email ?? 'compte de démonstration, sans email'}</p>
         <p><b>Plans sauvegardés :</b> {count ?? 0}</p>
       </div>
 
       <div className="flex flex-col gap-3 bloc">
         <p className="titre text-xl">Ma formule</p>
-        {etat?.acces && offre ? (
+        {etat?.invite ? (
+          <p>{etat.acces ? `Accès invité, complet et gratuit, jusqu’au ${jour(f?.fin ?? null)}.` : 'Ton accès invité est terminé. Merci de ta visite.'}</p>
+        ) : etat?.acces && offre ? (
           <>
             <p><b>{offre.nom}</b>, {offre.prix} {offre.periode}{!PAIEMENT_REEL && ' (mode test, rien n’est débité)'}</p>
             {f?.plan === 'pack' && <p>Accès jusqu&apos;au {jour(f.fin)}.</p>}

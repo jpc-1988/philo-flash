@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 // Pages publiques : connexion, pages légales, tarifs, coulisses. Tout le reste exige une connexion.
 // Un visiteur non connecté qui arrive sur / voit la page de présentation (/bienvenue).
-const PUBLIC = ['/login', '/auth', '/legal', '/tarifs', '/coulisses', '/behind-the-scenes', '/bienvenue']
+const PUBLIC = ['/login', '/auth', '/legal', '/tarifs', '/coulisses', '/behind-the-scenes', '/bienvenue', '/invitation', '/api/paiement/webhook']
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(

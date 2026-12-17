@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   paiement: 'Tu as utilisé tes dilemmes gratuits.',
   limite_jour: "Tu as un autre dilemme en cours. Termine-le d'abord : il t'attend sur la page d'accueil.",
   deja_fait: "Tu as déjà fait ton dilemme du jour. Ton plan t'attend dans tes archives.",
+  complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
   demo_limite: "La démonstration est limitée à une séance par jour. Crée un compte pour continuer : tes trois premiers dilemmes sont gratuits.",
   demo_complet: "La démonstration a atteint son plafond de visiteurs pour aujourd'hui. Reviens demain, ou crée un compte : tes trois premiers dilemmes sont gratuits.",
