@@ -99,7 +99,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
   return (
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
       <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
-        <p className="note">{dilemme.notion}{demo && ', démonstration sans compte'}</p>
+        <p className="note">{dilemme.notion}. Socrate est une intelligence artificielle : il peut se tromper.</p>
         <TitreDilemme texte={dilemme.texte} petit />
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5">
