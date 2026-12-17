@@ -57,7 +57,7 @@ export default function LoginPage() {
         )}
         {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
         {info && <p className="text-sm" style={{ color: 'var(--gris)' }}>{info}</p>}
-        <button disabled={busy} className="lien lien-fort" style={{ opacity: busy ? .6 : 1 }}>
+        <button disabled={busy} className="bouton" style={{ opacity: busy ? .6 : 1 }}>
           {mode === 'login' ? 'Se connecter' : 'Créer un compte'}
         </button>
       </form>

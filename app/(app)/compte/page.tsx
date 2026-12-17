@@ -39,7 +39,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
         ) : (
           <>
             <p>Découverte : {etat ? `${etat.gratuites_restantes} dilemme${etat.gratuites_restantes > 1 ? 's' : ''} gratuit${etat.gratuites_restantes > 1 ? 's' : ''} restant${etat.gratuites_restantes > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.</p>
-            <Link href="/tarifs" className="lien lien-fort self-start">Voir les formules</Link>
+            <Link href="/tarifs" className="bouton self-start">Voir les formules</Link>
           </>
         )}
       </div>

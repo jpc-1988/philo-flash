@@ -42,7 +42,7 @@ function Paiement() {
         <span>Je demande à accéder au service tout de suite, sans attendre la fin du délai de rétractation de 14 jours, et je reconnais qu&apos;en cas de rétractation je devrai payer la part du service déjà fournie.</span>
       </label>
       {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
-      <button onClick={valider} disabled={!majeur || !immediat || busy} className="lien lien-fort" style={{ opacity: !majeur || !immediat || busy ? .5 : 1 }}>
+      <button onClick={valider} disabled={!majeur || !immediat || busy} className="bouton" style={{ opacity: !majeur || !immediat || busy ? .5 : 1 }}>
         {PAIEMENT_REEL ? 'Commander avec obligation de paiement' : 'Valider la commande (test, sans paiement)'}
       </button>
       <Link href="/tarifs" className="text-center lien note">Changer de formule</Link>

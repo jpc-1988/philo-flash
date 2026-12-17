@@ -94,7 +94,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
     } finally { setLoading(false) }
   }
 
-  const lienFort = 'lien lien-fort'
+  const lienFort = 'bouton'
   return (
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
       <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
@@ -133,7 +133,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
       {!termine && (
         <form onSubmit={e => { e.preventDefault(); send() }} className="flex items-end gap-4 border-t px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
           <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder="Écris ta réponse…" aria-label="Ta réponse" className="champ flex-1 resize-none" />
-          <button disabled={loading || !jeton} className="lien">Envoyer</button>
+          <button disabled={loading || !jeton} className="bouton bouton-petit">Envoyer</button>
         </form>
       )}
     </div>

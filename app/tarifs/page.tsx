@@ -22,7 +22,7 @@ export default function Tarifs() {
           <p className="titre text-2xl">{o.nom} <span className="note block">{o.prix} {o.periode}</span></p>
           <p className="mt-1">{o.resume}</p>
           <ul className="mt-2 list-disc pl-5 text-sm">{o.details.map(x => <li key={x}>{x}</li>)}</ul>
-          <Link href={`/paiement?offre=${o.id}`} className="lien lien-fort mt-4 block">Choisir {o.nom}</Link>
+          <Link href={`/paiement?offre=${o.id}`} className="bouton mt-5">Choisir {o.nom}</Link>
         </div>
       ))}
       <p className="text-sm" style={{ color: 'var(--gris)' }}>

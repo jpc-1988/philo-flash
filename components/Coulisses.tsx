@@ -116,7 +116,7 @@ export function Coulisses({ langue }: { langue: 'fr' | 'en' }) {
         <ul className="mt-2 list-disc pl-5">{c.limites.map(l => <li key={l} className="mt-1">{l}</li>)}</ul>
       </section>
       <p className="text-sm" style={{ color: 'var(--gris)' }}>Next.js, TypeScript, Supabase (Postgres, RLS), Vercel, Claude API (Haiku 5.5, Sonnet 5.5, Opus 5.5), GitHub Actions</p>
-      <Link href="/demo" className="lien lien-fort">{c.essayer}</Link>
+      <Link href="/demo" className="bouton">{c.essayer}</Link>
     </main>
   )
 }

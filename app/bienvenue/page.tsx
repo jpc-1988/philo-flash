@@ -19,8 +19,8 @@ export default function Bienvenue() {
       <header className="marge">
         <p className="enseigne mb-5">Philo Flash</p>
         <TitreDilemme texte={d.texte} />
-        <p className="mt-6"><Link href="/demo" className="lien lien-fort">Répondre à Socrate, sans compte</Link></p>
-        <p className="note">ou <Link href="/login">créer un compte ou me connecter</Link></p>
+        <p className="mt-7"><Link href="/demo" className="bouton">Répondre à Socrate</Link></p>
+        <p className="note mt-4">sans compte, ou <Link href="/login">créer un compte ou me connecter</Link></p>
         <p className="note mt-6">Le dilemme du jour, sur {d.notion.toLowerCase()}. {GRATUITES} dilemmes gratuits avec un compte, <Link href="/tarifs">voir les formules</Link>.</p>
       </header>
 

@@ -23,19 +23,19 @@ export default async function HomePage() {
         {fait ? (
           <>
             <p>Tu as fait ton dilemme du jour. Le prochain arrive demain.</p>
-            <Link href="/archives" className="lien lien-fort mt-2">Relire mon plan</Link>
+            <Link href="/archives" className="bouton mt-4">Relire mon plan</Link>
           </>
         ) : bloque ? (
           <>
             <p>Tu as utilisé tes {GRATUITES} dilemmes gratuits. Pour continuer à t&apos;entraîner chaque jour, choisis une formule.</p>
-            <Link href="/tarifs" className="lien lien-fort mt-2">Voir les formules</Link>
+            <Link href="/tarifs" className="bouton mt-4">Voir les formules</Link>
           </>
         ) : (
           <>
-            <Link href={`/chat?id=${autre ? etat!.aujourdhui!.dilemme_id : d.id}`} className="lien lien-fort">
+            <Link href={`/chat?id=${autre ? etat!.aujourdhui!.dilemme_id : d.id}`} className="bouton">
               {etat?.aujourdhui ? 'Reprendre mon dilemme' : 'Donner ma première réponse'}
             </Link>
-            <p className="note">Une discussion avec Socrate. À la fin, tu repars avec ton plan en trois parties.</p>
+            <p className="note mt-4">Une discussion avec Socrate. À la fin, tu repars avec ton plan en trois parties.</p>
           </>
         )}
       </div>

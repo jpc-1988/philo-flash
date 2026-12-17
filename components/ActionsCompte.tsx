@@ -14,7 +14,7 @@ export function BoutonResilier() {
     <div className="flex flex-col gap-2">
       <p className="text-sm">{etape === 'erreur' ? 'La résiliation n’a pas pu être enregistrée. Réessaie.' : 'Ton accès reste ouvert jusqu’à la fin du mois payé, puis l’abonnement s’arrête. Confirmer ?'}</p>
       <div className="flex gap-6">
-        <button onClick={async () => { const { error } = await createClient().rpc('resilier_demo'); if (error) setEtape('erreur'); else { setEtape('repos'); router.refresh() } }} className={contour}>Oui, résilier</button>
+        <button onClick={async () => { const { error } = await createClient().rpc('resilier_demo'); if (error) setEtape('erreur'); else { setEtape('repos'); router.refresh() } }} className="bouton bouton-petit">Oui, résilier</button>
         <button onClick={() => setEtape('repos')} className={contour}>Annuler</button>
       </div>
     </div>
@@ -52,7 +52,7 @@ export function SupprimerCompte() {
           const { error } = await supabase.rpc('supprimer_mon_compte')
           if (error) return setError('La suppression a échoué. Réessaie ou écris-nous.')
           await supabase.auth.signOut(); router.push('/'); router.refresh()
-        }} className={contour}>Supprimer définitivement</button>
+        }} className="bouton bouton-petit">Supprimer définitivement</button>
         <button onClick={() => { setOuvert(false); setMot('') }} className={contour}>Annuler</button>
       </div>
     </div>
