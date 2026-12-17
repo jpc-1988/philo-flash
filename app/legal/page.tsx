@@ -6,6 +6,9 @@ export const metadata = { title: 'Mentions légales — Philo Flash' }
 const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
 // L'email de contact se règle dans Vercel (NEXT_PUBLIC_CONTACT_EMAIL), sans toucher au code.
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
+// Représentant dans l'Union (RGPD, art. 27) : affiché seulement quand les deux variables sont réglées dans Vercel.
+const REP_NOM = process.env.NEXT_PUBLIC_REPRESENTANT_NOM?.trim()
+const REP_EMAIL = process.env.NEXT_PUBLIC_REPRESENTANT_EMAIL?.trim()
 const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">{EMAIL}</a> : <A>[email de contact]</A>
 
 export default async function LegalPage() {
@@ -29,6 +32,12 @@ export default async function LegalPage() {
       <h2 className="titre mt-6 text-2xl">Données personnelles</h2>
       <p>Responsable du traitement : l&apos;éditeur ci-dessus, qui réside aux États-Unis. Les données sont hébergées aux États-Unis. Données enregistrées : adresse email, mot de passe (chiffré, jamais lisible), les plans et fiches générés (le plan reprend certaines de tes phrases), la date de tes séances et ta formule. La conversation en cours est gardée tant que le dilemme n&apos;est pas terminé, y compris d&apos;un jour à l&apos;autre, pour pouvoir la reprendre, puis effacée dès que le plan est enregistré. Ses messages sont transmis à Anthropic pour générer les réponses. Finalités : fournir le service et conserver tes archives. Base légale : exécution du service que tu demandes.</p>
       <p className="mt-2">Prestataires qui traitent tes données : Anthropic (génération des réponses : le texte de tes messages lui est envoyé), Supabase (base de données et connexion) et Vercel (hébergement), tous situés aux États-Unis. Si tu passes par la page de paiement, Stripe reçoit ton adresse email et les informations de paiement que tu saisis chez lui ; Philo Flash ne voit jamais ton numéro de carte. Tes messages ne sont pas vendus.</p>
+      {REP_NOM && REP_EMAIL && (
+        <>
+          <p className="mt-2">Représentant dans l&apos;Union européenne (article 27 du RGPD) : l&apos;éditeur n&apos;étant pas établi dans l&apos;Union européenne, il a désigné comme représentant {REP_NOM}, établi en France, <a href={`mailto:${REP_EMAIL}`} className="underline">{REP_EMAIL}</a>. Tu peux lui adresser toute question sur tes données personnelles, en plus ou à la place de l&apos;éditeur.</p>
+          {en && <p lang="en" className="marge-grise note mt-2">Representative in the European Union (GDPR, Article 27): {REP_NOM}, established in France, <a href={`mailto:${REP_EMAIL}`} className="underline">{REP_EMAIL}</a>. You may contact the representative about your personal data, in addition to or instead of the publisher.</p>}
+        </>
+      )}
       <p className="mt-2">Durée de conservation : tant que ton compte existe. Depuis la page Compte, tu peux à tout moment télécharger toutes tes données, supprimer un plan, ou supprimer ton compte et toutes tes données. Tu peux aussi écrire à <Contact />. Droits : accès, rectification, effacement, limitation, opposition, portabilité. En cas de difficulté, tu peux saisir la CNIL (cnil.fr).</p>
       <p className="mt-2">Le service est réservé aux personnes de plus de 15 ans (âge du consentement numérique en France).</p>
       <p className="mt-2">Protection des élèves mineurs : l&apos;inscription demande de confirmer avoir plus de 15 ans ; chaque séance rappelle que Socrate est une intelligence artificielle ; un message qui évoque un danger interrompt la séance et affiche des numéros d&apos;aide ; aucune publicité, aucun profilage, aucune revente de données ; aucune police, image ou mesure d&apos;audience n&apos;est chargée depuis un service tiers.</p>
