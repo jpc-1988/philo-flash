@@ -394,9 +394,11 @@ async function seancesV4(liste: string, stamp: string, conc: number) {
   const cfg4 = { dialogue: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 6000 }, plan: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 12000 }, v3: CFG }
   const graine = liste.match(/graine=(\d+)/)?.[1]
   const noms = liste.replace(/graine=\d+/, '').split(/[\s,]+/).filter(Boolean)
-  for (const p of noms) if (!PROFILES[p]) throw new Error(`profil inconnu : ${p}`)
+  // « profil@12 » impose le dilemme d'indice 12 : sert à rejouer un profil sur le même dilemme qu'une série précédente.
+  const paires = noms.map(n => { const [profil, idx] = n.split('@'); return { profil, idx: idx === undefined ? null : Number(idx) } })
+  for (const p of paires) if (!PROFILES[p.profil]) throw new Error(`profil inconnu : ${p.profil}`)
   const tous = ALL_DILEMMES
-  const taches = noms.map((profil, i) => ({ profil, d: tous[(i * 7 + Number(graine ?? arg('seed', '3'))) % tous.length] }))
+  const taches = paires.map(({ profil, idx }, i) => ({ profil, d: tous[(idx ?? i * 7 + Number(graine ?? arg('seed', '3'))) % tous.length] }))
   const sorties: string[] = new Array(taches.length); let total = 0
   let suivant = 0
   await Promise.all(Array.from({ length: Math.min(conc, taches.length) }, async () => {
