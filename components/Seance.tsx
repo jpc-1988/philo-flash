@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { PlanView, type Plan } from '@/components/PlanView'
 import { TitreDilemme } from '@/components/TitreDilemme'
 
@@ -107,7 +108,7 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
         ))}
         {loading && <p className="note italic">Socrate réfléchit…</p>}
         {planLoading && <p className="note italic">Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.</p>}
-        {plan && <PlanView plan={plan} />}
+        {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>Imprimer ou enregistrer ce plan en PDF</BoutonImprimer></div>}
         <div className="mt-5 flex flex-col items-start gap-2">
           {plan && !demo && <p className="note">{sauvegarde ? 'Ton plan et tes fiches sont enregistrés dans tes archives.' : "Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le."}</p>}
           {plan && demo && (

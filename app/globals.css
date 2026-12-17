@@ -36,3 +36,21 @@ h1.titre, h2.titre, h3.titre, .vert { color:var(--vert); }
 .replique-eleve { color:var(--vert); padding-left:1.6rem; text-indent:-1.6rem; }
 .replique-eleve::before { content:'— '; }
 }
+
+/* Impression et export PDF : seule la partie choisie (classe a-imprimer, posée par components/BoutonImprimer.tsx) sort sur le papier. */
+.imprime-seulement { display:none; }
+@media print {
+  @page { margin:18mm 16mm; }
+  body { background:#fff; font-size:11.5pt; }
+  nav, .non-imprime, button { display:none !important; }
+  .imprime-seulement { display:block; }
+  body.impression-ciblee * { visibility:hidden; }
+  body.impression-ciblee .a-imprimer, body.impression-ciblee .a-imprimer * { visibility:visible; }
+  body.impression-ciblee .a-imprimer { position:absolute; left:0; top:0; width:100%; }
+  #tous-les-plans.a-imprimer summary .imprime-seulement { display:none; } /* la notion est déjà en intertitre */
+  .h-dvh { height:auto !important; } .overflow-y-auto { overflow:visible !important; }
+  details, .bloc { break-inside:avoid; }
+  summary { list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  a { text-decoration:none; color:inherit; }
+}
