@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { traduction } from '@/lib/langue-serveur'
 import { LogoutButton } from '@/components/LogoutButton'
 import { BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
-import { GRATUITES, OFFRES, PAIEMENT_REEL, type EtatAcces } from '@/lib/offres'
+import { GRATUITES, OFFRES, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
 
-const jour = (d: string | null) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : ''
+const jourDans = (locale: string) => (d: string | null) => d ? new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : ''
 
 export default async function ComptePage({ searchParams }: { searchParams: Promise<{ commande?: string }> }) {
   const { commande } = await searchParams
@@ -17,47 +18,53 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   const etat = data as EtatAcces | null
   const f = etat?.formule
   const offre = OFFRES.find(o => o.id === f?.plan)
+  const { l, t } = await traduction()
+  const jour = jourDans(l === 'en' ? 'en-GB' : 'fr-FR')
+  const x = offre && textesOffre(offre, l)
+  const r = etat?.gratuites_restantes ?? 0
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="titre text-3xl">Compte</h1>
-      {commande === 'ok' && <p className="bloc">{etat?.acces ? 'Ta formule est active. Bon entraînement !' : 'Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.'}</p>}
+      <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
+      {commande === 'ok' && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
       <div className="bloc">
-        <p><b>Email :</b> {user?.email ?? 'compte de démonstration, sans email'}</p>
-        <p><b>Plans sauvegardés :</b> {count ?? 0}</p>
+        <p><b>{t('Email :', 'Email:')}</b> {user?.email ?? t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
+        <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
       </div>
 
       <div className="flex flex-col gap-3 bloc">
-        <p className="titre text-xl">Ma formule</p>
+        <p className="titre text-xl">{t('Ma formule', 'My plan')}</p>
         {etat?.invite ? (
-          <p>{etat.acces ? `Accès invité, complet et gratuit, jusqu’au ${jour(f?.fin ?? null)}.` : 'Ton accès invité est terminé. Merci de ta visite.'}</p>
-        ) : etat?.acces && offre ? (
+          <p>{etat.acces ? (l === 'en' ? `Guest access, complete and free, until ${jour(f?.fin ?? null)}.` : `Accès invité, complet et gratuit, jusqu’au ${jour(f?.fin ?? null)}.`) : t('Ton accès invité est terminé. Merci de ta visite.', 'Your guest access has ended. Thank you for visiting.')}</p>
+        ) : etat?.acces && offre && x ? (
           <>
-            <p><b>{offre.nom}</b>, {offre.prix} {offre.periode}{!PAIEMENT_REEL && ' (mode test, rien n’est débité)'}</p>
-            {f?.plan === 'pack' && <p>Accès jusqu&apos;au {jour(f.fin)}.</p>}
-            {f?.plan === 'mensuel' && f.status === 'active' && <><p>Prochain renouvellement le {jour(f.fin)}.</p><BoutonResilier /></>}
-            {f?.plan === 'mensuel' && f.status === 'cancelling' && <p>Abonnement résilié. Ton accès reste ouvert jusqu&apos;au {jour(f.fin)}.</p>}
+            <p><b>{x.nom}</b>, {offre.prix} {x.periode}{!PAIEMENT_REEL && t(' (mode test, rien n’est débité)', ' (test mode, nothing is charged)')}</p>
+            {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
+            {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
+            {f?.plan === 'mensuel' && f.status === 'cancelling' && <p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p>}
           </>
         ) : (
           <>
-            <p>Découverte : {etat ? `${etat.gratuites_restantes} dilemme${etat.gratuites_restantes > 1 ? 's' : ''} gratuit${etat.gratuites_restantes > 1 ? 's' : ''} restant${etat.gratuites_restantes > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.</p>
-            <Link href="/tarifs" className="bouton self-start">Voir les formules</Link>
+            <p>{l === 'en'
+              ? `Discovery: ${etat ? `${r} of ${GRATUITES} free dilemmas left` : `${GRATUITES} free dilemmas`}.`
+              : `Découverte : ${etat ? `${r} dilemme${r > 1 ? 's' : ''} gratuit${r > 1 ? 's' : ''} restant${r > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.`}</p>
+            <Link href="/tarifs" className="bouton self-start">{t('Voir les formules', 'See the plans')}</Link>
           </>
         )}
       </div>
 
       <div className="flex flex-col gap-3 bloc">
-        <p className="titre text-xl">Mes données</p>
-        <p className="text-sm">Ta conversation est gardée le temps de la séance, pour que tu puisses la reprendre si tu es interrompu, puis effacée dès que ton plan est enregistré. Ton plan (qui reprend tes phrases) et tes fiches sont gardés jusqu&apos;à ce que tu les supprimes. Pendant la séance, tes messages sont transmis à Anthropic, qui génère les réponses.</p>
-        <a href="/api/export" className="self-start lien note">Télécharger toutes mes données</a>
+        <p className="titre text-xl">{t('Mes données', 'My data')}</p>
+        <p className="text-sm">{t('Ta conversation est gardée tant que le dilemme n’est pas terminé, pour que tu puisses la reprendre, puis effacée dès que ton plan est enregistré. Ton plan (qui reprend tes phrases) et tes fiches sont gardés jusqu’à ce que tu les supprimes. Pendant la séance, tes messages sont transmis à Anthropic, qui génère les réponses.', 'Your conversation is kept until the dilemma is finished, so that you can resume it, then erased as soon as your outline is saved. Your outline (which quotes your sentences) and your author notes are kept until you delete them. During the session your messages are sent to Anthropic, which generates the replies.')}</p>
+        <a href="/api/export" className="self-start lien note">{t('Télécharger toutes mes données', 'Download all my data')}</a>
         <SupprimerCompte />
       </div>
 
       <LogoutButton />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: 'var(--gris)' }}>
-        <Link href="/legal" className="underline">Mentions légales et confidentialité</Link>
-        <Link href="/legal/cgv" className="underline">Conditions générales de vente</Link>
-        <Link href="/coulisses" className="underline">Comment c&apos;est construit</Link>
+        <Link href="/legal" className="underline">{t('Mentions légales et confidentialité', 'Legal notice and privacy')}</Link>
+        <Link href="/legal/cgv" className="underline">{t('Conditions générales de vente', 'Terms of sale')}</Link>
+        <Link href={l === 'en' ? '/behind-the-scenes' : '/coulisses'} className="underline">{t('Comment c’est construit', 'How it is built')}</Link>
       </div>
     </div>
   )

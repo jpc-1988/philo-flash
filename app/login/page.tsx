@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useT } from '@/components/Langue'
 
 export default function LoginPage() {
   const router = useRouter()
+  const t = useT()
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,15 +20,15 @@ export default function LoginPage() {
     e.preventDefault()
     setError(''); setInfo('')
     if (mode === 'signup') {
-      if (password.length < 8) return setError('Le mot de passe doit contenir au moins 8 caractères.')
-      if (password !== confirm) return setError('Les mots de passe ne correspondent pas.')
-      if (!age) return setError('Tu dois confirmer avoir plus de 15 ans.')
+      if (password.length < 8) return setError(t('Le mot de passe doit contenir au moins 8 caractères.', 'The password must be at least 8 characters long.'))
+      if (password !== confirm) return setError(t('Les mots de passe ne correspondent pas.', 'The passwords do not match.'))
+      if (!age) return setError(t('Tu dois confirmer avoir plus de 15 ans.', 'You must confirm that you are over 15.'))
     }
     setBusy(true)
     const supabase = createClient()
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setError('Email ou mot de passe incorrect.')
+      if (error) setError(t('Email ou mot de passe incorrect.', 'Wrong email or password.'))
       else { router.push('/'); router.refresh() }
     } else {
       const { error } = await supabase.auth.signUp({
@@ -34,7 +36,7 @@ export default function LoginPage() {
         options: { emailRedirectTo: `${location.origin}/auth/callback` },
       })
       if (error) setError(error.message)
-      else setInfo('Vérifie tes emails pour confirmer ton compte.')
+      else setInfo(t('Vérifie tes emails pour confirmer ton compte.', 'Check your inbox to confirm your account.'))
     }
     setBusy(false)
   }
@@ -45,25 +47,25 @@ export default function LoginPage() {
       <h1 className="titre text-[2.3rem]">Philo Flash</h1>
       <form onSubmit={submit} className="marge flex w-full flex-col items-start gap-4">
         <input className={input} type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
-        <input className={input} type="password" placeholder="Mot de passe" value={password} onChange={e => setPassword(e.target.value)} required />
+        <input className={input} type="password" placeholder={t('Mot de passe', 'Password')} value={password} onChange={e => setPassword(e.target.value)} required />
         {mode === 'signup' && (
           <>
-            <input className={input} type="password" placeholder="Confirme le mot de passe" value={confirm} onChange={e => setConfirm(e.target.value)} required />
+            <input className={input} type="password" placeholder={t('Confirme le mot de passe', 'Confirm the password')} value={confirm} onChange={e => setConfirm(e.target.value)} required />
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={age} onChange={e => setAge(e.target.checked)} className="mt-1" />
-              J&apos;ai plus de 15 ans
+              {t('J’ai plus de 15 ans', 'I am over 15')}
             </label>
           </>
         )}
         {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
         {info && <p className="text-sm" style={{ color: 'var(--gris)' }}>{info}</p>}
         <button disabled={busy} className="bouton" style={{ opacity: busy ? .6 : 1 }}>
-          {mode === 'login' ? 'Se connecter' : 'Créer un compte'}
+          {mode === 'login' ? t('Se connecter', 'Sign in') : t('Créer un compte', 'Create an account')}
         </button>
       </form>
-      <p className="text-xs" style={{ color: 'var(--gris)' }}><a href="/legal" className="underline">Mentions légales et confidentialité</a></p>
+      <p className="text-xs" style={{ color: 'var(--gris)' }}><a href="/legal" className="underline">{t('Mentions légales et confidentialité', 'Legal notice and privacy')}</a></p>
       <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }} className="lien note">
-        {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'Déjà un compte ? Se connecter'}
+        {mode === 'login' ? t('Pas encore de compte ? Créer un compte', 'No account yet? Create one') : t('Déjà un compte ? Se connecter', 'Already have an account? Sign in')}
       </button>
     </main>
   )

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useT } from '@/components/Langue'
 
 const contour = 'lien'
 
@@ -19,13 +20,14 @@ async function resilier(immediat = false): Promise<boolean> {
 export function BoutonResilier() {
   const router = useRouter()
   const [etape, setEtape] = useState<'repos' | 'confirmer' | 'erreur'>('repos')
-  if (etape === 'repos') return <button onClick={() => setEtape('confirmer')} className={contour}>Résilier mon abonnement</button>
+  const t = useT()
+  if (etape === 'repos') return <button onClick={() => setEtape('confirmer')} className={contour}>{t('Résilier mon abonnement', 'Cancel my subscription')}</button>
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">{etape === 'erreur' ? 'La résiliation n’a pas pu être enregistrée. Réessaie.' : 'Ton accès reste ouvert jusqu’à la fin du mois payé, puis l’abonnement s’arrête. Confirmer ?'}</p>
+      <p className="text-sm">{etape === 'erreur' ? t('La résiliation n’a pas pu être enregistrée. Réessaie.', 'The cancellation could not be recorded. Try again.') : t('Ton accès reste ouvert jusqu’à la fin du mois payé, puis l’abonnement s’arrête. Confirmer ?', 'Your access stays open until the end of the paid month, then the subscription stops. Confirm?')}</p>
       <div className="flex gap-6">
-        <button onClick={async () => { if (await resilier()) { setEtape('repos'); router.refresh() } else setEtape('erreur') }} className="bouton bouton-petit">Oui, résilier</button>
-        <button onClick={() => setEtape('repos')} className={contour}>Annuler</button>
+        <button onClick={async () => { if (await resilier()) { setEtape('repos'); router.refresh() } else setEtape('erreur') }} className="bouton bouton-petit">{t('Oui, résilier', 'Yes, cancel it')}</button>
+        <button onClick={() => setEtape('repos')} className={contour}>{t('Annuler', 'Keep it')}</button>
       </div>
     </div>
   )
@@ -35,11 +37,12 @@ export function BoutonResilier() {
 export function BoutonSupprimerPlan({ id }: { id: string }) {
   const router = useRouter()
   const [confirmer, setConfirmer] = useState(false)
-  if (!confirmer) return <button onClick={() => setConfirmer(true)} className="self-start lien note">Supprimer ce plan</button>
+  const t = useT()
+  if (!confirmer) return <button onClick={() => setConfirmer(true)} className="self-start lien note">{t('Supprimer ce plan', 'Delete this outline')}</button>
   return (
-    <p className="text-sm">Supprimer ce plan et ses fiches ?{' '}
-      <button onClick={async () => { await createClient().rpc('supprimer_seance', { p_id: id }); router.refresh() }} className="lien">Oui, supprimer</button>{' · '}
-      <button onClick={() => setConfirmer(false)} className="underline">Annuler</button>
+    <p className="text-sm">{t('Supprimer ce plan et ses fiches ?', 'Delete this outline and its author notes?')}{' '}
+      <button onClick={async () => { await createClient().rpc('supprimer_seance', { p_id: id }); router.refresh() }} className="lien">{t('Oui, supprimer', 'Yes, delete')}</button>{' · '}
+      <button onClick={() => setConfirmer(false)} className="underline">{t('Annuler', 'Cancel')}</button>
     </p>
   )
 }
@@ -50,22 +53,24 @@ export function SupprimerCompte() {
   const [ouvert, setOuvert] = useState(false)
   const [mot, setMot] = useState('')
   const [error, setError] = useState('')
-  if (!ouvert) return <button onClick={() => setOuvert(true)} className="self-start lien note">Supprimer mon compte et toutes mes données</button>
+  const t = useT()
+  const MOT = t('SUPPRIMER', 'DELETE')
+  if (!ouvert) return <button onClick={() => setOuvert(true)} className="self-start lien note">{t('Supprimer mon compte et toutes mes données', 'Delete my account and all my data')}</button>
   return (
     <div className="marge flex flex-col gap-2">
-      <p className="text-sm">Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Tape <b>SUPPRIMER</b> pour confirmer.</p>
-      <input value={mot} onChange={e => setMot(e.target.value)} className="champ" aria-label="Tape SUPPRIMER pour confirmer" />
+      <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. To confirm, type')} <b>{MOT}</b>.</p>
+      <input value={mot} onChange={e => setMot(e.target.value)} className="champ" aria-label={t('Tape SUPPRIMER pour confirmer', 'Type DELETE to confirm')} />
       {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
       <div className="flex gap-6">
-        <button disabled={mot !== 'SUPPRIMER'} onClick={async () => {
+        <button disabled={mot !== MOT} onClick={async () => {
           const supabase = createClient()
           // D'abord arrêter un éventuel abonnement payant, sinon il continuerait d'être prélevé sans compte.
-          if (!(await resilier(true))) return setError('Ton abonnement n’a pas pu être arrêté, donc rien n’a été supprimé. Réessaie ou écris-nous.')
+          if (!(await resilier(true))) return setError(t('Ton abonnement n’a pas pu être arrêté, donc rien n’a été supprimé. Réessaie ou écris-nous.', 'Your subscription could not be stopped, so nothing was deleted. Try again or write to us.'))
           const { error } = await supabase.rpc('supprimer_mon_compte')
-          if (error) return setError('La suppression a échoué. Réessaie ou écris-nous.')
+          if (error) return setError(t('La suppression a échoué. Réessaie ou écris-nous.', 'The deletion failed. Try again or write to us.'))
           await supabase.auth.signOut(); router.push('/'); router.refresh()
-        }} className="bouton bouton-petit">Supprimer définitivement</button>
-        <button onClick={() => { setOuvert(false); setMot('') }} className={contour}>Annuler</button>
+        }} className="bouton bouton-petit">{t('Supprimer définitivement', 'Delete for good')}</button>
+        <button onClick={() => { setOuvert(false); setMot('') }} className={contour}>{t('Annuler', 'Cancel')}</button>
       </div>
     </div>
   )

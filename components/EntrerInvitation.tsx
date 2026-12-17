@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { COOKIE_LANGUE } from '@/lib/langue'
 
 const MESSAGES: Record<string, string> = {
   invalide: 'This invitation link is not valid, or no longer active.',
@@ -28,6 +29,8 @@ export function EntrerInvitation({ code }: { code: string }) {
       if (!user) await supabase.auth.signOut()
       setEchec(error ? 'erreur' : String(data)); setBusy(false); return
     }
+    // Un invité arrive par un lien en anglais : l'interface passe en anglais (il peut revenir au français d'un clic).
+    document.cookie = `${COOKIE_LANGUE}=en; path=/; max-age=31536000; samesite=lax`
     router.push('/'); router.refresh()
   }
 

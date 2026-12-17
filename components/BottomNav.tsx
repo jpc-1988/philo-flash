@@ -1,15 +1,17 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useT } from '@/components/Langue'
 
-const ITEMS = [
-  { href: '/', label: 'Accueil' },
-  { href: '/archives', label: 'Archives' },
-  { href: '/compte', label: 'Compte' },
-]
 
 export function BottomNav() {
   const pathname = usePathname()
+  const t = useT()
+  const ITEMS = [
+    { href: '/', label: t('Accueil', 'Home') },
+    { href: '/archives', label: t('Archives', 'Archive') },
+    { href: '/compte', label: t('Compte', 'Account') },
+  ]
   return (
     <nav className="fixed bottom-0 inset-x-0 border-t border-[var(--filet)] bg-[var(--papier)]">
       <div className="mx-auto flex max-w-[37rem] justify-between px-6 py-3">
