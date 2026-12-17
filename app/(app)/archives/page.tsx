@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { BoutonSupprimerPlan } from '@/components/ActionsCompte'
+import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { nomDeFamille as surname, nomsCanoniques } from '@/lib/auteurs-archives'
 
 // v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
@@ -36,10 +37,13 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
     return (
       <div>{header}
         {byNom.size === 0 ? <p className="italic">Aucune fiche pour l&apos;instant. Termine un dilemme pour en recevoir.</p> : (
-          <div className="flex flex-col gap-4">
+          <div id="toutes-les-fiches" className="flex flex-col gap-4">
+            <p className="imprime-seulement titre text-2xl">Mes philosophes</p>
+            <BoutonImprimer cible="toutes-les-fiches">Imprimer ou enregistrer en PDF toutes mes fiches</BoutonImprimer>
             {[...byNom.entries()].sort((a, b) => surname(a[0]).localeCompare(surname(b[0]), 'fr') || a[0].localeCompare(b[0], 'fr')).map(([nom, list]) => (
-              <div key={nom} className="bloc">
+              <div key={nom} className="bloc" data-imprimable>
                 <p className="titre text-xl" style={{ color: 'var(--vert)' }}>{nom}</p>
+                <BoutonImprimer>Imprimer ou enregistrer en PDF les fiches de cet auteur</BoutonImprimer>
                 {[...list].sort((a, b) => parNotion(a.notion ?? '', b.notion ?? '')).map(f => (
                   <div key={f.id} className="mt-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--filet)' }}>
                     <p className="note">{f.notion}</p>
@@ -64,7 +68,9 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   return (
     <div>{header}
       {!sessions?.length ? <p className="italic">Tu n&apos;as pas encore exploré de dilemme. Lance-toi !</p> : (
-        <div className="flex flex-col gap-8">
+        <div id="tous-les-plans" className="flex flex-col gap-8">
+          <p className="imprime-seulement titre text-2xl">Mes plans</p>
+          <BoutonImprimer cible="tous-les-plans">Imprimer ou enregistrer en PDF tous mes plans</BoutonImprimer>
           {notions.map(([notion, liste]) => (
             <section key={notion}>
               <h2 className="titre text-xl">{notion} <span className="note">{liste.length} plan{liste.length > 1 ? 's' : ''}</span></h2>
@@ -72,9 +78,9 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                 {liste.map(s => {
                   const plan = s.plan_dissertation as { problematique?: string; parties?: Partie[] } | null
                   return (
-                    <details key={s.id} className="bloc">
+                    <details key={s.id} className="bloc" data-imprimable>
                       <summary className="cursor-pointer">
-                        <span className="note">{new Date(s.date).toLocaleDateString('fr-FR')}</span>
+                        <span className="note"><span className="imprime-seulement">{s.notion}</span>{new Date(s.date).toLocaleDateString('fr-FR')}</span>
                         <span className="block text-lg" style={{ color: 'var(--vert)' }}>{s.dilemme}</span>
                       </summary>
                       <div className="mt-3 flex flex-col gap-2 text-sm">
@@ -88,6 +94,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                         {s.pensee_avant && <p><b>Je pensais :</b> « {s.pensee_avant} »</p>}
                         {s.pensee_apres && <p><b>Maintenant je pense :</b> « {s.pensee_apres} »</p>}
                         {s.declic && <p><b>Ce qui m&apos;a aidé :</b> « {s.declic} »</p>}
+                        <BoutonImprimer>Imprimer ou enregistrer ce plan en PDF</BoutonImprimer>
                         <BoutonSupprimerPlan id={s.id} />
                       </div>
                     </details>
