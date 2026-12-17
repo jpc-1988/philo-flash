@@ -2,7 +2,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { OwlLogo } from '@/components/OwlLogo'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -40,12 +39,11 @@ export default function LoginPage() {
     setBusy(false)
   }
 
-  const input = 'w-full rounded-lg border bg-[#EDE6D6] px-4 py-3 outline-none'
+  const input = 'champ'
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-6 px-5">
-      <OwlLogo size={72} />
-      <h1 className="titre text-4xl font-semibold" style={{ color: '#6B1E2E' }}>Philo Flash</h1>
-      <form onSubmit={submit} className="flex w-full flex-col gap-3">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
+      <h1 className="titre text-[2.3rem]">Philo Flash</h1>
+      <form onSubmit={submit} className="marge flex w-full flex-col items-start gap-4">
         <input className={input} type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
         <input className={input} type="password" placeholder="Mot de passe" value={password} onChange={e => setPassword(e.target.value)} required />
         {mode === 'signup' && (
@@ -57,14 +55,14 @@ export default function LoginPage() {
             </label>
           </>
         )}
-        {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
-        {info && <p className="text-sm" style={{ color: '#8B5E3C' }}>{info}</p>}
-        <button disabled={busy} className="titre rounded-full px-7 py-3 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8', opacity: busy ? .6 : 1 }}>
+        {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
+        {info && <p className="text-sm" style={{ color: 'var(--gris)' }}>{info}</p>}
+        <button disabled={busy} className="lien lien-fort" style={{ opacity: busy ? .6 : 1 }}>
           {mode === 'login' ? 'Se connecter' : 'Créer un compte'}
         </button>
       </form>
-      <p className="text-xs" style={{ color: "#8B5E3C" }}><a href="/legal" className="underline">Mentions légales et confidentialité</a></p>
-      <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }} className="text-sm underline" style={{ color: '#8B5E3C' }}>
+      <p className="text-xs" style={{ color: 'var(--gris)' }}><a href="/legal" className="underline">Mentions légales et confidentialité</a></p>
+      <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setInfo('') }} className="lien note">
         {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'Déjà un compte ? Se connecter'}
       </button>
     </main>

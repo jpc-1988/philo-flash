@@ -14,9 +14,9 @@ export default function CGV() {
   const [mensuel, pack] = OFFRES
   return (
     <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
-      <Link href="/legal" className="text-sm underline" style={{ color: '#8B5E3C' }}>← Mentions légales</Link>
-      <h1 className="titre mt-4 text-3xl font-semibold" style={{ color: '#6B1E2E' }}>Conditions générales de vente</h1>
-      <p className="mt-3 rounded-xl border p-4 text-sm" style={{ borderColor: '#8B5E3C' }}><b>Projet, non applicable à ce jour.</b> Philo Flash fonctionne en mode test : aucun paiement n&apos;est demandé ni encaissé. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+      <Link href="/legal" className="lien note">← Mentions légales</Link>
+      <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
+      <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> Philo Flash fonctionne en mode test : aucun paiement n&apos;est demandé ni encaissé. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
 
       <H>1. Vendeur</H>
       <p>Jean-Philippe Chemineau, entrepreneur individuel, <A>[adresse postale professionnelle]</A>, États-Unis. Contact : <Contact />, <A>[téléphone]</A>.</p>

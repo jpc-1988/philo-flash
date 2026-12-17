@@ -86,37 +86,37 @@ export function Coulisses({ langue }: { langue: 'fr' | 'en' }) {
   const c = langue === 'fr' ? FR : EN
   return (
     <main lang={langue} className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-10 leading-relaxed">
-      <div className="flex justify-between text-sm" style={{ color: '#8B5E3C' }}>
+      <div className="flex justify-between text-sm" style={{ color: 'var(--gris)' }}>
         <Link href="/" className="underline">{c.retour}</Link>
         <Link href={c.autre[0]} className="underline">{c.autre[1]}</Link>
       </div>
       <header>
-        <h1 className="titre text-4xl font-semibold" style={{ color: '#6B1E2E' }}>{c.titre}</h1>
+        <h1 className="titre text-4xl">{c.titre}</h1>
         <p className="titre mt-3 text-xl">{c.chapo}</p>
       </header>
       {c.blocs.map(b => (
         <section key={b.titre}>
-          <h2 className="titre text-2xl font-semibold" style={{ color: '#6B1E2E' }}>{b.titre}</h2>
+          <h2 className="titre text-2xl">{b.titre}</h2>
           {b.texte.map(t => <p key={t} className="mt-2">{t}</p>)}
         </section>
       ))}
       <section>
-        <h2 className="titre text-2xl font-semibold" style={{ color: '#6B1E2E' }}>{c.chiffresTitre}</h2>
+        <h2 className="titre text-2xl">{c.chiffresTitre}</h2>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
           {c.chiffres.map(([n, t]) => (
-            <div key={t} className="rounded-xl p-4" style={{ background: '#EDE6D6' }}>
-              <dt className="titre text-3xl font-semibold" style={{ color: '#6B1E2E' }}>{n}</dt>
+            <div key={t} className="bloc">
+              <dt className="titre text-3xl" style={{ color: 'var(--vert)' }}>{n}</dt>
               <dd className="mt-1 text-sm">{t}</dd>
             </div>
           ))}
         </dl>
       </section>
-      <section className="rounded-xl p-5" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>
-        <h2 className="titre text-2xl font-semibold">{c.limitesTitre}</h2>
+      <section className="bloc">
+        <h2 className="titre text-2xl">{c.limitesTitre}</h2>
         <ul className="mt-2 list-disc pl-5">{c.limites.map(l => <li key={l} className="mt-1">{l}</li>)}</ul>
       </section>
-      <p className="text-sm" style={{ color: '#8B5E3C' }}>Next.js · TypeScript · Supabase (Postgres, RLS) · Vercel · Claude API (Haiku 5.5, Sonnet 5.5, Opus 5.5) · GitHub Actions</p>
-      <Link href="/demo" className="titre rounded-full px-7 py-4 text-center text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>{c.essayer}</Link>
+      <p className="text-sm" style={{ color: 'var(--gris)' }}>Next.js, TypeScript, Supabase (Postgres, RLS), Vercel, Claude API (Haiku 5.5, Sonnet 5.5, Opus 5.5), GitHub Actions</p>
+      <Link href="/demo" className="lien lien-fort">{c.essayer}</Link>
     </main>
   )
 }

@@ -7,7 +7,7 @@ export function LogoutButton() {
   return (
     <button
       onClick={async () => { await createClient().auth.signOut(); router.push('/login'); router.refresh() }}
-      className="titre rounded-lg border px-6 py-3 text-lg" style={{ borderColor: 'rgba(107,30,46,.25)', color: '#6B1E2E' }}
+      className="lien"
     >Se déconnecter</button>
   )
 }

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PlanView, type Plan } from '@/components/PlanView'
+import { TitreDilemme } from '@/components/TitreDilemme'
 
 type Dilemme = { id: number; notion: string; texte: string }
 const MESSAGES: Record<string, string> = {
@@ -93,48 +94,48 @@ export function Seance({ dilemme, demo = false }: { dilemme: Dilemme; demo?: boo
     } finally { setLoading(false) }
   }
 
+  const lienFort = 'lien lien-fort'
   return (
-    <div className="mx-auto flex h-screen max-w-xl flex-col">
-      <div className="border-b p-4" style={{ borderColor: 'rgba(107,30,46,.15)', background: '#EDE6D6' }}>
-        <p className="titre text-sm uppercase tracking-wide" style={{ color: '#8B5E3C' }}>{dilemme.notion}{demo && ' · démonstration sans compte'}</p>
-        <p className="titre text-xl font-semibold" style={{ color: '#6B1E2E' }}>{dilemme.texte}</p>
+    <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
+      <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
+        <p className="note">{dilemme.notion}{demo && ', démonstration sans compte'}</p>
+        <TitreDilemme texte={dilemme.texte} petit />
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto px-6 py-5">
         {messages.map((m, i) => (
-          <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
-            <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2" style={m.role === 'user' ? { background: '#6B1E2E', color: '#F5F0E8' } : { background: '#EDE6D6' }}>{m.content}</div>
-          </div>
+          <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
         ))}
-        {loading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate réfléchit…</p>}
-        {planLoading && <p className="text-sm" style={{ color: '#8B5E3C' }}>Socrate prépare ton plan de dissertation et tes fiches… ça prend environ 20 secondes ⏳</p>}
+        {loading && <p className="note italic">Socrate réfléchit…</p>}
+        {planLoading && <p className="note italic">Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.</p>}
         {plan && <PlanView plan={plan} />}
-        {plan && !demo && <p className="text-sm" style={{ color: '#8B5E3C' }}>{sauvegarde ? 'Ton plan et tes fiches sont enregistrés dans tes archives.' : "Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le."}</p>}
-        {plan && demo && (
-          <div className="rounded-xl p-4" style={{ background: '#EDE6D6' }}>
-            <p>Ce plan n&apos;est pas enregistré. Avec un compte, tes plans et tes fiches sont gardés dans tes archives, et tes trois premiers dilemmes sont gratuits.</p>
-            <Link href="/login" className="titre mt-3 inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Créer un compte</Link>
-          </div>
-        )}
-        {termine && !planLoading && (plan || !planAttendu) && (
-          <button onClick={() => router.push('/')} className="titre w-full rounded-full px-7 py-3 text-lg" style={demo ? { border: '1px solid rgba(107,30,46,.25)', color: '#6B1E2E' } : { background: '#6B1E2E', color: '#F5F0E8' }}>{demo ? "Retour à l'accueil" : 'Terminer'}</button>
-        )}
-        {messages.length > 2 && <button onClick={copier} className="self-start text-sm underline" style={{ color: '#8B5E3C' }}>{copie ? 'Dialogue copié' : 'Copier le dialogue'}</button>}
-        {error && <p className="text-sm" style={{ color: '#6B1E2E' }}>{error}</p>}
-        {code === 'paiement' && <Link href="/tarifs" className="titre inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Voir les formules</Link>}
-        {code === 'deja_fait' && <Link href="/archives" className="titre inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Voir mes archives</Link>}
-        {code.startsWith('demo_') && <Link href="/login" className="titre inline-block rounded-full px-6 py-2 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Créer un compte</Link>}
-        {error && planAttendu && !plan && !planLoading && jeton && (
-          <button onClick={() => generatePlan(jeton)} className="titre rounded-full px-6 py-2" style={{ background: '#6B1E2E', color: '#F5F0E8' }}>Réessayer</button>
-        )}
+        <div className="mt-5 flex flex-col items-start gap-2">
+          {plan && !demo && <p className="note">{sauvegarde ? 'Ton plan et tes fiches sont enregistrés dans tes archives.' : "Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le."}</p>}
+          {plan && demo && (
+            <div className="marge">
+              <p>Ce plan n&apos;est pas enregistré. Avec un compte, tes plans et tes fiches sont gardés dans tes archives, et tes trois premiers dilemmes sont gratuits.</p>
+              <Link href="/login" className={lienFort}>Créer un compte</Link>
+            </div>
+          )}
+          {termine && !planLoading && (plan || !planAttendu) && (
+            <button onClick={() => router.push('/')} className={demo ? 'lien' : lienFort}>{demo ? "Retour à l'accueil" : 'Terminer'}</button>
+          )}
+          {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? 'Dialogue copié' : 'Copier le dialogue'}</button>}
+          {error && <p className="vert" role="alert">{error}</p>}
+          {code === 'paiement' && <Link href="/tarifs" className={lienFort}>Voir les formules</Link>}
+          {code === 'deja_fait' && <Link href="/archives" className={lienFort}>Voir mes archives</Link>}
+          {code.startsWith('demo_') && <Link href="/login" className={lienFort}>Créer un compte</Link>}
+          {error && planAttendu && !plan && !planLoading && jeton && (
+            <button onClick={() => generatePlan(jeton)} className={lienFort}>Réessayer</button>
+          )}
+        </div>
         <div ref={bottom} />
       </div>
       {!termine && (
-        <form onSubmit={e => { e.preventDefault(); send() }} className="flex gap-2 border-t p-3" style={{ borderColor: 'rgba(107,30,46,.15)' }}>
-          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder="Écris ta réponse…" className="flex-1 resize-none rounded-lg border bg-[#EDE6D6] px-3 py-2 outline-none" />
-          <button disabled={loading || !jeton} className="titre rounded-full px-5 text-lg" style={{ background: '#6B1E2E', color: '#F5F0E8', opacity: loading || !jeton ? .6 : 1 }}>Envoyer</button>
+        <form onSubmit={e => { e.preventDefault(); send() }} className="flex items-end gap-4 border-t px-6 py-3" style={{ borderColor: 'var(--filet)' }}>
+          <textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} rows={2} maxLength={2000} placeholder="Écris ta réponse…" aria-label="Ta réponse" className="champ flex-1 resize-none" />
+          <button disabled={loading || !jeton} className="lien">Envoyer</button>
         </form>
       )}
     </div>
   )
 }
-
