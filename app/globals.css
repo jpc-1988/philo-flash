@@ -2,11 +2,11 @@
 
 /* Direction « livre » : papier, une seule encre de couleur (vert), filets fins, aucune carte. */
 :root { --papier:#FCFBF7; --vert:#1F4D3A; --encre:#161616; --gris:#5A5A5A; --filet:rgba(22,22,22,.14); }
-html,body { background:var(--papier); color:var(--encre); font-family:'EB Garamond',Garamond,Georgia,serif; font-size:19px; line-height:1.5; overflow-x:clip; }
+html,body { background:var(--papier); color:var(--encre); font-family:'Newsreader',Georgia,'Times New Roman',serif; font-size:19px; line-height:1.5; overflow-x:clip; }
 @layer components {
-.titre { font-family:'Bodoni Moda',Didot,'Bodoni MT',Georgia,serif; font-weight:400; line-height:1.15; }
+.titre { font-weight:400; line-height:1.15; letter-spacing:-.01em; }
 h1.titre, h2.titre, h3.titre, .vert { color:var(--vert); }
-.enseigne { font-family:'Bodoni Moda',Didot,Georgia,serif; font-size:1rem; letter-spacing:.1em; text-transform:uppercase; }
+.enseigne { font-size:.95rem; letter-spacing:.1em; text-transform:uppercase; }
 .note { color:var(--gris); font-size:.9rem; }
 .note a, a.note { color:var(--gris); text-decoration:underline; text-underline-offset:.2em; }
 
