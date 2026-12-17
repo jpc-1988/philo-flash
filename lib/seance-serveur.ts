@@ -7,6 +7,7 @@ import { genererPlan, type PlanV3 } from '@/lib/socrate/plan'
 import type { Dilemme } from '@/lib/socrate/types'
 import { nouvelleSeance4, planPossible4, tour4, type Config4 } from '@/lib/socrate4/dialogue'
 import { genererPlan4 } from '@/lib/socrate4/plan'
+import { dilemmeAnglais, dilemmeDeSeance } from '@/lib/socrate4/anglais'
 
 export const VERSION: 3 | 4 = process.env.SOCRATE_VERSION === '3' ? 3 : 4
 
@@ -20,19 +21,28 @@ export function config4(): Config4 {
   }
 }
 
-export const ouvrirSeance = (userId: string, dilemme: Dilemme): EtatSeance => VERSION === 4 ? nouvelleSeance4(userId, dilemme) : nouvelleSeance(userId, dilemme)
+/** anglais = true : séance en anglais, si le dilemme est traduit (comptes invités seulement, décidé par la route). */
+export function ouvrirSeance(userId: string, dilemme: Dilemme, anglais = false): EtatSeance {
+  if (VERSION !== 4) return nouvelleSeance(userId, dilemme)
+  const en = anglais ? dilemmeAnglais(dilemme.id) : undefined
+  return en ? nouvelleSeance4(userId, en, 'en') : nouvelleSeance4(userId, dilemme)
+}
+
+/** Le dilemme dans la langue de la séance (la langue est portée par le jeton signé). */
+export const dilemmeDe = (etat: EtatSeance, dilemme: Dilemme): Dilemme => etat.v === 4 ? dilemmeDeSeance(dilemme, etat) : dilemme
+export const enAnglais = (etat: EtatSeance) => etat.v === 4 && etat.langue === 'en'
 
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
 export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string) {
   const r = etat.v === 4
-    ? await tour4(anthropic(), config4(), dilemme, etat, message)
+    ? await tour4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
     : await tour(anthropic(), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
 
 export const planDe = (etat: EtatSeance, dilemme: Dilemme): Promise<PlanV3 | null> =>
-  etat.v === 4 ? genererPlan4(anthropic(), config4(), dilemme, etat) : genererPlan(anthropic(), config(), dilemme, etat)
+  etat.v === 4 ? genererPlan4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(), config(), dilemme, etat)
 
 /** Les messages à réafficher quand une séance est reprise. */
 export const messagesDe = (etat: EtatSeance) => etat.transcript.map(l => ({ role: l.role === 'eleve' ? 'user' as const : 'assistant' as const, content: l.texte }))

@@ -4,8 +4,11 @@ import { dilemmePour, trouverDilemmeParId } from '@/lib/getDilemmeduJour'
 import { createClient } from '@/lib/supabase/server'
 import { traduction } from '@/lib/langue-serveur'
 import { GRATUITES, type EtatAcces } from '@/lib/offres'
+import { dilemmeAnglais, IDS_ANGLAIS } from '@/lib/socrate4/anglais'
 
 export const dynamic = 'force-dynamic'
+
+const graineInvite = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7)
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -17,7 +20,13 @@ export default async function HomePage() {
   // Sinon : un dilemme tiré au hasard pour cet élève parmi ceux qu'il n'a pas encore traités (lib/getDilemmeduJour.ts).
   const fait = etat?.aujourdhui?.terminee
   const enCours = !!etat?.aujourdhui && !fait
-  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || dilemmePour(user?.id ?? '', etat?.faits ?? [])
+  // Compte invité qui lit le site en anglais : on lui propose d'abord les dilemmes traduits, où Socrate répond en anglais.
+  const faits = etat?.faits ?? []
+  const invite = !!etat?.invite && l === 'en'
+  const traduitLibre = invite ? IDS_ANGLAIS.map(i => trouverDilemmeParId(i)).filter((x): x is NonNullable<typeof x> => !!x && !faits.includes(x.id)) : []
+  const pourInvite = traduitLibre.length ? traduitLibre[graineInvite(user?.id ?? '') % traduitLibre.length] : null
+  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || pourInvite || dilemmePour(user?.id ?? '', faits)
+  const en = invite && d ? dilemmeAnglais(d.id) : undefined
   const bloque = !!etat && !etat.acces && etat.gratuites_restantes === 0 && !etat.aujourdhui
 
   if (!d) return (
@@ -32,7 +41,7 @@ export default async function HomePage() {
   return (
     <div className="marge">
       <p className="enseigne mb-5">Philo Flash</p>
-      <div lang="fr"><TitreDilemme texte={d.texte} /></div>
+      <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={(en ?? d).texte} /></div>
       <div className="mt-6">
         {fait ? (
           <>
@@ -49,12 +58,12 @@ export default async function HomePage() {
             <Link href={`/chat?id=${d.id}`} className="bouton">
               {enCours ? t('Reprendre mon dilemme', 'Resume my dilemma') : t('Donner ma première réponse', 'Give my first answer')}
             </Link>
-            <p className="note mt-4">{enCours ? t('Tu retrouves la discussion là où tu l’avais laissée. Le dilemme suivant arrive quand celui-ci est terminé.', 'You pick the discussion up where you left it. The next dilemma comes once this one is finished.') : t('Une discussion avec Socrate. À la fin, tu repars avec ton plan en trois parties.', 'A discussion with Socrate, in French. At the end you leave with your three-part outline.')}</p>
+            <p className="note mt-4">{enCours ? t('Tu retrouves la discussion là où tu l’avais laissée. Le dilemme suivant arrive quand celui-ci est terminé.', 'You pick the discussion up where you left it. The next dilemma comes once this one is finished.') : t('Une discussion avec Socrate. À la fin, tu repars avec ton plan en trois parties.', en ? 'A discussion with Socrate, in English. At the end you leave with your three-part outline.' : 'A discussion with Socrate, in French. At the end you leave with your three-part outline.')}</p>
           </>
         )}
       </div>
       <p className="note mt-6">
-        {l === 'en' ? (enCours ? 'Your dilemma in progress.' : 'Today’s dilemma.') : `${enCours ? 'Ton dilemme en cours' : 'Le dilemme du jour'}, sur ${d.notion.toLowerCase()}.`}{' '}
+        {l === 'en' ? (enCours ? 'Your dilemma in progress.' : en ? `A dilemma on ${en.notion.toLowerCase()}. Ten dilemmas are available in English; the others are in French.` : 'Today’s dilemma.') : `${enCours ? 'Ton dilemme en cours' : 'Le dilemme du jour'}, sur ${d.notion.toLowerCase()}.`}{' '}
         {etat && !etat.acces && !bloque && (
           <>
             {etat.gratuites_restantes > 0 ? (l === 'en' ? `You have ${etat.gratuites_restantes} free dilemma${etat.gratuites_restantes > 1 ? 's' : ''} left.` : `Il te reste ${etat.gratuites_restantes} dilemme${etat.gratuites_restantes > 1 ? 's' : ''} gratuit${etat.gratuites_restantes > 1 ? 's' : ''}.`) : t('C’est ton dernier dilemme gratuit.', 'This is your last free dilemma.')}{' '}
