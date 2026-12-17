@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useT } from '@/components/Langue'
@@ -15,6 +15,13 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // Lien de confirmation refusé (expiré ou déjà utilisé) : /auth/confirm renvoie ici.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('lien') === 'expire')
+      setError(t('Ce lien de confirmation a expiré ou a déjà servi. Si ton compte est confirmé, connecte-toi ; sinon inscris-toi de nouveau.', 'This confirmation link has expired or was already used. If your account is confirmed, log in; otherwise sign up again.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
