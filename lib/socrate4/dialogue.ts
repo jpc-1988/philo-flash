@@ -28,6 +28,8 @@ export function repere(etat: Etat4): string {
   if (m !== 'bilan' && n >= 12) lignes.push("Le quart d'heure est passé : conduis-le maintenant vers sa réponse finale, en apportant une piste à discuter si nécessaire.")
   if (m !== 'bilan' && n >= 18) lignes.push('La séance est longue : obtiens sa réponse finale dans ce message ou le suivant, puis passe au bilan.')
   if (m !== 'bilan' && n >= 4 && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)) lignes.push("Aucun philosophe n'a encore été présenté dans cette séance : il en faut un avant le bilan. S'il en a cité un lui-même, discute celui-là ; sinon, présente celui qui prolonge ou contredit son idée.")
+  const dernier = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
+  if (dernier && debut(dernier).length) lignes.push(`Ton message précédent commençait par « ${dernier.trim().split(/\s+/).slice(0, 3).join(' ')}… » : commence celui-ci autrement${debut(dernier)[0] === 'tu' ? ', pas par « Tu »' : ''} (par le cas, par l'objection, par l'auteur, ou directement par la question).`)
   if (m === 'bilan') lignes.push('Tu es dans le bilan : continue dans l’ordre des trois questions, une par message, puis conclus.')
   if (n >= MAX_MESSAGES - 4) lignes.push('La séance doit se terminer : conclus dès ce message (seance_terminee = true), en disant ce qui a été accompli.')
   return lignes.join('\n')
@@ -40,6 +42,15 @@ const SCHEMA = schemaStrict({
 })
 
 const mots = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
+/** Les deux premiers mots d'un message, en minuscules : sert à repérer une entrée en matière répétée (« Tu viens… », « Tu as… »). */
+export const debut = (s: string) => s.trim().toLowerCase().replace(/[«»"“”,;:!?.…]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2)
+/** Vrai si le message s'ouvre comme le précédent message de Socrate : même premier mot quand c'est « tu », sinon mêmes deux premiers mots. */
+export const memeOuverture = (nouveau: string, precedent: string | undefined) => {
+  if (!precedent) return false
+  const a = debut(nouveau), b = debut(precedent)
+  if (!a.length || !b.length) return false
+  return a[0] === b[0] && (a[0] === 'tu' || a[1] === b[1])
+}
 /** Contrôles légers de forme. Renvoie une remarque pour une unique réécriture, ou null. */
 function defautDeForme(s: Sortie): string | null {
   if (!s.reponse.trim()) return 'Ton message était vide.'
@@ -83,8 +94,10 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   let s = premier
   // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).
   const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !x.auteur.trim() && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)
-  const defaut = s ? defautDeForme(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
-  if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
+  const precedent = [...etatIn.transcript].reverse().find(l => l.role === 'socrate')?.texte
+  const repete = (x: Sortie) => memeOuverture(x.reponse, precedent) ? `Ton message commence comme le précédent (« ${x.reponse.trim().split(/\s+/).slice(0, 3).join(' ')}… »). Garde le même contenu et la même question, mais ouvre-le autrement${debut(x.reponse)[0] === 'tu' ? ', sans commencer par « Tu »' : ''} : entre par le cas, l'objection, l'auteur ou la question.` : null
+  const defaut = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
+  if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir("Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
     etat.transcript.push({ role: 'socrate', texte: SECOURS, moment: etat.moment })
