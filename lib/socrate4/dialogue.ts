@@ -52,6 +52,33 @@ export const memeOuverture = (nouveau: string, precedent: string | undefined) =>
   if (!a.length || !b.length) return false
   return a[0] === b[0] && (a[0] === 'tu' || a[0] === 'you' || a[1] === b[1])
 }
+const CONSTATS: RegExp[] = [
+  // Français : « ta réponse a bougé », « tu viens de faire un vrai déplacement », « plus précise qu'au départ », « ce n'est plus ton oui du début ».
+  /\b(?:ta|ton) (?:\S+ ){0,2}(?:réponse|idée|position|thèse|règle|avis|pensée|point de vue) (?:a|est|est devenue?)(?: \S+){0,3} (?:changée?|bougé|évolué|avancé|chemin|différente? (?:de|du|d'))(?!\p{L})/u,
+  /\bréponse qui a changé(?!\p{L})/u,
+  /\btu (?:as|viens de)(?: \S+){0,3} (?:changé (?:de|d'avis|ta|ton)|changer (?:de|d'avis)|déplacé ta|déplacé ton|déplacer ta|déplacer ton|bougé|bouger|évolué|évoluer|déplacement|du chemin)(?!\p{L})/u,
+  /\bplus(?! loin)(?: \S+){0,6} (?:du|au|qu'au|que celle du|que ton) (?:tout )?(?:début|départ)(?!\p{L})/u,
+  /\btu (?:partais|es partie?|as commencé|avais commencé)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
+  /\bau (?:tout )?(?:début|départ),? tu (?:disais|pensais)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
+  // Anglais : "your answer has moved", "quite different from where you started", "you began with… and now…".
+  /\byour (?:\S+ ){0,2}(?:answer|idea|view|position|thinking|thesis)(?:'s| has| is)(?: \S+){0,3} (?:moved|changed|shifted|evolved|come a long way|come far)\b/,
+  /\b(?:different|far|further|a long way|sharper|more precise)(?: \S+){0,2} (?:from|than) (?:where|what|how|when) you (?:first |originally )?(?:started|began|said|thought)\b/,
+  /\b(?:different|far|a long way|sharper|more precise) (?:from|than) (?:your first|your original|your starting|at the start|at the beginning)\b/,
+  /\byou(?:'ve| have)?(?: just| clearly| really)? (?:moved (?:from|away|a long way)|shifted (?:from|your)|changed your (?:answer|mind|view|position)|come a long way)\b/,
+  /\b(?:something has|a real|a clear) (?:shifted|shift|change)\b.*\byou (?:started|began)\b/,
+  /\byou (?:first |originally )?(?:started|began)\b.*\bnow\b/,
+]
+/**
+ * Repère une phrase où Socrate constate à la place de l'élève que sa réponse a changé, et la renvoie (sinon null).
+ * Les citations sont ignorées, ainsi que les phrases qui posent la question (« Est-ce que ta réponse a changé ? ») ou en font une hypothèse.
+ */
+export function constatDeChangement(texte: string): string | null {
+  const phrases = texte.replace(/’/g, "'").replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, '…').split(/(?<=[.!?])\s+/)
+  return phrases.find(p => {
+    const q = p.toLowerCase()
+    return CONSTATS.some(r => { const m = r.exec(q); return !!m && !/(?:^|[\s,;:])(?:si|if|whether|est-ce que)\s[^,;:]*$/.test(q.slice(0, m.index)) })
+  })?.trim() ?? null
+}
 /** Contrôles légers de forme. Renvoie une remarque pour une unique réécriture, ou null. */
 function defautDeForme(s: Sortie): string | null {
   if (!s.reponse.trim()) return 'Ton message était vide.'
@@ -100,7 +127,13 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !x.auteur.trim() && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)
   const precedent = [...etatIn.transcript].reverse().find(l => l.role === 'socrate')?.texte
   const repete = (x: Sortie) => memeOuverture(x.reponse, precedent) ? `Ton message commence comme le précédent (« ${x.reponse.trim().split(/\s+/).slice(0, 3).join(' ')}… »). Garde le même contenu et la même question, mais ouvre-le autrement${debut(x.reponse)[0] === 'tu' ? ', sans commencer par « Tu »' : debut(x.reponse)[0] === 'you' ? ', sans commencer par « You »' : ''} : entre par le cas, l'objection, l'auteur ou la question.` : null
-  const defaut = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
+  // C'est à l'élève de voir que sa réponse a changé : les questions du bilan servent à cela. Une fois le bilan ouvert, Socrate peut reprendre ce que l'élève en dit.
+  const constate = (x: Sortie) => {
+    const phrase = etat.moment === 'bilan' ? null : constatDeChangement(x.reponse)
+    return phrase ? `Ton message constate à la place de l'élève que sa réponse a changé (« ${phrase} »). C'est à lui de s'en rendre compte : retire ce constat, sans le remplacer par un autre commentaire sur son parcours, et garde le reste du message et la même question.` : null
+  }
+  const forme = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
+  const defaut = [forme, s && constate(s)].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir(en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
