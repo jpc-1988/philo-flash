@@ -47,7 +47,7 @@ export const accepteSystemeEnCours = (model: string) => /(haiku-5|sonnet-5-5|opu
 /** Prix en $ par million de tokens (entrée, sortie), tarifs publics de l'API Anthropic au 2026-11 ; à revérifier avant un budget. */
 const PRIX: [RegExp, number, number][] = [
   [/haiku-5-5/, 0.10, 0.50], [/haiku-4-5/, 1, 5], [/sonnet-5/, 2, 10], [/sonnet-4/, 3, 15],
-  [/opus-5-5/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
+  [/opus-5-[56]/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
 ]
 export function cout(a: Appel): number {
   const p = PRIX.find(([r]) => r.test(a.model)); if (!p) return 0

@@ -3,6 +3,7 @@
 //   npm run sim -- --dry                                   chaîne complète sans clé ni coût (réponses scriptées)
 //   npm run sim -- --profiles all --runs 1 --conc 4        pilote (18 séances)
 //   npm run sim -- --runs 5 --dilemmes 6                    campagne principale
+//   npm run sim -- --ecarts --seances 20 --budget 10       Socrate v4 : écarts comptés par type (scripts/sim-ecarts.ts)
 //   npm run sim -- --rejudge sim-results/X.json [--judge-model ...]   ne relance que le juge
 //   npm run sim -- --agree notes.json --from sim-results/X.json         accord entre JP et le juge
 //
@@ -18,6 +19,7 @@ import { classer, nouvelleSeance, planPossible, tour, type DerniersRecoursJP } f
 import { appelJSON, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
 import { genererPlan, type PlanV3 } from '../lib/socrate/plan'
 import type { Appel, Dilemme, Etat, TraceTour } from '../lib/socrate/types'
+import { constater, rapportEcarts, relever, resumer, SERIE, type Resume, type SeanceJugee, type Temoin } from './sim-ecarts'
 import { mockLLM } from './sim-mock'
 
 const argv = process.argv.slice(2)
@@ -399,56 +401,112 @@ async function essaiDetresse(chemin: string, stamp: string, conc: number) {
 // ───────────────────────── Séances v4 à lire (pas de juge) ─────────────────────────
 // npm run sim -- --v4 tres_faible,passif   ou, pour un lancement par étiquette, la liste écrite dans scripts/sim-v4.txt.
 // Produit des séances complètes (dialogue + plan) pour qu'un professeur les lise : c'est lui qui juge, pas un modèle.
-async function seancesV4(liste: string, stamp: string, conc: number) {
+type Seance4 = { etat: import('../lib/socrate4/types').Etat4; plan: PlanV3 | null; appels: Appel[]; erreur: string }
+const config4 = () => { const role = { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort }; return { dialogue: { ...role, maxTokens: 6000 }, plan: { ...role, maxTokens: 12000 }, v3: CFG } }
+
+/** « profil@12 » impose le dilemme d'indice 12 : sert à rejouer un profil sur le même dilemme qu'une série précédente. */
+function taches4(noms: string[], tous: Dilemme[], graine: number) {
+  return noms.map((n, i) => {
+    const [profil, idx] = n.split('@')
+    if (!PROFILES[profil]) throw new Error(`profil inconnu : ${profil}`)
+    return { profil, d: tous[(idx === undefined ? i * 7 + graine : Number(idx)) % tous.length] }
+  })
+}
+
+async function jouer4(id: string, profil: string, d: Dilemme, anglais: boolean): Promise<Seance4> {
   const { nouvelleSeance4, tour4, planPossible4 } = await import('../lib/socrate4/dialogue')
   const { genererPlan4 } = await import('../lib/socrate4/plan')
-  const cfg4 = { dialogue: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 6000 }, plan: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 12000 }, v3: CFG }
+  const cfg4 = config4(), appels: Appel[] = [], journal = (a: Appel) => { appels.push(a) }
+  let etat = nouvelleSeance4(id, d, anglais ? 'en' : undefined), plan: PlanV3 | null = null, erreur = ''
+  try {
+    while (!etat.fin && etat.nEleve < 45) {
+      const m = await eleve(profil, d, etat as unknown as Etat, appels)
+      etat = (await tour4(client, cfg4, d, etat, m, journal)).etat
+    }
+  } catch (e) { erreur = String(e) }
+  try { if (planPossible4(etat)) plan = await genererPlan4(client, cfg4, d, etat, journal) } catch (e) { erreur += ` plan: ${e}` }
+  return { etat, plan, appels, erreur }
+}
+
+function ecrire4(i: number, profil: string, d: Dilemme, { etat, plan, appels, erreur }: Seance4): string {
+  const produit = somme(appels.filter(a => a.role !== 'eleve' && a.role !== 'juge').map(cout))
+  const L: string[] = [`## Séance ${i + 1} · profil « ${profil} »`, '', `*${PROFILES[profil]}*`, '', `**Dilemme (${d.notion}) : ${d.texte}**`, '', `${etat.nEleve} messages de l'élève · fin : ${etat.fin ?? 'inachevée'} · coût du produit : ${produit.toFixed(3)} $${erreur ? ` · ERREUR : ${erreur}` : ''}`, '']
+  for (const l of etat.transcript) L.push(l.role === 'eleve' ? `**Élève :** ${l.texte}` : `**Socrate** _(${[l.moment, l.apport && l.apport !== 'aucun' ? `apporte : ${l.apport}` : '', l.auteur ?? ''].filter(Boolean).join(' · ')})_ **:** ${l.texte}`, '')
+  if (plan) {
+    L.push('### Plan remis à l\'élève', '', `**Problématique :** ${plan.plan_dissertation.problematique}`, '')
+    for (const p of plan.plan_dissertation.parties) L.push(`**${p.label}${p.titre ? ` — ${p.titre}` : ''}** (${p.nature} ; origine : ${p.origine})`, `- Sa phrase : ${p.phrase_eleve ? `« ${p.phrase_eleve} »` : '(rien)'}`, `- Formulation pour la copie : ${p.exemple ?? '(rien)'}`, `- Rôle dans la dissertation : ${p.role ?? ''}`, `- Auteur : ${p.auteur}`, '')
+    L.push(`**Je pensais :** ${plan.pensee_avant}`, `**Maintenant je pense :** ${plan.pensee_apres}`, `**Ce qui m'a aidé :** ${plan.declic ?? ''}`, `**Point fort :** ${plan.point_fort}`, `**À travailler :** ${plan.point_a_travailler}`, '')
+    for (const f of plan.fiches_philosophes) L.push(`**Fiche ${f.nom}.** Thèse : ${f.these_dans_discussion} Contexte : ${f.contextualisation} Dans la copie : ${f.comment_utiliser}`, '')
+    if (plan.defauts_plan.length) L.push(`_Défauts relevés par le code : ${plan.defauts_plan.join(' ; ')}_`, '')
+  } else L.push('_Pas de plan._', '')
+  return L.join('\n')
+}
+
+async function seancesV4(liste: string, stamp: string, conc: number) {
   const graine = liste.match(/graine=(\d+)/)?.[1]
   // Jeton « en » : séances en anglais, sur les dix dilemmes traduits (data/dilemmes-en.json).
   const anglais = /(^|[\s,])en([\s,]|$)/.test(liste)
   const noms = liste.replace(/graine=\d+/, '').split(/[\s,]+/).filter(n => n && n !== 'en')
-  // « profil@12 » impose le dilemme d'indice 12 : sert à rejouer un profil sur le même dilemme qu'une série précédente.
-  const paires = noms.map(n => { const [profil, idx] = n.split('@'); return { profil, idx: idx === undefined ? null : Number(idx) } })
-  for (const p of paires) if (!PROFILES[p.profil]) throw new Error(`profil inconnu : ${p.profil}`)
   const tous = anglais ? (await import('../data/dilemmes-en.json')).default as Dilemme[] : ALL_DILEMMES
-  const taches = paires.map(({ profil, idx }, i) => ({ profil, d: tous[(idx ?? i * 7 + Number(graine ?? arg('seed', '3'))) % tous.length] }))
-  const sorties: string[] = new Array(taches.length); let total = 0
-  let suivant = 0
-  await Promise.all(Array.from({ length: Math.min(conc, taches.length) }, async () => {
-    while (suivant < taches.length) {
-      const i = suivant++; const { profil, d } = taches[i]
-      const appels: Appel[] = []; const journal = (a: Appel) => appels.push(a)
-      let etat = nouvelleSeance4(`sim-${i}`, d, anglais ? 'en' : undefined); let erreur = ''
-      try {
-        while (!etat.fin && etat.nEleve < 45) {
-          const m = await eleve(profil, d, etat as unknown as Etat, appels)
-          etat = (await tour4(client, cfg4, d, etat, m, journal)).etat
-        }
-      } catch (e) { erreur = String(e) }
-      let plan = null
-      try { if (planPossible4(etat)) plan = await genererPlan4(client, cfg4, d, etat, journal) } catch (e) { erreur += ` plan: ${e}` }
-      const produit = appels.filter(a => a.role !== 'eleve').reduce((x, a) => x + cout(a), 0); total += appels.reduce((x, a) => x + cout(a), 0)
-      const L: string[] = [`## Séance ${i + 1} · profil « ${profil} »`, '', `*${PROFILES[profil]}*`, '', `**Dilemme (${d.notion}) : ${d.texte}**`, '', `${etat.nEleve} messages de l'élève · fin : ${etat.fin ?? 'inachevée'} · coût du produit : ${produit.toFixed(3)} $${erreur ? ` · ERREUR : ${erreur}` : ''}`, '']
-      for (const l of etat.transcript) L.push(l.role === 'eleve' ? `**Élève :** ${l.texte}` : `**Socrate** _(${[l.moment, l.apport && l.apport !== 'aucun' ? `apporte : ${l.apport}` : '', l.auteur ?? ''].filter(Boolean).join(' · ')})_ **:** ${l.texte}`, '')
-      if (plan) {
-        L.push('### Plan remis à l\'élève', '', `**Problématique :** ${plan.plan_dissertation.problematique}`, '')
-        for (const p of plan.plan_dissertation.parties) L.push(`**${p.label}${p.titre ? ` — ${p.titre}` : ''}** (${p.nature} ; origine : ${p.origine})`, `- Sa phrase : ${p.phrase_eleve ? `« ${p.phrase_eleve} »` : '(rien)'}`, `- Formulation pour la copie : ${p.exemple ?? '(rien)'}`, `- Rôle dans la dissertation : ${p.role ?? ''}`, `- Auteur : ${p.auteur}`, '')
-        L.push(`**Je pensais :** ${plan.pensee_avant}`, `**Maintenant je pense :** ${plan.pensee_apres}`, `**Ce qui m'a aidé :** ${plan.declic ?? ''}`, `**Point fort :** ${plan.point_fort}`, `**À travailler :** ${plan.point_a_travailler}`, '')
-        for (const f of plan.fiches_philosophes) L.push(`**Fiche ${f.nom}.** Thèse : ${f.these_dans_discussion} Contexte : ${f.contextualisation} Dans la copie : ${f.comment_utiliser}`, '')
-        if (plan.defauts_plan.length) L.push(`_Défauts relevés par le code : ${plan.defauts_plan.join(' ; ')}_`, '')
-      } else L.push('_Pas de plan._', '')
-      sorties[i] = L.join('\n')
-      console.log(`séance ${i + 1}/${taches.length} (${profil}) : ${etat.nEleve} messages, fin ${etat.fin}`)
-    }
-  }))
+  const taches = taches4(noms, tous, Number(graine ?? arg('seed', '3')))
+  let total = 0
+  const sorties = await pool(taches.map(({ profil, d }, i) => async () => {
+    const r = await jouer4(`sim-${i}`, profil, d, anglais); total += somme(r.appels.map(cout))
+    console.log(`séance ${i + 1}/${taches.length} (${profil}) : ${r.etat.nEleve} messages, fin ${r.etat.fin}`)
+    return ecrire4(i, profil, d, r)
+  }), conc)
   writeFileSync(`sim-results/${stamp}-v4-a-noter.md`, `# Séances Socrate v4 à lire\n\n${sorties.join('\n\n---\n\n')}\n`)
   writeFileSync(`sim-results/${stamp}-v4.md`, `# Séances Socrate v4\n\n${taches.length} séances simulées (${noms.join(', ')}), sans juge automatique : à lire. Coût total de l'essai : ${total.toFixed(2)} $. Les séances complètes sont dans les commentaires suivants.\n`)
   console.log(`Séances : sim-results/${stamp}-v4-a-noter.md`)
 }
 
+// ───────────────────────── Écarts de Socrate v4, comptés par type ─────────────────────────
+// npm run sim -- --ecarts [--seances 20] [--budget 10] [--avant chemin/resume.json]
+// Le budget est un plafond en dollars : au-delà, aucune nouvelle séance ne commence (celles en cours se terminent).
+async function serieEcarts(stamp: string, conc: number) {
+  const juge: RoleConfig = { model: arg('judge-model', 'claude-opus-5-6'), effort: arg('judge-effort', 'medium') as Effort, maxTokens: 16000 }
+  const prevues = Number(arg('seances', String(SERIE.length))), budget = Number(arg('budget', '10'))
+  if (!(prevues > 0) || !(budget > 0)) throw new Error('--seances et --budget doivent être des nombres positifs')
+  const taches = taches4(Array.from({ length: prevues }, (_, i) => i < SERIE.length ? SERIE[i] : SERIE[i % SERIE.length].split('@')[0]), ALL_DILEMMES, 3)
+  let depense = 0
+  // Séance témoin : ses écarts sont connus ; elle mesure ce que le juge laisse passer.
+  const t = JSON.parse(readFileSync('scripts/sim-donnees/temoin-ecarts.json', 'utf8'))
+  const lireTemoin = async (): Promise<Temoin> => {
+    const appels: Appel[] = []
+    const r = await relever(client, juge, t.dilemme, t.etat, t.plan, a => appels.push(a)).catch(e => { console.error('témoin', e); return null })
+    depense += somme(appels.map(cout))
+    if (!r) return null
+    const vus = [...new Set(r.ecarts.map(e => e.type))]
+    return { attendus: t.attendus, trouves: t.attendus.filter((x: string) => vus.includes(x)), enTrop: vus.filter(x => !t.attendus.includes(x)) }
+  }
+  const temoin = await lireTemoin()
+  const textes: string[] = []
+  const brutes = await pool(taches.map(({ profil, d }, i) => async (): Promise<SeanceJugee | null> => {
+    if (depense >= budget) return null
+    const r = await jouer4(`sim-${i}`, profil, d, false)
+    const releve = r.erreur ? null : await relever(client, juge, d, r.etat, r.plan, a => r.appels.push(a)).catch(e => { console.error('juge', e); return null })
+    depense += somme(r.appels.map(cout))
+    const ecarts = releve?.ecarts ?? []
+    if (!r.erreur) for (const e of constater(r.etat, r.plan)) if (!ecarts.some(x => x.type === e.type && x.message === e.message)) ecarts.push(e)
+    textes[i] = ecrire4(i, profil, d, r) + (ecarts.length ? `\n**Écarts relevés**\n\n${ecarts.map(e => `- ${e.type}${e.message ? ` (message ${e.message})` : ''} : ${e.citation ? `« ${e.citation} » ` : ''}${e.raison}`).join('\n')}\n` : '')
+    console.log(`séance ${i + 1}/${taches.length} (${profil}) : ${r.etat.nEleve} messages, fin ${r.etat.fin}, ${ecarts.length} écart(s), ${depense.toFixed(2)} $ dépensés${r.erreur ? ` · ERREUR ${r.erreur}` : ''}`)
+    return { id: i + 1, profil, dilemme: d, etat: r.etat, ecarts, ecartes: releve?.ecartes ?? 0, reecritures: r.appels.filter(a => a.role === 'socrate').length - r.etat.nEleve, juge: !!releve, erreur: r.erreur }
+  }), conc)
+  const series = brutes.filter((x): x is SeanceJugee => !!x)
+  const resume = resumer(series, (process.env.SIM_COMMIT || 'local').slice(0, 7))
+  const fichierAvant = arg('avant', ''), avant = fichierAvant && existsSync(fichierAvant) ? JSON.parse(readFileSync(fichierAvant, 'utf8')) as Resume : null
+  writeFileSync(`sim-results/${stamp}-ecarts-seances.json`, JSON.stringify(series, null, 1))
+  writeFileSync('sim-results/seances.md', `# Séances complètes\n\n${textes.filter(Boolean).join('\n\n---\n\n')}\n`)
+  writeFileSync('sim-results/rapport.md', rapportEcarts(series, resume, avant, temoin, { prevues, cout: depense, modeles: `Socrate : ${config4().dialogue.model} ; élèves : ${STUDENT.model} ; juge : ${juge.model}`, dry: DRY }))
+  if (!resume.seances) throw new Error(`aucune séance réussie : ${series[0]?.erreur ?? ''}`)
+  if (!DRY) writeFileSync('sim-results/resume.json', JSON.stringify(resume, null, 1)) // sert de point de comparaison à la série suivante
+  console.log('Rapport : sim-results/rapport.md')
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
+  if (flag('ecarts')) return serieEcarts(stamp, Number(arg('conc', '5')))
   if (flag('agree')) return accord(arg('agree', ''), arg('from', ''))
   const aComparer = arg('comparer-plans', !flag('rejudge') && existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8').trim().split(/\s+/)[0] ?? '' : '')
   const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
