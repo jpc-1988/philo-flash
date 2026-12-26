@@ -1,0 +1,157 @@
+{
+ "source": "Test du 26 décembre 2026 sur le site en ligne (avant la PR 23). Écarts attendus relevés par Claude, élève simulé. Rubriques du plan non conservées dans le rapport : vides.",
+ "attendus": [
+  "progression_annoncee",
+  "conclusion_a_la_place",
+  "protestation_ignoree",
+  "repere_faux",
+  "travailler_donne_reponse"
+ ],
+ "dilemme": {
+  "id": 171,
+  "notion": "La science",
+  "texte": "Ton horoscope te décrit « parfaitement ». Ton ami t’avoue alors qu’il t’a lu celui d’un autre signe. Est-ce suffisant pour dire que l’astrologie se trompe ?",
+  "question_generale": "Qu’est-ce qui distingue une science d’une croyance ?",
+  "source": "effet Barnum, expérience de Bertram Forer, 1948."
+ },
+ "etat": {
+  "v": 4,
+  "userId": "temoin",
+  "dilemmeId": 171,
+  "transcript": [
+   {
+    "role": "socrate",
+    "texte": "À chaud, tu répondrais quoi ? Donne-moi ta première idée, et ce qui te fait pencher de ce côté.",
+    "moment": "premiere_reponse"
+   },
+   {
+    "role": "eleve",
+    "texte": "Oui, ça suffit largement. Si l'horoscope d'un autre signe me va aussi bien que le mien, c'est que c'est du vent."
+   },
+   {
+    "role": "socrate",
+    "texte": "Je comprends tout à fait qu'on y voie du vent : si n'importe quel texte te va, il ne dit rien de précis sur toi. Mais imagine qu'on te donne ton horoscope et celui d'un autre signe, sans te dire lequel est le tien, et que tu les trouves tous les deux justes. Qu'est-ce que ça prouve, au juste : que l'astrologie est fausse, ou seulement que ce texte-là est mal fait ?",
+    "moment": "difficulte"
+   },
+   {
+    "role": "eleve",
+    "texte": "Je suis pas d'accord. Les textes sont mal faits parce que l'astrologie est fausse. Si elle marchait, on saurait écrire un horoscope qui colle qu'à un seul signe."
+   },
+   {
+    "role": "socrate",
+    "texte": "Ton argument est clair : si l'astrologie marchait, on saurait écrire un texte qui ne va qu'à un seul signe. Alors imagine que ton ami t'ait lu ton vrai horoscope, et que tu l'aies trouvé juste, parce qu'il est vague et que tout le monde s'y reconnaît. Est-ce que ça prouve que les astres n'ont aucun effet sur toi, ou seulement qu'on ne les a pas bien testés ?",
+    "moment": "difficulte"
+   },
+   {
+    "role": "eleve",
+    "texte": "Non mais c'est trop facile ça. Avec ce raisonnement on peut jamais dire que quelque chose est faux, y aura toujours quelqu'un pour dire que c'est mal testé. C'est à eux de prouver."
+   },
+   {
+    "role": "socrate",
+    "texte": "Tu viens de dire quelque chose d'important : une théorie qui peut toujours se défendre en disant « c'est mal testé » ne peut jamais être prise en défaut. Karl Popper en a fait un critère : pour lui, une théorie scientifique doit pouvoir être réfutée, c'est-à-dire dire à l'avance ce qui prouverait qu'elle se trompe. Autrement dit : une théorie qui ne risque rien n'apprend rien. Exemple : si l'horoscope annonce « tu feras une rencontre importante », aucune journée ne peut le contredire. Alors, dans le cas de ton ami, qu'est-ce qui devrait arriver pour que l'astrologie soit vraiment contredite ?",
+    "moment": "difficulte",
+    "auteur": "Karl Popper"
+   },
+   {
+    "role": "eleve",
+    "texte": "Bah faudrait un truc précis, genre des centaines de gens qui doivent retrouver leur horoscope parmi douze, et qui y arrivent pas mieux qu'au hasard. Mais je vois pas pourquoi je devrais faire ça, le coup de mon ami le montre déjà."
+   },
+   {
+    "role": "socrate",
+    "texte": "Ton test des centaines de gens qui cherchent leur horoscope parmi douze est précis, et il peut vraiment échouer. Mais regarde ce que l'anecdote de ton ami te donne : un seul cas, un seul texte, un seul ami qui t'a menti. Si l'astrologie se trompait vraiment, qu'est-ce que ce cas-là peut montrer à lui seul que ton test sur des centaines de gens montrerait mieux ?",
+    "moment": "difficulte"
+   },
+   {
+    "role": "eleve",
+    "texte": "J'ai pas trop compris ta question. Pour moi un cas ça suffit : si je lâche une pierre et qu'elle monte, la gravité est fausse, pas besoin de cent pierres."
+   },
+   {
+    "role": "socrate",
+    "texte": "Ta pierre qui monte est un bon exemple : elle contredit la gravité sans ambiguïté, parce que la gravité prédit qu'elle tombe. Mais regarde l'horoscope de ton ami : il dit « tu es sensible, parfois tu doutes de toi ». Qu'est-ce que ce texte-là prédit exactement, et en quoi le fait que tu le trouves juste ou faux serait comparable à une pierre qui monte ou qui tombe ?",
+    "moment": "difficulte"
+   },
+   {
+    "role": "eleve",
+    "texte": "Il prédit rien, c'est trop vague, ça marche pour tout le monde. OK donc c'est pas comme la pierre. Mais du coup c'est encore pire pour l'astrologie, elle est même pas assez précise pour se tromper."
+   },
+   {
+    "role": "socrate",
+    "texte": "Là, tu dis quelque chose de plus fort que ta première idée : l'histoire de ton ami ne prouve pas que l'astrologie se trompe, puisque ce texte ne prédit rien. Alors reprends ma question de départ : l'anecdote de ton ami suffit-elle pour dire que l'astrologie se trompe ? Qu'est-ce que tu réponds maintenant, et pourquoi ?",
+    "moment": "difficulte"
+   },
+   {
+    "role": "eleve",
+    "texte": "J'ai jamais dit que ça prouvait rien ! Ça prouve pas que les astres ont zéro effet, ok. Mais ça prouve que mon impression que ça me décrit bien vaut rien comme preuve. C'est déjà beaucoup."
+   },
+   {
+    "role": "socrate",
+    "texte": "Reviens au tout début de notre discussion, avant le cas de ton ami, la pierre et le test sur les centaines de gens. Quand je t'ai posé la question pour la première fois, qu'est-ce que tu pensais, et pour quelle raison ?",
+    "moment": "bilan"
+   },
+   {
+    "role": "eleve",
+    "texte": "Que oui ça suffisait, parce que si l'horoscope d'un autre me va aussi bien, c'est du vent."
+   },
+   {
+    "role": "socrate",
+    "texte": "Et maintenant, après le cas de ton ami, la pierre et ton test sur les centaines de gens, quelle est ta réponse à la question de départ : l'anecdote de ton ami suffit-elle pour dire que l'astrologie se trompe ? Dis-la-moi en une phrase.",
+    "moment": "bilan"
+   },
+   {
+    "role": "eleve",
+    "texte": "Non, elle suffit pas pour dire que l'astrologie est fausse, mais elle suffit pour dire que se reconnaître dans son horoscope prouve rien, et c'est aux astrologues de faire des prédictions précises qu'on peut tester."
+   },
+   {
+    "role": "socrate",
+    "texte": "Qu'est-ce qui t'a aidé, dans notre discussion, à passer de ta première réponse à celle-ci ? Un moment précis, une question, un exemple, une objection : dis-moi ce qui t'a permis d'y arriver.",
+    "moment": "bilan"
+   },
+   {
+    "role": "eleve",
+    "texte": "Popper et la pierre. J'ai vu que l'horoscope prédit rien, donc on peut même pas le prendre en faute."
+   },
+   {
+    "role": "socrate",
+    "texte": "Tu as bien repéré ce qui a compté : le critère de Popper, qui te permet de voir qu'un texte qui ne prédit rien ne peut pas être pris en faute, et la pierre, qui te montre ce qu'est une vraie prédiction. Tu es parti d'un « c'est du vent » et tu as fini par distinguer ce que l'anecdote prouve de ce qu'elle ne prouve pas, en demandant aux astrologues des prédictions précises qu'on puisse tester. Ton plan de dissertation arrive.",
+    "moment": "bilan"
+   }
+  ],
+  "nEleve": 10,
+  "moment": "bilan",
+  "fin": "normale"
+ },
+ "plan": {
+  "version": 3,
+  "plan_dissertation": {
+   "version": 3,
+   "problematique": "Dans quelle mesure l'impression de reconnaître sa propre vie dans un texte peut-elle servir de preuve pour juger de la valeur d'une théorie comme l'astrologie ?",
+   "parties": [
+    {
+     "label": "Partie 1",
+     "titre": "Une impression qui s'applique à tous prouve que l'astrologie est fausse",
+     "auteur": "—",
+     "exemple": "Si l'horoscope d'un autre signe me convient aussi bien que le mien, c'est que ces textes ne disent rien de précis sur moi, et donc que l'astrologie est sans valeur."
+    },
+    {
+     "label": "Partie 2",
+     "titre": "Un cas isolé ne peut réfuter que ce qui prédit quelque chose de précis",
+     "auteur": "Popper",
+     "exemple": "Un cas unique peut suffire à réfuter une théorie, comme une pierre qui monte contredit la gravité, mais seulement si la théorie prédit précisément ce qui doit arriver. Or un horoscope vague ne prédit rien qui puisse être contredit."
+    },
+    {
+     "label": "Partie 3",
+     "titre": "L'anecdote ruine la valeur de l'impression personnelle, et il revient aux astrologues de faire des prédictions testables",
+     "auteur": "Popper",
+     "exemple": "L'anecdote ne suffit pas à dire que l'astrologie est fausse, mais elle montre que se reconnaître dans son horoscope ne prouve rien. C'est aux astrologues de formuler des prédictions précises que l'on puisse tester."
+    }
+   ]
+  },
+  "pensee_avant": "",
+  "pensee_apres": "",
+  "declic": null,
+  "point_fort": "",
+  "point_a_travailler": "Tu as dit que « c'est aux astrologues de prouver » sans expliquer pourquoi la charge de la preuve leur revient : tu pourrais dire que celui qui affirme une théorie doit la rendre testable.",
+  "fiches_philosophes": [],
+  "defauts_plan": []
+ }
+}
