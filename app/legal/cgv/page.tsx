@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
-import { GRATUITES, NB_DILEMMES, OFFRES } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, offres, paliersEnClair } from '@/lib/offres'
 
 export const metadata = { title: 'Conditions générales de vente (projet) — Philo Flash' }
 
@@ -15,7 +15,7 @@ const H = ({ children }: { children: React.ReactNode }) => <h2 className="titre 
 // PROJET rédigé sans juriste : à faire relire par un avocat français avant toute vente réelle.
 // Les passages surlignés sont à compléter par JP. Points à faire vérifier en priorité : articles 6, 7, 8 et 11.
 export default async function CGV() {
-  const [mensuel, pack] = OFFRES
+  const [mensuel, pack] = offres()
   const en = (await langue()) === 'en'
   return (
     <main lang="fr" className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
@@ -31,7 +31,7 @@ export default async function CGV() {
       <p>Philo Flash est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
 
       <H>3. Formules et prix</H>
-      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour. Le service propose {NB_DILEMMES} dilemmes différents, et chacun n&apos;est proposé qu&apos;une fois.</p>
+      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {paliersEnClair('mensuel')} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {paliersEnClair('pack')} (heure de Paris), TTC, {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Le prix applicable est celui affiché sur le récapitulatif au moment de la commande ; un changement de prix ne modifie pas un abonnement mensuel déjà en cours. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour. Le service propose {NB_DILEMMES} dilemmes différents, et chacun n&apos;est proposé qu&apos;une fois.</p>
 
       <H>4. Commande</H>
       <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>

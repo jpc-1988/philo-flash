@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { PAIEMENT_REEL, textesOffre, trouverOffre } from '@/lib/offres'
+import { PAIEMENT_REEL, euros, textesOffre, trouverOffre, type IdOffre } from '@/lib/offres'
 import { useLangue, useT } from '@/components/Langue'
 
 // Récapitulatif de commande. Selon le serveur : parcours simulé (aucun prestataire branché, activer_acces_demo)
 // ou page de paiement Stripe (bac à sable tant que PAIEMENT_REEL vaut false).
-function Paiement({ stripe, mensuel }: { stripe: boolean; mensuel: boolean }) {
+type Prix = Record<IdOffre, number>
+function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean; prix: Prix }) {
   const router = useRouter()
   const offre = trouverOffre(useSearchParams().get('offre'))
   const [majeur, setMajeur] = useState(false)
@@ -22,8 +23,9 @@ function Paiement({ stripe, mensuel }: { stripe: boolean; mensuel: boolean }) {
   async function valider() {
     setBusy(true); setError('')
     const echec = (m: string) => { setError(m); setBusy(false) }
-    const r = await fetch('/api/paiement/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offre: offre!.id }) }).catch(() => null)
+    const r = await fetch('/api/paiement/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offre: offre!.id, centimes: prix[offre!.id] }) }).catch(() => null)
     if (!r) return echec(t('Connexion impossible. Réessaie.', 'Connection failed. Try again.'))
+    if (r.status === 409 && (await r.clone().text()) === 'prix') { router.refresh(); return echec(t('Le prix de cette formule vient de changer. Le nouveau prix est affiché ci-dessus : vérifie-le, puis valide à nouveau.', 'The price of this plan has just changed. The new price is shown above: check it, then confirm again.')) }
     if (r.status === 409) return echec(t('Tu as déjà une formule en cours : regarde ta page Compte.', 'You already have a plan running: see your Account page.'))
     if (r.status === 403) return echec(t('Un compte de démonstration ne peut pas commander. Crée un compte avec ton adresse email.', 'A demonstration account cannot place an order. Create an account with your email address.'))
     if (r.status === 503) return echec(t('Philo Flash a atteint son plafond d’utilisation : la commande est fermée pour le moment. Rien n’a été débité.', 'Philo Flash has reached its usage cap: orders are closed for now. Nothing was charged.'))
@@ -45,7 +47,7 @@ function Paiement({ stripe, mensuel }: { stripe: boolean; mensuel: boolean }) {
       <div className="bloc">
         <p className="titre text-2xl">{x.nom}</p>
         <p>{x.resume}</p>
-        <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {offre.prix} {t('TTC', 'incl. tax')} {x.periode}</p>
+        <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {euros(prix[offre.id])} {t('TTC', 'incl. tax')} {x.periode}</p>
         {offre.id === 'pack' && mensuel && <p className="mt-1 text-sm">{t('Ton abonnement mensuel s’arrête dès ce paiement : plus aucun prélèvement mensuel. Le mois en cours, déjà payé, n’est pas remboursé.', 'Your monthly subscription stops as soon as this payment is made: no further monthly charge. The current month, already paid, is not refunded.')}</p>}
         {offre.id === 'mensuel' && <p className="mt-1 text-sm">{t('Renouvelé chaque mois jusqu’à résiliation. Résiliation en un clic depuis la page Compte.', 'Renewed every month until cancelled. Cancel in one click from the Account page.')}</p>}
       </div>
@@ -66,4 +68,4 @@ function Paiement({ stripe, mensuel }: { stripe: boolean; mensuel: boolean }) {
   )
 }
 
-export function Commande({ stripe, mensuel = false }: { stripe: boolean; mensuel?: boolean }) { return <Suspense><Paiement stripe={stripe} mensuel={mensuel} /></Suspense> }
+export function Commande({ stripe, mensuel = false, prix }: { stripe: boolean; mensuel?: boolean; prix: Prix }) { return <Suspense><Paiement stripe={stripe} mensuel={mensuel} prix={prix} /></Suspense> }

@@ -10,9 +10,12 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const { supabase, user } = await utilisateur()
   if (!user) return new Response('Non connecté', { status: 401 })
-  const { offre: id } = (await req.json().catch(() => null)) ?? {}
+  const { offre: id, centimes } = (await req.json().catch(() => null)) ?? {}
   const offre = trouverOffre(id)
   if (!offre) return new Response('Formule inconnue', { status: 400 })
+  // Le montant débité est toujours celui du serveur. Si la page affichait un autre prix (palier franchi entre l'affichage
+  // et le clic), on ne débite rien : le formulaire se recharge avec le prix en vigueur.
+  if (typeof centimes === 'number' && centimes !== offre.centimes) return new Response('prix', { status: 409 })
 
   const s = stripe()
   if (!s) return Response.json({ simule: true })
