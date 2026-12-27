@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { PAIEMENT_REEL, euros, textesOffre, trouverOffre, type IdOffre } from '@/lib/offres'
+import { PAIEMENT_REEL, euros, finPack, textesOffre, trouverOffre, type IdOffre } from '@/lib/offres'
 import { useLangue, useT } from '@/components/Langue'
 
 // Récapitulatif de commande. Selon le serveur : parcours simulé (aucun prestataire branché, activer_acces_demo)
 // ou page de paiement Stripe (bac à sable tant que PAIEMENT_REEL vaut false).
 type Prix = Record<IdOffre, number>
+const FORMAT = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' } as const
 function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean; prix: Prix }) {
   const router = useRouter()
   const offre = trouverOffre(useSearchParams().get('offre'))
@@ -19,6 +20,8 @@ function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean
   const t = useT(), l = useLangue()
   if (!offre) return <p>{t('Formule inconnue.', 'Unknown plan.')} <Link href="/tarifs" className="underline">{t('Voir les formules', 'See the plans')}</Link></p>
   const x = textesOffre(offre, l)
+  // Dit avant de payer : en juin ou en juillet, il ne reste que quelques jours d'accès.
+  const jusquA = new Date(finPack()), jours = Math.ceil((jusquA.getTime() - Date.now()) / 86_400_000)
 
   async function valider() {
     setBusy(true); setError('')
@@ -48,6 +51,7 @@ function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean
         <p className="titre text-2xl">{x.nom}</p>
         <p>{x.resume}</p>
         <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {euros(prix[offre.id])} {t('TTC', 'incl. tax')} {x.periode}</p>
+        {offre.id === 'pack' && <p className="mt-1 text-sm">{l === 'en' ? `Access until ${jusquA.toLocaleDateString('en-GB', FORMAT)}, that is ${jours} day${jours > 1 ? 's' : ''} from today.` : `Accès jusqu’au ${jusquA.toLocaleDateString('fr-FR', FORMAT)} inclus, soit ${jours} jour${jours > 1 ? 's' : ''} à partir d’aujourd’hui.`}</p>}
         {offre.id === 'pack' && mensuel && <p className="mt-1 text-sm">{t('Ton abonnement mensuel s’arrête dès ce paiement : plus aucun prélèvement mensuel. Le mois en cours, déjà payé, n’est pas remboursé.', 'Your monthly subscription stops as soon as this payment is made: no further monthly charge. The current month, already paid, is not refunded.')}</p>}
         {offre.id === 'mensuel' && <p className="mt-1 text-sm">{t('Renouvelé chaque mois jusqu’à résiliation. Résiliation en un clic depuis la page Compte.', 'Renewed every month until cancelled. Cancel in one click from the Account page.')}</p>}
       </div>

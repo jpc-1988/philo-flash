@@ -8,14 +8,14 @@ export const runtime = 'nodejs'
 // Crée la page de paiement Stripe pour la formule choisie et renvoie son adresse.
 // Sans clé Stripe, répond { simule: true } : le navigateur active alors la formule par le parcours simulé.
 export async function POST(req: Request) {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const { offre: id, centimes } = (await req.json().catch(() => null)) ?? {}
   const offre = trouverOffre(id)
   if (!offre) return new Response('Formule inconnue', { status: 400 })
   // Le montant débité est toujours celui du serveur. Si la page affichait un autre prix (palier franchi entre l'affichage
-  // et le clic), on ne débite rien : le formulaire se recharge avec le prix en vigueur.
-  if (typeof centimes === 'number' && centimes !== offre.centimes) return new Response('prix', { status: 409 })
+  // et le clic, ou page ouverte avant un changement de prix), on ne débite rien : le formulaire se recharge avec le prix en vigueur.
+  if (centimes !== offre.centimes) return new Response('prix', { status: 409 })
 
   const s = stripe()
   if (!s) return Response.json({ simule: true })
@@ -56,6 +56,7 @@ export async function POST(req: Request) {
       client_reference_id: user.id,
       customer_email: user.email || undefined, // vide pour un compte invité : Stripe refuse une adresse vide
       metadata: meta,
+      expires_at: Math.floor(Date.now() / 1000) + 3600, // une heure, au lieu de 24 : le prix et la date de fin affichés restent vrais
       ...(abonnement ? { subscription_data: { metadata: meta } } : {}),
       locale: 'fr',
       success_url: `${origine}/compte?commande=ok`,

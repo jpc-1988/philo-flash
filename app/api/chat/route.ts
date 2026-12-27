@@ -13,8 +13,8 @@ import { GRATUITES } from '@/lib/offres'
 export const maxDuration = 120
 
 export async function POST(req: Request) {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const body = await lireCorps(req)
   const dilemme = trouverDilemme(body?.dilemmeId)
   if (!dilemme) return new Response('Requête invalide', { status: 400 })
@@ -47,12 +47,12 @@ export async function POST(req: Request) {
   // d'une séance déjà finie permettait de la reprendre au milieu, hors de la limite d'un dilemme par jour.
   const signal = danger(message)
   const ferme = await verifierAcces(supabase, dilemme.id, true)
-  const refus = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
-  const arret = refus ?? (signal === 'certain' ? null : await plafondAtteint())
+  const limite = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
+  const arret = limite ?? (signal === 'certain' ? null : await plafondAtteint())
   // Un élève en danger ne reçoit jamais « reviens demain ». Quelle que soit la limite atteinte, Socrate ne répond plus, mais le classifieur
   // de détresse (presque gratuit) lit encore le message. Au-delà de 40 lectures de plus dans la journée, les mots repérés par le code décident seuls.
   if (arret && signal !== 'certain') {
-    const lire = !refus || !(await consommer(supabase, DAILY_LIMIT + 40))
+    const lire = !limite || !(await consommer(supabase, DAILY_LIMIT + 40))
     if (!(lire ? await detresseSeule(etat, dilemme, message) : signal)) return arret
   }
 

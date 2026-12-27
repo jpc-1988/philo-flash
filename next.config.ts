@@ -1,11 +1,21 @@
 import type { NextConfig } from 'next'
 
+// Le navigateur n'exécute et ne contacte que ce qui vient du site et de Supabase : cela complique l'envoi ailleurs d'une session volée.
+// 'unsafe-inline' : Next écrit ses données de page dans des balises script en ligne.
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
+const CSP = [
+  "default-src 'self'", `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:", "font-src 'self'", `connect-src 'self' ${supabase}`, "form-action 'self'",
+  "frame-ancestors 'none'", // le site ne peut pas être affiché dans une autre page (clic détourné)
+  "base-uri 'self'", "object-src 'none'",
+].join('; ')
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [{
     source: '/:path*',
     headers: [
-      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" }, // le site ne peut pas être affiché dans une autre page (clic détourné)
+      { key: 'Content-Security-Policy', value: CSP },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }, // les liens d'email portent un jeton dans l'adresse

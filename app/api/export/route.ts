@@ -2,8 +2,8 @@
 import { utilisateur } from '@/lib/chat-server'
 
 export async function GET() {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const [sessions, fiches, formule, seances, enCours, messages, empreinte] = await Promise.all([
     supabase.from('sessions').select('*').order('created_at'),
     supabase.from('fiches_philosophes').select('*').order('created_at'),

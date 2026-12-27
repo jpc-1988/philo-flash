@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { traduction } from '@/lib/langue-serveur'
+import { Actualiser } from '@/components/Actualiser'
 import { LogoutButton } from '@/components/LogoutButton'
 import { BoutonReprendre, BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
-import { GRATUITES, offres, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@/lib/offres'
+import { GRATUITES, PAIEMENT_REEL, textesOffre, trouverOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,8 +20,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   if (plans || error) throw plans ?? error // une panne ne doit pas s'afficher comme un compte vide
   const etat = data as EtatAcces | null
   const f = etat?.formule
-  const OFFRES = offres()
-  const offre = OFFRES.find(o => o.id === f?.plan)
+  const offre = trouverOffre(f?.plan), pack = trouverOffre('pack')!
   const { l, t } = await traduction()
   const jour = jourDans(l === 'en' ? 'en-GB' : 'fr-FR')
   const x = offre && textesOffre(offre, l)
@@ -30,7 +30,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-6">
       <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
       {/* Bandeau de retour de commande : pas après une résiliation, un prélèvement échoué, un remboursement ou un litige, où il contredirait l'état affiché plus bas. */}
-      {commande === 'ok' && !['cancelling', 'impaye', 'litige', 'rembourse'].includes(f?.status ?? '') && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
+      {commande === 'ok' && !['cancelling', 'impaye', 'litige', 'rembourse'].includes(f?.status ?? '') && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : <>{t('Paiement reçu. Ta formule s’active dans quelques secondes. Si rien ne change après une minute, recharge cette page.', 'Payment received. Your plan will be active in a few seconds. If nothing changes after a minute, reload this page.')}<Actualiser /></>}</p>}
       <div className="bloc">
         <p><b>{t('Email :', 'Email:')}</b> {user?.email || t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
         <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
@@ -46,7 +46,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}
-            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${OFFRES[1].en.nom}” (${OFFRES[1].prix}, one payment)` : `Passer à la formule « ${OFFRES[1].nom} » (${OFFRES[1].prix} en une fois)`}</Link>}
+            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${pack.en.nom}” (${pack.prix}, one payment)` : `Passer à la formule « ${pack.nom} » (${pack.prix} en une fois)`}</Link>}
           </>
         ) : f?.plan === 'mensuel' && f.status === 'impaye' ? (
           <>

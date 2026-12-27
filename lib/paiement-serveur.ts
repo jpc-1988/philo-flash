@@ -22,13 +22,6 @@ export function admin(): SupabaseClient {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, cle, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-/** Fin du pack : le 15 juillet qui suit, 23 h 59 à Paris (UTC+2 en été). */
-export function finPack(maintenant = new Date()): string {
-  const fin = (annee: number) => new Date(Date.UTC(annee, 6, 15, 21, 59, 59))
-  const f = fin(maintenant.getUTCFullYear())
-  return (f > maintenant ? f : fin(maintenant.getUTCFullYear() + 1)).toISOString()
-}
-
 /** L'abonnement n'existe plus chez Stripe (déjà supprimé) : rien à arrêter, ce n'est pas un échec. */
 export const abonnementIntrouvable = (e: unknown) => (e as { code?: string } | null)?.code === 'resource_missing'
 

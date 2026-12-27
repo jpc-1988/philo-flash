@@ -11,10 +11,13 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const token_hash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
+  // Mot de passe oublié : le jeton ne sert qu'une fois, et le filtre de certaines messageries ouvre les liens avant
+  // l'élève. On ne le consomme donc pas ici, mais quand il enregistre son nouveau mot de passe.
+  if (token_hash && type === 'recovery') return NextResponse.redirect(`${origin}/mot-de-passe?jeton=${encodeURIComponent(token_hash)}`)
   if (token_hash && type) {
     const supabase = await createClient()
     const { error } = await supabase.auth.verifyOtp({ type, token_hash })
-    if (!error) return NextResponse.redirect(type === 'recovery' ? `${origin}/mot-de-passe` : `${origin}/`)
+    if (!error) return NextResponse.redirect(`${origin}/`)
   }
   return NextResponse.redirect(`${origin}/login?lien=${type === 'recovery' ? 'mdp' : 'expire'}`)
 }

@@ -1,19 +1,14 @@
-'use client'
-import { Suspense, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import dilemmes from '@/data/dilemmes.json'
+import { redirect } from 'next/navigation'
 import { Seance } from '@/components/Seance'
-import { useLangue } from '@/components/Langue'
+import { trouverDilemmeParId } from '@/lib/getDilemmeduJour'
+import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
 
-function Chat() {
-  const router = useRouter()
-  const id = Number(useSearchParams().get('id'))
-  const dilemme = (dilemmes as { id: number; notion: string; texte: string }[]).find(d => d.id === id)
-  useEffect(() => { if (!dilemme) router.replace('/') }, [dilemme, router])
+// Page serveur : le navigateur ne reçoit que le dilemme demandé, pas les cent.
+export default async function ChatPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  const d = trouverDilemmeParId(Number((await searchParams).id))
+  if (!d) redirect('/')
   // Interface en anglais et dilemme traduit : la séance sera peut-être en anglais (compte invité) ; on attend le serveur pour afficher l'énoncé.
-  const anglaisPossible = useLangue() === 'en' && !!dilemme && !!dilemmeAnglais(dilemme.id)
-  return dilemme ? <Seance dilemme={dilemme} anglaisPossible={anglaisPossible} /> : null
+  const anglaisPossible = (await langue()) === 'en' && !!dilemmeAnglais(d.id)
+  return <Seance dilemme={{ id: d.id, notion: d.notion, texte: d.texte }} anglaisPossible={anglaisPossible} />
 }
-
-export default function ChatPage() { return <Suspense><Chat /></Suspense> }

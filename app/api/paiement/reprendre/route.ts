@@ -7,8 +7,8 @@ export const runtime = 'nodejs'
 // sans nouveau paiement (le mois en cours est déjà payé ; le renouvellement reprend à l'échéance).
 // Sans abonnement Stripe, répond { simule: true } : le navigateur renvoie vers la commande simulée.
 export async function POST() {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const { data, error: lecture } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
   if (lecture) { console.error('subscriptions', lecture); return new Response('Erreur du service', { status: 500 }) }
   const s = stripe()

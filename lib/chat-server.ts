@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import dilemmes from '@/data/dilemmes.json'
 import derniersRecours from '@/data/derniers-recours.json'
 import { createClient } from '@/lib/supabase/server'
+import { enPanne } from '@/lib/supabase/panne'
 import { configDepuisEnv } from '@/lib/socrate/llm'
 import type { DerniersRecoursJP } from '@/lib/socrate/engine'
 import type { LLM } from '@/lib/socrate/llm'
@@ -36,8 +37,9 @@ export const trouverDilemme = (id: unknown): Dilemme | undefined => (dilemmes as
 
 export async function utilisateur() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  return { supabase, user }
+  const { data: { user }, error } = await supabase.auth.getUser()
+  // refus : la réponse à donner quand user est null.
+  return { supabase, user, refus: enPanne(error) ? new Response('Erreur du service', { status: 503 }) : new Response('Non connecté', { status: 401 }) }
 }
 
 /** Décompte quotidien (1 par message de l'élève). Renvoie une Response d'erreur ou null. */

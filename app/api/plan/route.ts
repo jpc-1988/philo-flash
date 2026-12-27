@@ -6,15 +6,15 @@ import { verifier } from '@/lib/socrate/jeton'
 export const maxDuration = 300
 
 export async function POST(req: Request) {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const body = await lireCorps(req)
   const dilemme = trouverDilemme(body?.dilemmeId)
   const etat = verifier(body?.jeton, user.id)
   if (!dilemme || !etat || etat.dilemmeId !== dilemme.id || !planAttendu(etat)) return new Response('Requête invalide', { status: 400 })
   if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })
-  const refus = await plafondAtteint() ?? await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
-  if (refus) return refus
+  const limite = await plafondAtteint() ?? await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
+  if (limite) return limite
   try {
     const plan = await planDe(etat, dilemme)
     if (!plan) return new Response('Plan indisponible', { status: 502 })

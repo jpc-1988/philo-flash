@@ -18,8 +18,9 @@ Les droits (dilemmes gratuits, un par jour, formule) sont décidés par les fonc
 npm run typecheck
 npm test              # filet de détresse, plan, jetons, règles d'accès des routes, paiement (faux Stripe) : ni clé ni coût
 npm run test:base     # migrations et règles d'accès sur un Postgres d'essai (PGHOST, PGUSER…)
+npm run test:site     # compile, puis joue le site entier dans Chrome : même Postgres d'essai, faux modèle (CHROMIUM=chemin si Chrome n'est pas installé)
 ```
-GitHub les lance avec la compilation sur chaque pull request (`.github/workflows/verifications.yml`).
+GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`).
 
 ## Variables d'environnement (Vercel)
 | Variable | Rôle | Défaut |
@@ -49,6 +50,7 @@ GitHub les lance avec la compilation sur chaque pull request (`.github/workflows
 ## Remboursements, litiges, dépense
 - Un remboursement, même partiel, ferme l'accès et arrête l'abonnement. Pour un geste commercial qui garde l'accès : dans Stripe, ajouter d'abord au paiement la métadonnée `garder_acces` = `1`, puis rembourser une partie.
 - Une contestation suspend l'accès et arrête l'abonnement ; gagnée, elle rouvre le pack. Une simple demande de renseignements (`warning_…`) ne ferme rien.
+- Incidents à regarder (paiement en double, abonnement sans compte, plafond atteint) : table `alertes`, une ligne par jour et par incident.
 - Dépense par jour : table `depenses_ia` (en millionièmes de dollar).
 - Exempter une adresse de la règle « une offre gratuite par adresse » (comptes d'essai) : `insert into adresses_exemptees select empreinte_adresse('adresse') on conflict do nothing;`
 

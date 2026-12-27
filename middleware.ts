@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { enPanne } from '@/lib/supabase/panne'
 
 // Pages publiques : connexion, pages légales, tarifs, coulisses. Tout le reste exige une connexion.
 // Un visiteur non connecté qui arrive sur / voit la page de présentation (/bienvenue).
@@ -20,11 +21,15 @@ export async function middleware(request: NextRequest) {
       },
     }
   )
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user }, error } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
   // Une redirection est une autre réponse : elle doit emporter les cookies de session renouvelés ci-dessus, sinon ils sont perdus.
   const avecCookies = (r: NextResponse) => { response.cookies.getAll().forEach(c => r.cookies.set(c)); return r }
-  const isPublic = PUBLIC.some(p => pathname === p || pathname.startsWith(p + '/'))
+  // Le lien « mot de passe oublié » s'ouvre sans connexion : son jeton la donnera (components/NouveauMotDePasse.tsx).
+  const isPublic = PUBLIC.some(p => pathname === p || pathname.startsWith(p + '/')) || (pathname === '/mot-de-passe' && request.nextUrl.searchParams.has('jeton'))
+  // Supabase en panne : on ne sait pas si le visiteur est connecté. La page s'ouvre et dit la panne (app/error.tsx, ou 503 des routes) au lieu
+  // de le renvoyer à la connexion ; elle ne montre rien pour autant, puisque les données sont protégées par la base.
+  if (!user && enPanne(error)) return response
   if (!user && pathname === '/') {
     const url = request.nextUrl.clone(); url.pathname = '/bienvenue'
     return avecCookies(NextResponse.rewrite(url))

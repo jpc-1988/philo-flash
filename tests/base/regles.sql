@@ -206,3 +206,17 @@ select pg_temp.verifier('nombre effacé', public.purger_comptes()::text, (select
 select pg_temp.verifier('seuls ceux-là sont partis', (select string_agg(n::text, ',' order by n) from cas where not exists (select 1 from auth.users where id = pg_temp.u(n))), (select string_agg(n::text, ',' order by n) from cas where efface));
 select pg_temp.verifier('leurs plans aussi', (select count(*)::text from sessions where user_id = pg_temp.u(34)), '0');
 select pg_temp.verifier('seconde nuit : rien', public.purger_comptes()::text, '0');
+
+-- Alertes : comptées par jour, fermées au navigateur. Un abonnement vivant empêche d'effacer le compte.
+set role service_role; select public.noter_alerte('A', 'x'), public.noter_alerte('A', 'x'), public.noter_alerte('A', null); reset role;
+select pg_temp.verifier('alertes comptées', (select string_agg(ref || '=' || nombre, ',' order by ref) from alertes), '=1,x=2');
+insert into auth.users (id) values (pg_temp.u(50));
+insert into subscriptions (user_id, status, plan, stripe_subscription_id) values (pg_temp.u(50), 'impaye', 'mensuel', 's50');
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(50))::text, false);
+set role authenticated;
+select pg_temp.refuse('alertes fermées au navigateur', $$select public.noter_alerte('A', 'x')$$);
+select pg_temp.verifier('alertes illisibles', (select count(*)::text from alertes), '0');
+select pg_temp.echoue('compte avec un abonnement vivant', 'select public.supprimer_mon_compte()', 'Abonnement en cours%');
+reset role; update subscriptions set status = 'cancelled' where user_id = pg_temp.u(50); set role authenticated;
+select public.supprimer_mon_compte(); reset role;
+select pg_temp.verifier('abonnement arrêté : compte effacé', (select count(*)::text from auth.users where id = pg_temp.u(50)), '0');

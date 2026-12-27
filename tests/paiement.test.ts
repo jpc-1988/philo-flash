@@ -3,11 +3,12 @@ import { before, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import Stripe from 'stripe'
 import * as reel from '../lib/paiement-serveur'
+import { centimesDe, PALIERS } from '../lib/offres'
 
 type Ligne = Record<string, unknown> | null
-let sansCle: boolean, comptes: string[], ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, paiements: Record<string, { charge?: object; metadata?: object; litiges?: string[]; abonnement?: string }>, commandes: Record<string, any>[], maj: unknown[], expirees: string[], anonyme: boolean
+let sansCle: boolean, comptes: string[], ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, paiements: Record<string, { charge?: object; metadata?: object; litiges?: string[]; abonnement?: string }>, commandes: Record<string, any>[], maj: unknown[], expirees: string[], anonyme: boolean, alertes: string[], alertesEnPanne: boolean
 const vrai = new Stripe('sk_test_x')
-const db = { auth: { admin: { getUserById: async (id: string) => (comptes.includes(id) ? { error: null } : { error: { code: 'user_not_found' } }) } }, rpc: async () => etat, from: () => ({
+const db = { auth: { admin: { getUserById: async (id: string) => (comptes.includes(id) ? { error: null } : { error: { code: 'user_not_found' } }) } }, rpc: async (f: string, p: { p_code: string; p_ref: string }) => { if (f !== 'noter_alerte') return etat; alertes.push(p.p_ref); if (alertesEnPanne) throw new Error('panne'); return { error: null } }, from: () => ({
   select: () => ({ eq: () => ({ maybeSingle: async () => (lectureEnPanne ? { data: null, error: { message: 'panne' } } : { data: ligne, error: null }) }) }),
   upsert: async (l: Ligne) => { if (compteSupprime || ecritureEnPanne) return { error: { code: compteSupprime ? '23503' : 'panne' } }; ligne = { ...ligne, ...l }; return { error: null } },
   update: (l: Ligne) => {
@@ -29,7 +30,7 @@ const faux = {
   subscriptions: { retrieve: async (id: string) => { if (!abonnements[id]) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' }); return abonnements[id] }, cancel: (id: string) => annuler(id), update: async (...a: unknown[]) => { maj.push(a); return abo('active') } },
 }
 mock.module('../lib/paiement-serveur.ts', { namedExports: { ...reel, stripe: () => (sansCle ? null : faux), admin: () => db } })
-mock.module('../lib/chat-server.ts', { namedExports: { utilisateur: async () => ({ user: { id: 'u', email: 'e@exemple.fr', is_anonymous: anonyme }, supabase: db }) } })
+mock.module('../lib/chat-server.ts', { namedExports: { utilisateur: async () => ({ refus: null, user: { id: 'u', email: 'e@exemple.fr', is_anonymous: anonyme }, supabase: db }) } })
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test'
 type Route = (r: Request) => Promise<Response>
 let webhook: Route, resilier: Route, session: Route, reprendre: Route
@@ -37,12 +38,12 @@ before(async () => { webhook = (await import('../app/api/paiement/webhook/route'
 
 const abo = (status: string, plus = {}) => ({ id: 's', status, items: { data: [{ current_period_end: 1_800_000_000 }] }, ...plus })
 const envoyer = (type: string, object: object, secret = 'whsec_test') => {
-  const body = JSON.stringify({ type, data: { object } })
+  const body = JSON.stringify({ type, created: 'created' in object ? object.created : 0, data: { object } })
   return webhook(new Request('http://x', { method: 'POST', body, headers: { 'stripe-signature': vrai.webhooks.generateTestHeaderString({ payload: body, secret }) } }))
 }
 const commande = (plan: string, plus = {}) => envoyer('checkout.session.completed', { client_reference_id: 'u', payment_status: 'paid', metadata: { plan }, created: Date.UTC(2026, 11, 1) / 1000, customer: 'c', ...plus })
 
-beforeEach(() => { ligne = null; comptes = ['u']; sansCle = false; lectureEnPanne = false; annules = []; paiements = {}; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; maj = []; expirees = []; anonyme = false; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
+beforeEach(() => { alertes = []; alertesEnPanne = false; ligne = null; comptes = ['u']; sansCle = false; lectureEnPanne = false; annules = []; paiements = {}; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; maj = []; expirees = []; anonyme = false; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
 
 test('mensuel puis pack : l’ancien abonnement est arrêté', async () => {
   abonnements.sub1 = abo('active')
@@ -63,6 +64,19 @@ test('ancienne commande rejouée après le passage au pack : le pack n’est pas
 test('pack rejoué un an après : la fin reste celle de la commande', async () => {
   await commande('pack')
   assert.equal(ligne!.current_period_end, '2027-07-15T21:59:59.000Z')
+})
+
+test('page de paiement ouverte le 15 juillet au soir, payée après minuit : une année d’accès, pas un pack déjà fini', async () => {
+  const corps = JSON.stringify({ type: 'checkout.session.completed', created: Date.UTC(2027, 6, 15, 22, 10) / 1000, data: { object: { client_reference_id: 'u', payment_status: 'paid', metadata: { plan: 'pack' }, created: Date.UTC(2027, 6, 15, 21, 30) / 1000 } } })
+  await webhook(new Request('http://x', { method: 'POST', body: corps, headers: { 'stripe-signature': vrai.webhooks.generateTestHeaderString({ payload: corps, secret: 'whsec_test' }) } }))
+  assert.equal(ligne!.current_period_end, '2028-07-15T21:59:59.000Z')
+})
+test('paiement en double : une alerte est gardée ; si elle ne peut pas l’être, le paiement est traité quand même', async () => {
+  for (alertesEnPanne of [false, true]) {
+    alertes = []; ligne = { user_id: 'u', plan: 'pack', status: 'active', stripe_payment_intent: 'p1', stripe_subscription_id: null, current_period_end: '2099-07-15T00:00:00Z' }
+    const r = await commande('pack', { id: 'cs_2', payment_intent: 'p2' })
+    assert.equal(await r.text(), 'pack conservé'); assert.deepEqual(alertes, ['cs_2'])
+  }
 })
 
 test('base illisible : 500, pour que Stripe réessaie au lieu de laisser deux abonnements', async () => {
@@ -109,10 +123,9 @@ test('compte supprimé pendant la commande : l’abonnement est arrêté', async
   assert.equal((await commande('mensuel', { subscription: 'sub1' })).status, 200); assert.deepEqual(annules, ['sub1'])
 })
 
-const commander = (offre: string) => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre }) }))
+const commander = (offre: 'mensuel' | 'pack') => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre, centimes: centimesDe(offre) }) }))
 test('commande : prix du serveur ; refusée avec une formule en cours, ou si la base ne répond pas', async () => {
   assert.equal((await commander('mensuel')).status, 200); assert.equal((await commander('pack')).status, 200)
-  const { centimesDe } = await import('../lib/offres')
   assert.deepEqual(commandes.map(c => c.line_items[0].price_data.unit_amount), [499, centimesDe('pack')])
   etat = { data: { acces: true, formule: { plan: 'pack' } }, error: null }; assert.equal((await commander('pack')).status, 409)
   etat = { data: { acces: true, formule: { plan: 'mensuel' } }, error: null }; assert.equal((await commander('mensuel')).status, 409); assert.equal((await commander('pack')).status, 200)
@@ -120,7 +133,6 @@ test('commande : prix du serveur ; refusée avec une formule en cours, ou si la 
   assert.equal(commandes.length, 3)
 })
 test('paliers de prix : bascule à minuit heure de Paris ; un prix affiché périmé ne débite rien', async () => {
-  const { centimesDe, PALIERS } = await import('../lib/offres')
   const pack = (iso: string) => centimesDe('pack', new Date(iso))
   assert.equal(centimesDe('mensuel', new Date('2027-03-01T12:00:00Z')), 499)
   assert.equal(pack('2026-12-27T12:00:00Z'), 2499)
@@ -131,6 +143,7 @@ test('paliers de prix : bascule à minuit heure de Paris ; un prix affiché pér
   const avec = (centimes: number) => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'pack', centimes }) }))
   const n = commandes.length, perime = await avec(centimesDe('pack') + 500)
   assert.equal(perime.status, 409); assert.equal(await perime.text(), 'prix'); assert.equal(commandes.length, n)
+  assert.equal((await session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'pack' }) }))).status, 409) // page ouverte avant que le prix soit envoyé
   assert.equal((await avec(centimesDe('pack'))).status, 200); assert.equal(commandes.length, n + 1)
 })
 test('une clé Stripe réelle est refusée tant que le paiement réel est fermé', () => {
@@ -233,9 +246,9 @@ test('ce qui est envoyé à Stripe : résiliation à l’échéance, reprise, co
   ligne = { user_id: 'u', plan: 'mensuel', status: 'active', stripe_subscription_id: 's' }
   await demander(false); assert.deepEqual(maj, [['s', { cancel_at_period_end: true }]]); assert.equal(ligne!.status, 'cancelling')
   await reprendre(new Request('http://x')); assert.deepEqual(maj[1], ['s', { cancel_at_period_end: false }]); assert.equal(ligne!.status, 'active')
-  const acheter = () => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'mensuel' }) }))
+  const acheter = () => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'mensuel', centimes: centimesDe('mensuel') }) }))
   assert.equal((await acheter()).status, 200); assert.deepEqual(expirees, ['cs_moi'])
-  assert.equal(commandes[0].client_reference_id, 'u'); assert.deepEqual(commandes[0].metadata, { user_id: 'u', plan: 'mensuel' }); assert.deepEqual(commandes[0].subscription_data.metadata, commandes[0].metadata); assert.equal(commandes[0].mode, 'subscription')
+  assert.equal(commandes[0].client_reference_id, 'u'); assert.deepEqual(commandes[0].metadata, { user_id: 'u', plan: 'mensuel' }); assert.deepEqual(commandes[0].subscription_data.metadata, commandes[0].metadata); assert.equal(commandes[0].mode, 'subscription'); assert.ok(Math.abs(commandes[0].expires_at - Date.now() / 1000 - 3600) < 5)
   anonyme = true; assert.equal((await acheter()).status, 403); anonyme = false
   etat = { data: { acces: false, invite: true }, error: null }; assert.equal((await acheter()).status, 403)
   etat = { data: { acces: false, jour: 5e6, mois: 5e6 }, error: null }; assert.equal((await acheter()).status, 503); assert.equal(commandes.length, 1)

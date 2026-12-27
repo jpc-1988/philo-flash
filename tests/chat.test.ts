@@ -7,7 +7,7 @@ import { DETRESSE_EN } from '../lib/socrate4/anglais'
 import type { Etat4 } from '../lib/socrate4/types'
 
 Object.assign(process.env, { SOCRATE_STATE_SECRET: 'secret-de-test', ANTHROPIC_API_KEY: 'x' })
-let user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; mois: number } | null, notees: number[]
+let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; mois: number } | null, notees: number[]
 const table = (nom: string, service = '') => {
   const q: Record<string, unknown> = { then: (f: (x: unknown) => unknown) => Promise.resolve({ data: null, error: panneEcriture ? { message: 'panne' } : null }).then(f) }
   Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: nom === 'seances_jour' ? { terminee } : garde, error: panneLecture ? { message: 'panne' } : null }) })
@@ -15,7 +15,7 @@ const table = (nom: string, service = '') => {
   return q
 }
 const supabase = {
-  auth: { getUser: async () => ({ data: { user } }) }, from: (n: string) => table(n),
+  auth: { getUser: async () => ({ data: { user }, error: erreurAuth }) }, from: (n: string) => table(n),
   rpc: async (f: string, p: Record<string, unknown>) => (rpcs.push([f, p]), { error: f === 'enregistrer_seance' && panneEcriture ? { message: 'panne' } : null, data: f === 'ouvrir_seance' ? acces : f === 'consume_message' ? (Number(p.p_limit) > 60 ? quotaAide : quota) : f === 'etat_acces' ? { acces: payant, invite, gratuites_restantes: 0 } : (ecrits.push(f), 'id') }),
 }
 mock.module('../lib/supabase/server.ts', { namedExports: { createClient: async () => supabase } })
@@ -45,7 +45,8 @@ test('un message ordinaire : Socrate répond, la séance est gardée', async () 
   assert.deepEqual(ecrits, ['upsert seances_en_cours'])
 })
 test('refus avant tout appel au modèle : sans connexion, séance finie, limite du jour, jeton d’un autre dilemme', async () => {
-  user = null; assert.equal((await appel(chat, 'bonjour')).status, 401); assert.equal((await appel(plan, '')).status, 401); user = { id: 'u' }
+  user = null; erreurAuth = { name: 'AuthRetryableFetchError' }; assert.equal((await appel(chat, 'bonjour')).status, 503) // Supabase en panne : pas « reconnecte-toi »
+  erreurAuth = null; assert.equal((await appel(chat, 'bonjour')).status, 401); assert.equal((await appel(plan, '')).status, 401); user = { id: 'u' }
   assert.equal((await appel(chat, 'bonjour', { ...etat, fin: 'normale' })).status, 409)
   assert.equal((await appel(chat, 'bonjour', etat, 102)).status, 400)
   acces = 'deja_fait'; assert.equal((await appel(chat, 'bonjour')).status, 429); acces = 'paiement'; assert.equal((await appel(chat, 'bonjour')).status, 402); acces = 'ok'

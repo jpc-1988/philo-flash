@@ -44,6 +44,13 @@ export function paliersEnClair(id: IdOffre): string {
   return p.map((x, i) => `${euros(x.centimes)} à partir du ${date(x.du)}`).join(', ')
 }
 
+/** Fin du pack : le 15 juillet qui suit, 23 h 59 à Paris (UTC+2 en été). */
+export function finPack(maintenant = new Date()): string {
+  const fin = (annee: number) => new Date(Date.UTC(annee, 6, 15, 21, 59, 59))
+  const f = fin(maintenant.getUTCFullYear())
+  return (f > maintenant ? f : fin(maintenant.getUTCFullYear() + 1)).toISOString()
+}
+
 const TEXTES: (Textes & { id: IdOffre; en: Textes })[] = [
   {
     id: 'mensuel', nom: 'Mensuel', periode: 'par mois',
