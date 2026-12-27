@@ -34,6 +34,8 @@ export function etatAbonnement(sub: Stripe.Subscription, supprime = false) {
   const fins = sub.items.data.map(i => i.current_period_end).filter(Boolean)
   const fin = fins.length ? new Date(Math.max(...fins) * 1000).toISOString() : null
   const fini = supprime || ['canceled', 'unpaid', 'incomplete', 'incomplete_expired'].includes(sub.status)
-  const status = fini ? 'cancelled' : sub.cancel_at_period_end || sub.cancel_at ? 'cancelling' : 'active'
+  // past_due : le renouvellement a échoué et Stripe réessaie. L'accès est suspendu tant que le paiement n'est pas passé
+  // (acces_actif n'ouvre que pour 'active' et 'cancelling') ; s'il passe, Stripe renvoie 'active' et l'accès revient.
+  const status = fini ? 'cancelled' : sub.status === 'past_due' ? 'impaye' : sub.cancel_at_period_end || sub.cancel_at ? 'cancelling' : 'active'
   return { status, current_period_end: fin }
 }

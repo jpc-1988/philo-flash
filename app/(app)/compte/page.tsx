@@ -44,6 +44,12 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}
             {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${OFFRES[1].en.nom}” (${OFFRES[1].prix}, one payment)` : `Passer à la formule « ${OFFRES[1].nom} » (${OFFRES[1].prix} en une fois)`}</Link>}
           </>
+        ) : f?.plan === 'mensuel' && f.status === 'impaye' ? (
+          <>
+            <p>{t('Le dernier prélèvement de ton abonnement mensuel a échoué : ton accès payant est suspendu. Un nouvel essai de prélèvement aura lieu automatiquement ; s’il réussit, ton accès revient tout seul.', 'The last payment for your monthly subscription failed: your paid access is suspended. The payment will be tried again automatically; if it succeeds, your access comes back without any action from you.')}</p>
+            <BoutonResilier immediat />
+            <Link href="/tarifs" className="lien self-start">{t('Commander à nouveau avec un autre moyen de paiement', 'Order again with another payment method')}</Link>
+          </>
         ) : (
           <>
             <p>{l === 'en'
