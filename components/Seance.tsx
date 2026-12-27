@@ -12,7 +12,7 @@ type Dilemme = { id: number; notion: string; texte: string }
 const MESSAGES: Record<string, string> = {
   paiement: 'Tu as utilisé tes dilemmes gratuits.',
   limite_jour: "Tu as un autre dilemme en cours. Termine-le d'abord : il t'attend sur la page d'accueil.",
-  deja_fait: "Tu as déjà fait ton dilemme du jour. Ton plan t'attend dans tes archives.",
+  deja_fait: "Tu as déjà fait ce dilemme, ou celui d'aujourd'hui. Tes plans sont dans tes archives.",
   complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
   demo_limite: "La démonstration est limitée à une séance par jour. Crée un compte pour continuer : tes trois premiers dilemmes sont gratuits.",
@@ -21,7 +21,7 @@ const MESSAGES: Record<string, string> = {
 const MESSAGES_EN: Record<string, string> = {
   paiement: 'You have used your free dilemmas.',
   limite_jour: 'You have another dilemma in progress. Finish it first: it is waiting on the home page.',
-  deja_fait: 'You have already done this dilemma. Your outline is in your archive.',
+  deja_fait: 'You have already done this dilemma, or today’s. Your outlines are in your archive.',
   complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
   limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
 }

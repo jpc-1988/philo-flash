@@ -30,6 +30,8 @@ export async function middleware(request: NextRequest) {
   if (!user && pathname.startsWith('/api/')  && !isPublic) return new NextResponse('Non connecté', { status: 401 })
   if (!user && !isPublic) {
     const url = request.nextUrl.clone(); url.pathname = '/login'
+    // « Choisir » une formule sans compte : on ouvre l'inscription. Ailleurs, on dit pourquoi la connexion est demandée.
+    url.searchParams.set(pathname === '/paiement' ? 'inscription' : 'acces', '1')
     return NextResponse.redirect(url)
   }
   if (user && pathname.startsWith('/login')) {
