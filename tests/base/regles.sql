@@ -181,3 +181,28 @@ select public.supprimer_mon_compte();
 reset role;
 select pg_temp.verifier('compte supprimé', (select count(*)::text from auth.users), '2');
 select pg_temp.verifier('invitation supprimée avec le compte', (select count(*)::text from invites), '0');
+
+-- Comptes effacés automatiquement : un cas par ligne, avec l'âge du compte et ce qui le garde.
+create temp table cas (n integer, nom text, efface boolean);
+insert into cas values (31, 'invité, accès fini depuis 31 jours', true), (32, 'invité, accès fini depuis 29 jours', false), (33, 'anonyme sans invitation, 31 jours', true),
+  (34, 'élève, 2 ans et un jour sans activité', true), (35, 'élève, moins de 2 ans', false), (36, 'vieille connexion, session encore utilisée', false), (37, 'vieille connexion, message récent', false),
+  (38, 'pack fini depuis 6 mois', false), (39, 'abonnement Stripe vivant, dates anciennes', false), (40, 'abonnement arrêté depuis longtemps', true), (41, 'compte protégé', false), (42, 'plan montré en exemple', false), (43, 'accès sans date de fin', false), (44, 'plan récent', false), (45, 'reconnecté hier', false);
+create function pg_temp.u(n integer) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000' || n)::uuid $$;
+insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) select pg_temp.u(n), case when n > 33 then n || '@exemple.fr' end, n <= 33,
+  now() - case when n = 33 then interval '31 days' when n = 35 then interval '2 years' - interval '1 day' else interval '2 years 1 day' end, now() - case when n = 35 then interval '2 years' - interval '1 day' else interval '2 years 1 day' end from cas;
+insert into subscriptions (user_id, status, plan, current_period_end, stripe_subscription_id) values
+  (pg_temp.u(31), 'active', 'invite', now() - interval '31 days', null), (pg_temp.u(32), 'active', 'invite', now() - interval '29 days', null), (pg_temp.u(38), 'active', 'pack', now() - interval '6 months', null),
+  (pg_temp.u(39), 'impaye', 'mensuel', now() - interval '3 years', 's1'), (pg_temp.u(40), 'cancelled', 'mensuel', now() - interval '3 years', 's2'), (pg_temp.u(43), 'active', 'pack', null, null);
+update auth.users set last_sign_in_at = now() - interval '1 day' where id = pg_temp.u(45);
+insert into auth.sessions values (pg_temp.u(36), now() - interval '3 years', now() at time zone 'UTC' - interval '1 month');
+insert into daily_usage values (pg_temp.u(37), current_date - 30, 1);
+insert into comptes_proteges values (pg_temp.u(41));
+insert into sessions (id, user_id, notion, dilemme, date, created_at, plan_dissertation, exigence_bac) select pg_temp.u(n), pg_temp.u(n), 'n', 'd', current_date, now() - case when n = 44 then interval '1 day' else interval '3 years' end, '{}', '' from unnest(array[34, 42, 44]) n;
+insert into fiches_philosophes (user_id, session_id, notion, dilemme, nom, contextualisation, these_dans_discussion, comment_utiliser) values (pg_temp.u(34), pg_temp.u(34), 'n', 'd', 'Kant', '', '', '');
+update invitations set exemples = array[pg_temp.u(42)];
+select pg_temp.verifier('à effacer : ' || nom, (exists (select 1 from comptes_a_effacer() where user_id = pg_temp.u(n)))::text, efface::text) from cas;
+set role authenticated; select pg_temp.refuse('la purge n''est pas ouverte au navigateur', 'select public.purger_comptes()'); select pg_temp.refuse('ni la liste', 'select * from public.comptes_a_effacer()'); reset role;
+select pg_temp.verifier('nombre effacé', public.purger_comptes()::text, (select count(*)::text from cas where efface));
+select pg_temp.verifier('seuls ceux-là sont partis', (select string_agg(n::text, ',' order by n) from cas where not exists (select 1 from auth.users where id = pg_temp.u(n))), (select string_agg(n::text, ',' order by n) from cas where efface));
+select pg_temp.verifier('leurs plans aussi', (select count(*)::text from sessions where user_id = pg_temp.u(34)), '0');
+select pg_temp.verifier('seconde nuit : rien', public.purger_comptes()::text, '0');
