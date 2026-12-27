@@ -76,10 +76,10 @@ export function SupprimerCompte() {
   const [error, setError] = useState('')
   const t = useT()
   const MOT = t('SUPPRIMER', 'DELETE')
-  if (!ouvert) return <button onClick={() => setOuvert(true)} className="self-start lien note">{t('Supprimer mon compte et toutes mes données', 'Delete my account and all my data')}</button>
+  if (!ouvert) return <button onClick={() => setOuvert(true)} className="self-start lien note">{t('Supprimer mon compte', 'Delete my account')}</button>
   return (
     <div className="marge flex flex-col gap-2">
-      <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. To confirm, type')} <b>{MOT}</b>.</p>
+      <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Seule une empreinte de ton adresse email est gardée 12 mois après ton dernier dilemme gratuit, pour que l’offre gratuite ne serve qu’une fois. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. Only a code calculated from your email address is kept, for 12 months after your last free dilemma, so that the free offer is used once. To confirm, type')} <b>{MOT}</b>.</p>
       <input value={mot} onChange={e => setMot(e.target.value)} className="champ" aria-label={t('Tape SUPPRIMER pour confirmer', 'Type DELETE to confirm')} />
       {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
       <div className="flex gap-6">

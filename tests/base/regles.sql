@@ -92,6 +92,8 @@ set role authenticated;
 select pg_temp.verifier('adresse : premier compte', public.ouvrir_seance(101, 3, true), 'ok');
 select pg_temp.verifier('adresse : poursuivre ne compte pas deux fois', public.ouvrir_seance(101, 3, true), 'ok');
 select pg_temp.refuse('tester une adresse depuis le navigateur', $$select public.empreinte_adresse('a@b.fr')$$);
+select pg_temp.verifier('ce qui est gardé sur mon adresse', public.mon_empreinte() ->> 'dilemmes_gratuits_commences', '1');
+select pg_temp.refuse('effacer les empreintes depuis le navigateur', 'select public.purger_empreintes()');
 select pg_temp.refuse('lire la dépense depuis le navigateur', 'select public.depenses()');
 select pg_temp.refuse('fausser la dépense depuis le navigateur', 'select public.noter_depense(1)');
 reset role;
@@ -128,6 +130,10 @@ set role authenticated; select pg_temp.verifier('compte d''essai exempté', publ
 update gratuites_par_adresse set maj = now() - interval '13 months' where empreinte = empreinte_adresse('essai@site.fr');
 select pg_temp.connecter(13); set role authenticated; select pg_temp.verifier('nouvelle adresse', public.ouvrir_seance(101, 3, true), 'ok'); reset role;
 select pg_temp.verifier('empreinte de plus de 12 mois effacée', (select count(*)::text from gratuites_par_adresse where empreinte = empreinte_adresse('essai@site.fr')), '0');
+select pg_temp.connecter(12); set role authenticated; select pg_temp.verifier('l''empreinte d''un autre ne sort pas', public.mon_empreinte() ->> 'dilemmes_gratuits_commences', '1'); reset role;
+update gratuites_par_adresse set maj = now() - case when empreinte = empreinte_adresse('prenom.nom@lycee.fr') then interval '13 months' else interval '11 months' end;
+select public.purger_empreintes();
+select pg_temp.verifier('effacement quotidien : 13 mois oui, 11 mois non', (select count(*) filter (where empreinte = empreinte_adresse('prenom.nom@lycee.fr')) || ' ' || (count(*) > 0) from gratuites_par_adresse), '0 true');
 delete from auth.users where email is not null;
 
 -- Dépense : par jour et par mois de Paris, écrite par le serveur seul.
