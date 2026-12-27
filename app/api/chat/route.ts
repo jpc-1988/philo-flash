@@ -1,7 +1,7 @@
 // Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle) ou reprend celle du jour.
 // Avec jeton + message : un tour de Socrate (lib/seance-serveur.ts). Réponse JSON, sans streaming :
 // le code contrôle la réponse de Socrate avant de l'afficher.
-import { consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
+import { clorePourArret, consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
 import { dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
 import { langue } from '@/lib/langue-serveur'
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
     // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.
     if (!r.termine || r.plan) await garderSeance(supabase, user.id, dilemme.id, jeton)
     else await oublierSeance(supabase, user.id)
+    if (r.fin === 'detresse') await clorePourArret(supabase, user.id, dilemme.id)
     return Response.json({ reponse: r.reponse, jeton, termine: r.termine, fin: r.fin, plan: r.plan })
   } catch (e) {
     console.error('chat error', e)

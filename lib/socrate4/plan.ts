@@ -56,8 +56,11 @@ const SCHEMA = schemaStrict({
 
 const LABELS = ['Partie 1 · ta première réponse', 'Partie 2 · ce qui la met en difficulté', 'Partie 3 · ta réponse finale']
 const NATURES: PartieV3['nature'][][] = [['reponse_simple'], ['fausse', 'limites'], ['nouvelle_solution', 'amelioration']]
-/** Retire les débris de structure que le modèle laisse parfois en fin de champ (« } », « ]}], »). */
-const net = (s: string) => s.replace(/[\s\]\}\[\{,]+$/, '').trim()
+/** Retire les débris de structure que le modèle laisse parfois en fin de champ (« } », « ]}], », « }]}</br> »). Le « ] » d'une coupe « […] » est gardé. */
+export const net = (s: string) => s.replace(/(?:[\s}{\[,]|(?<!…|\.\.\.)\]|<\/?[a-z][^<>]*>)+$/i, '').trim()
+/** Le même nettoyage sur tous les champs de texte du plan. */
+const nettoyer = <T,>(x: T): T => typeof x === 'string' ? net(x) as T : Array.isArray(x) ? x.map(nettoyer) as T
+  : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, nettoyer(v)])) as T : x
 const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").replace(/^[«"\s]+|[»"\s]+$/g, '').trim().toLowerCase()
 
 export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, etat: Etat4, journal?: Journal): Promise<PlanV3 | null> {
@@ -79,13 +82,17 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     const d: string[] = []
     if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')
     s.parties.forEach((p, i) => { if (p.phrase_eleve.trim() && !plat(p.phrase_eleve).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))) d.push(`Partie ${i + 1} : « ${p.phrase_eleve} » n'est pas mot pour mot dans les messages de l'élève.`) })
+    // Une réponse donnée au bilan mais absente de sa partie : le plan dirait « pas abordée » à un élève qui a répondu.
+    for (const [i, dit] of [[0, s.pensee_avant], [2, s.pensee_apres]] as const)
+      if (s.parties[i] && !s.parties[i].phrase_eleve.trim() && dit.trim()) d.push(`Partie ${i + 1} : phrase_eleve et formulation sont vides, alors que l'élève a donné ${i ? 'une réponse finale' : 'une première réponse'} (« ${dit} »). Recopie sa phrase mot pour mot depuis la séance, et vérifie que le titre dit bien SA position, pas la position contraire.`)
     d.push(...(en ? controlerProblematiqueEn(s.problematique, dilemme.texte) : controlerProblematique(s.problematique, dilemme.texte)))
     return d
   }
-  let s = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(), SCHEMA, journal)
+  const rediger = async (note?: string) => { const x = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(note), SCHEMA, journal); return x && nettoyer(x) }
+  let s = await rediger()
   let restants = s ? defauts(s) : []
   if (s && restants.length) {
-    const r = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(restants.join(' ')), SCHEMA, journal)
+    const r = await rediger(restants.join(' '))
     if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
   }
   if (!s || s.parties.length < 3) return null
@@ -108,7 +115,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
     pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
     point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: en ? EXIGENCE_BAC_EN : EXIGENCE_BAC,
-    fiches_philosophes: s.auteurs.map(a => ({ nom: (en ? null : resoudreAuteur(a.nom)) ?? a.nom.trim(), these_dans_discussion: net(a.these), contextualisation: [net(a.contextualisation), net(a.raisonnement)].filter(Boolean).join(' '), comment_utiliser: net(a.comment_utiliser) })),
+    fiches_philosophes: s.auteurs.map(a => ({ nom: (en ? null : resoudreAuteur(a.nom)) ?? a.nom.trim(), these_dans_discussion: a.these, contextualisation: [a.contextualisation, a.raisonnement].filter(Boolean).join(' '), comment_utiliser: a.comment_utiliser })),
     bilan: { seul, aide, derniers_recours: apporte },
     defauts_plan: restants,
   }

@@ -19,7 +19,10 @@ export default async function HomePage() {
   // Un dilemme commencé reste affiché tant qu'il n'est pas terminé, même les jours suivants.
   // Sinon : un dilemme tiré au hasard pour cet élève parmi ceux qu'il n'a pas encore traités (lib/getDilemmeduJour.ts).
   const fait = etat?.aujourdhui?.terminee
-  const enCours = !!etat?.aujourdhui && !fait
+  const ouvert = !!etat?.aujourdhui && !fait
+  // Dilemme ouvert mais sans conversation gardée (séance arrêtée par la sécurité) : on ne promet pas de la retrouver.
+  const { data: gardee } = ouvert ? await supabase.from('seances_en_cours').select('dilemme_id').maybeSingle() : { data: null }
+  const enCours = ouvert && gardee?.dilemme_id === etat?.aujourdhui?.dilemme_id
   // Compte invité qui lit le site en anglais : on lui propose d'abord les dilemmes traduits, où Socrate répond en anglais.
   const faits = etat?.faits ?? []
   const invite = !!etat?.invite && l === 'en'
@@ -56,7 +59,7 @@ export default async function HomePage() {
         ) : (
           <>
             <Link href={`/chat?id=${d.id}`} className="bouton">
-              {enCours ? t('Reprendre mon dilemme', 'Resume my dilemma') : t('Donner ma première réponse', 'Give my first answer')}
+              {enCours ? t('Reprendre mon dilemme', 'Resume my dilemma') : ouvert ? t('Recommencer ce dilemme', 'Start this dilemma again') : t('Donner ma première réponse', 'Give my first answer')}
             </Link>
             <p className="note mt-4">{enCours ? t('Tu retrouves la discussion là où tu l’avais laissée. Le dilemme suivant arrive quand celui-ci est terminé.', 'You pick the discussion up where you left it. The next dilemma comes once this one is finished.') : t('Une discussion avec Socrate. À la fin, tu repars avec ton plan en trois parties.', en ? 'A discussion with Socrate, in English. At the end you leave with your three-part outline.' : 'A discussion with Socrate, in French. At the end you leave with your three-part outline.')}</p>
           </>

@@ -20,7 +20,7 @@ export default async function Bienvenue() {
       <header className="marge">
         <p className="enseigne mb-5">Philo Flash</p>
         <div lang="fr"><TitreDilemme texte={d.texte} /></div>
-        <p className="mt-7"><Link href="/login" className="bouton">{t('Créer un compte gratuit', 'Create a free account')}</Link></p>
+        <p className="mt-7"><Link href="/login?inscription=1" className="bouton">{t('Créer un compte gratuit', 'Create a free account')}</Link></p>
         <p className="note mt-4">{t('Déjà un compte ?', 'Already have an account?')} <Link href="/login">{t('Me connecter', 'Sign in')}</Link></p>
         <p className="note mt-6">
           {l === 'en'
