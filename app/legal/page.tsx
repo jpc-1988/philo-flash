@@ -39,6 +39,7 @@ export default async function LegalPage() {
         </>
       )}
       <p className="mt-2">Durée de conservation : tant que ton compte existe. Depuis la page Compte, tu peux à tout moment télécharger toutes tes données, supprimer un plan, ou supprimer ton compte et toutes tes données. Tu peux aussi écrire à <Contact />. Droits : accès, rectification, effacement, limitation, opposition, portabilité. En cas de difficulté, tu peux saisir la CNIL (cnil.fr).</p>
+      <p className="mt-2">Exception : une empreinte calculée à partir de ton adresse email et le nombre de dilemmes gratuits commencés sont gardés 12 mois après le dernier, même si tu supprimes ton compte, pour que l&apos;offre gratuite ne serve qu&apos;une fois par adresse (base légale : intérêt légitime à prévenir les abus). L&apos;adresse elle-même n&apos;est pas gardée.</p>
       <p className="mt-2">Le service est réservé aux personnes de plus de 15 ans (âge du consentement numérique en France).</p>
       <p className="mt-2">Protection des élèves mineurs : l&apos;inscription demande de confirmer avoir plus de 15 ans ; chaque séance rappelle que Socrate est une intelligence artificielle ; un message qui évoque un danger interrompt la séance et affiche des numéros d&apos;aide ; aucune publicité, aucun profilage, aucune revente de données ; aucune police, image ou mesure d&apos;audience n&apos;est chargée depuis un service tiers.</p>
 

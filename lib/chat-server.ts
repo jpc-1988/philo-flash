@@ -8,6 +8,7 @@ import type { LLM } from '@/lib/socrate/llm'
 import type { Dilemme } from '@/lib/socrate/types'
 import { GRATUITES, type EtatAcces } from '@/lib/offres'
 import { admin } from '@/lib/paiement-serveur'
+import { noterDepense } from '@/lib/depenses'
 
 export const MAX_CHARS = 2000
 export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 60) // messages élève par compte et par jour
@@ -15,6 +16,7 @@ export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 60) // mess
 /**
  * Client du modèle, avec un temps total pour toute la requête (réessais compris). Il doit rester sous le maxDuration de la route :
  * au-delà, Vercel coupe la fonction et l'élève perd aussi ce qui était déjà écrit. Ici, l'appel échoue et le code garde sa première version.
+ * Chaque réponse est ajoutée à la dépense du jour (lib/depenses.ts).
  */
 export function anthropic(budgetMs: number): LLM {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
@@ -22,7 +24,9 @@ export function anthropic(budgetMs: number): LLM {
   return { messages: { create: async p => {
     const reste = fin - Date.now()
     if (reste < 1000) throw new Error('temps de la requête épuisé')
-    return client.messages.create(p, { signal: AbortSignal.timeout(reste) })
+    const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) })
+    await noterDepense(p.model, r)
+    return r
   } } }
 }
 export const config = () => configDepuisEnv()

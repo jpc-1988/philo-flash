@@ -26,8 +26,8 @@ export async function POST(req: Request) {
       if (!abonnementIntrouvable(e)) throw e
       arrete = true
     }
-    // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
-    const { error } = await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
+    // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour. Un accès suspendu (impayé, litige) ne se rouvre pas ainsi.
+    const { error } = await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : data.status === 'active' ? 'cancelling' : data.status }).eq('user_id', user.id)
     if (error) console.error('résiliation faite chez Stripe, base non mise à jour', error)
     return Response.json({ ok: true })
   } catch (e) {

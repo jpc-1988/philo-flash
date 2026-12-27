@@ -1,4 +1,5 @@
 import { consommer, lireCorps, oublierSeance, planDejaFait, trouverDilemme, utilisateur } from '@/lib/chat-server'
+import { plafondAtteint } from '@/lib/depenses'
 import { dilemmeDe, planAttendu, planDe } from '@/lib/seance-serveur'
 import { verifier } from '@/lib/socrate/jeton'
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const etat = verifier(body?.jeton, user.id)
   if (!dilemme || !etat || etat.dilemmeId !== dilemme.id || !planAttendu(etat)) return new Response('Requête invalide', { status: 400 })
   if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })
-  const refus = await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
+  const refus = await plafondAtteint() ?? await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
   if (refus) return refus
   try {
     const plan = await planDe(etat, dilemme)

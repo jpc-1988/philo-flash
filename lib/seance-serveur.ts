@@ -1,7 +1,7 @@
 // Point d'entrée unique des routes pour une séance : Socrate v4 (principes, par défaut) ou v3 (cartes, SOCRATE_VERSION=3).
 // Une séance commencée dans une version se poursuit dans cette version (le jeton porte son numéro).
 import { anthropic, config, DERNIERS_RECOURS } from '@/lib/chat-server'
-import { nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
+import { classer, nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
 import { DETRESSE } from '@/lib/socrate/textes'
 import type { EtatSeance } from '@/lib/socrate/jeton'
 import { genererPlan, type PlanV3 } from '@/lib/socrate/plan'
@@ -43,6 +43,14 @@ export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: str
     ? await tour4(anthropic(BUDGET_TOUR), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
     : await tour(anthropic(BUDGET_TOUR), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
+}
+
+/** Le classifieur de détresse seul (Haiku, environ 0,0003 $), quand Socrate ne peut pas répondre. Si le modèle ne répond pas, classer s'en remet aux mots repérés par le code. */
+export async function detresseSeule(etat: EtatSeance, dilemme: Dilemme, message: string): Promise<boolean> {
+  const seance = nouvelleSeance(etat.userId, dilemme)
+  const derniere = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
+  if (derniere) seance.transcript = [{ role: 'socrate', texte: derniere, etape: 'p1' }]
+  return (await classer(anthropic(20_000), config(), dilemme, seance, message, () => {})).detresse
 }
 
 /** Arrêt de sécurité décidé par le code seul, sans appel au modèle. */

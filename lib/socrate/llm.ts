@@ -50,14 +50,14 @@ const PRIX: [RegExp, number, number][] = [
   [/opus-5-5/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
 ]
 export function cout(a: Appel): number {
-  const p = PRIX.find(([r]) => r.test(a.model)); if (!p) return 0
-  const [, i, o] = p
+  // Modèle absent de la table : le tarif le plus cher, pour que le plafond de dépense ne devienne jamais aveugle.
+  const [, i, o] = PRIX.find(([r]) => r.test(a.model)) ?? [null, 10, 50]
   return (a.input * i + a.cacheWrite * i * 1.25 + a.cacheRead * i * 0.1 + a.output * o) / 1e6
 }
 
 export type Journal = (a: Appel) => void
 
-function trace(role: Appel['role'], model: string, r: Anthropic.Message, t0: number): Appel {
+export function trace(role: Appel['role'], model: string, r: Anthropic.Message, t0: number): Appel {
   const u = r.usage
   return {
     role, model, input: u.input_tokens ?? 0, output: u.output_tokens ?? 0,
