@@ -5,14 +5,25 @@ import Stripe from 'stripe'
 import * as reel from '../lib/paiement-serveur'
 
 type Ligne = Record<string, unknown> | null
-let ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, commandes: { line_items: { price_data: { unit_amount: number } }[] }[]
+let ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, paiements: Record<string, { charge?: object; metadata?: object; litiges?: string[]; abonnement?: string }>, commandes: { line_items: { price_data: { unit_amount: number } }[] }[]
 const vrai = new Stripe('sk_test_x')
 const db = { rpc: async () => etat, from: () => ({
   select: () => ({ eq: () => ({ maybeSingle: async () => (lectureEnPanne ? { data: null, error: { message: 'panne' } } : { data: ligne, error: null }) }) }),
   upsert: async (l: Ligne) => { if (compteSupprime || ecritureEnPanne) return { error: { code: compteSupprime ? '23503' : 'panne' } }; ligne = { ...ligne, ...l }; return { error: null } },
-  update: (l: Ligne) => ({ eq: async (c: string, v: unknown) => { if (ligne?.[c] === v) ligne = { ...ligne, ...l }; return { error: null } } }),
+  update: (l: Ligne) => {
+    const filtres: (() => boolean)[] = []
+    const q = {
+      eq: (c: string, v: unknown) => { filtres.push(() => ligne?.[c] === v); return q },
+      not: (c: string, _op: string, v: string) => { filtres.push(() => !v.slice(1, -1).split(',').includes(String(ligne?.[c]))); return q },
+      then: (f: (x: unknown) => unknown) => { if (ecritureEnPanne) return Promise.resolve({ error: { code: 'panne' } }).then(f); if (filtres.every(x => x())) ligne = { ...ligne, ...l }; return Promise.resolve({ error: null }).then(f) },
+    }
+    return q
+  },
 }) }
 const faux = {
+  paymentIntents: { retrieve: async (id: string) => ({ id, metadata: paiements[id]?.metadata ?? {}, latest_charge: { amount: 1999, amount_refunded: 0, ...paiements[id]?.charge } }) },
+  disputes: { list: async ({ payment_intent }: { payment_intent: string }) => ({ data: (paiements[payment_intent]?.litiges ?? []).map(status => ({ status })) }) },
+  invoicePayments: { list: async ({ payment }: { payment: { payment_intent: string } }) => { const a = paiements[payment.payment_intent]?.abonnement; return { data: a ? [{ invoice: { parent: { subscription_details: { subscription: a } } } }] : [] } } },
   webhooks: vrai.webhooks,
   checkout: { sessions: { create: async (c: typeof commandes[0]) => { commandes.push(c); return { url: 'https://stripe' } } } },
   subscriptions: { retrieve: async (id: string) => { if (!abonnements[id]) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' }); return abonnements[id] }, cancel: (id: string) => annuler(id), update: async () => ({}) },
@@ -31,7 +42,7 @@ const envoyer = (type: string, object: object, secret = 'whsec_test') => {
 }
 const commande = (plan: string, plus = {}) => envoyer('checkout.session.completed', { client_reference_id: 'u', payment_status: 'paid', metadata: { plan }, created: Date.UTC(2026, 11, 1) / 1000, customer: 'c', ...plus })
 
-beforeEach(() => { ligne = null; lectureEnPanne = false; annules = []; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
+beforeEach(() => { ligne = null; lectureEnPanne = false; annules = []; paiements = {}; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
 
 test('mensuel puis pack : l’ancien abonnement est arrêté', async () => {
   abonnements.sub1 = abo('active')
@@ -109,4 +120,58 @@ test('commande : prix du serveur ; refusée avec une formule en cours, ou si la 
 })
 test('une clé Stripe réelle est refusée tant que le paiement réel est fermé', () => {
   process.env.STRIPE_SECRET_KEY = 'sk_live_x'; assert.throws(() => reel.stripe(), /PAIEMENT_REEL/); delete process.env.STRIPE_SECRET_KEY
+})
+
+const PACK = { user_id: 'u', plan: 'pack', status: 'active', stripe_subscription_id: null, stripe_payment_intent: 'pi_pack' }
+const MENSUEL = { user_id: 'u', plan: 'mensuel', status: 'active', stripe_subscription_id: 's', stripe_payment_intent: null }
+const evenement = (type: string, payment_intent: string | null) => envoyer(type, { payment_intent })
+
+test('pack remboursé, en entier ou en partie : accès fermé, et une commande rejouée ne le rouvre pas', async () => {
+  for (const amount_refunded of [1999, 1200]) {
+    ligne = { ...PACK }; paiements.pi_pack = { charge: { amount_refunded } }
+    assert.equal((await evenement('charge.refunded', 'pi_pack')).status, 200); assert.equal(ligne!.status, 'rembourse')
+    await commande('pack', { payment_intent: 'pi_pack' }); assert.equal(ligne!.status, 'rembourse')
+  }
+})
+test('remboursement partiel marqué « garder_acces » : accès gardé ; total : fermé quand même', async () => {
+  ligne = { ...PACK }; paiements.pi_pack = { charge: { amount_refunded: 500 }, metadata: { garder_acces: '1' } }
+  await evenement('charge.refunded', 'pi_pack'); assert.equal(ligne!.status, 'active')
+  paiements.pi_pack.charge = { amount_refunded: 1999 }
+  await evenement('charge.refunded', 'pi_pack'); assert.equal(ligne!.status, 'rembourse')
+})
+test('pack contesté : suspendu ; gagné : rendu ; perdu : fermé ; simple demande de renseignements : rien', async () => {
+  ligne = { ...PACK }
+  for (const [litige, attendu] of [['warning_needs_response', 'active'], ['needs_response', 'litige'], ['under_review', 'litige'], ['won', 'active'], ['etat_inconnu', 'litige'], ['lost', 'rembourse'], ['won', 'rembourse']]) {
+    paiements.pi_pack = { litiges: [litige] }
+    await evenement('charge.dispute.updated', 'pi_pack'); assert.equal(ligne!.status, attendu, litige)
+  }
+})
+test('contestation arrivée avant la commande : le pack ne s’ouvre pas', async () => {
+  paiements.pi_pack = { litiges: ['needs_response'] }
+  await evenement('charge.dispute.created', 'pi_pack'); assert.equal(ligne, null)
+  await commande('pack', { payment_intent: 'pi_pack' }); assert.equal(ligne!.status, 'litige')
+})
+test('abonnement remboursé ou contesté : accès fermé, plus aucun prélèvement, même après les événements de Stripe qui suivent', async () => {
+  for (const [p, attendu] of [[{ charge: { amount_refunded: 299 } }, 'rembourse'], [{ litiges: ['needs_response'] }, 'litige']] as const) {
+    ligne = { ...MENSUEL }; annules = []; paiements.pi_mois = { ...p, litiges: [...('litiges' in p ? p.litiges : [])], abonnement: 's' }
+    await evenement('charge.refunded', 'pi_mois'); assert.equal(ligne!.status, attendu); assert.deepEqual(annules, ['s'])
+    abonnements.s = abo('active'); await envoyer('customer.subscription.updated', abo('active')); assert.equal(ligne!.status, attendu)
+    await envoyer('customer.subscription.deleted', abo('canceled')); assert.equal(ligne!.status, attendu)
+  }
+  paiements.pi_mois = { litiges: ['won'], abonnement: 's' }
+  await evenement('charge.dispute.closed', 'pi_mois'); assert.equal(ligne!.status, 'cancelled') // arrêté à l'ouverture du litige : ne reprend pas
+})
+test('rembourser un ancien achat ne ferme pas la formule prise depuis', async () => {
+  ligne = { ...PACK }; paiements.pi_mois = { charge: { amount_refunded: 299 }, abonnement: 'ancien' }; paiements.pi_vieux = { charge: { amount_refunded: 1999 } }
+  await evenement('charge.refunded', 'pi_mois'); await evenement('charge.refunded', 'pi_vieux'); await evenement('charge.refunded', null)
+  await commande('pack', { payment_intent: 'pi_vieux' })
+  assert.deepEqual(ligne, PACK)
+})
+test('remboursement, base ou Stripe en panne : 500, Stripe réessaie', async () => {
+  ligne = { ...MENSUEL }; paiements.pi_mois = { charge: { amount_refunded: 299 }, abonnement: 's' }
+  ecritureEnPanne = true; assert.equal((await evenement('charge.refunded', 'pi_mois')).status, 500); ecritureEnPanne = false
+  annuler = async () => { throw new Error('réseau') }; assert.equal((await evenement('charge.refunded', 'pi_mois')).status, 500)
+})
+test('résilier pendant un impayé ou un litige ne rouvre pas l’accès', async () => {
+  for (const status of ['impaye', 'litige']) { ligne = { ...MENSUEL, status }; await demander(false); assert.equal(ligne!.status, status) }
 })

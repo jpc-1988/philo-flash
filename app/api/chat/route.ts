@@ -4,7 +4,8 @@
 import { clorePourArret, consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
 import { danger } from '@/lib/socrate/detresse'
-import { arreterSeance, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
+import { arreterSeance, detresseSeule, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
+import { PART_GRATUITS, plafondAtteint } from '@/lib/depenses'
 import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
 import { GRATUITES } from '@/lib/offres'
@@ -27,12 +28,12 @@ export async function POST(req: Request) {
     }
     const ferme = await verifierAcces(supabase, dilemme.id, false)
     if (ferme) return ferme
+    const { data: droits, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+    if (error) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) }
+    const plafond = await plafondAtteint(droits?.acces ? 1 : PART_GRATUITS)
+    if (plafond) return plafond
     // Séance en anglais : seulement pour un compte invité (lien remis à un recruteur) qui lit le site en anglais, sur un dilemme traduit.
-    let anglais = false
-    if (dilemmeAnglais(dilemme.id) && (await langue()) === 'en') {
-      const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
-      anglais = !!data?.invite
-    }
+    const anglais = !!droits?.invite && !!dilemmeAnglais(dilemme.id) && (await langue()) === 'en'
     const etat = ouvrirSeance(user.id, dilemme, anglais)
     return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false, ...(enAnglais(etat) ? { dilemme: dilemmeDe(etat, dilemme) } : {}) })
   }
@@ -49,9 +50,12 @@ export async function POST(req: Request) {
   // Un élève en danger ne reçoit jamais « reviens demain » : le message d'aide passe avant toutes les limites. Dans le doute aussi,
   // puisque le modèle ne peut pas être appelé pour trancher.
   if (refus && !signal) return refus
+  // Plafond de dépense du site : Socrate ne répond plus, mais le classifieur de détresse (presque gratuit) lit encore le message.
+  const plafond = refus || signal === 'certain' ? null : await plafondAtteint()
+  if (plafond && !(await detresseSeule(etat, dilemme, message))) return plafond
 
   try {
-    const r = refus || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
+    const r = refus || plafond || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
     const jeton = signer(r.etat)
     if (ferme) return Response.json({ reponse: r.reponse, jeton, termine: true, fin: r.fin, plan: false }) // séance non ouverte : rien à clore
     // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.

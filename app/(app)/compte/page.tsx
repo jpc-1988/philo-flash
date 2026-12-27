@@ -7,6 +7,7 @@ import { GRATUITES, OFFRES, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@
 
 export const dynamic = 'force-dynamic'
 
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL
 const jourDans = (locale: string) => (d: string | null) => d ? new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }) : ''
 
 export default async function ComptePage({ searchParams }: { searchParams: Promise<{ commande?: string }> }) {
@@ -27,8 +28,8 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
-      {/* Bandeau de retour de commande : pas après une résiliation ni un prélèvement échoué, où il contredirait l'état affiché plus bas. */}
-      {commande === 'ok' && f?.status !== 'cancelling' && f?.status !== 'impaye' && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
+      {/* Bandeau de retour de commande : pas après une résiliation, un prélèvement échoué, un remboursement ou un litige, où il contredirait l'état affiché plus bas. */}
+      {commande === 'ok' && !['cancelling', 'impaye', 'litige', 'rembourse'].includes(f?.status ?? '') && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : t('Paiement reçu. Ta formule s’active dans quelques secondes : recharge cette page.', 'Payment received. Your plan will be active in a few seconds: reload this page.')}</p>}
       <div className="bloc">
         <p><b>{t('Email :', 'Email:')}</b> {user?.email || t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
         <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
@@ -52,8 +53,12 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             <BoutonResilier immediat />
             <Link href="/tarifs" className="lien self-start">{t('Commander à nouveau avec un autre moyen de paiement', 'Order again with another payment method')}</Link>
           </>
+        ) : f?.status === 'litige' ? (
+          <p>{t('Le paiement de ta formule a été contesté auprès de la banque : ton accès payant est suspendu et plus rien n’est prélevé. Si c’est une erreur, écris-nous', 'The payment for your plan was disputed with the bank: your paid access is suspended and nothing more will be charged. If this is a mistake, write to us')}{CONTACT && <>{t(' : ', ': ')}<a href={`mailto:${CONTACT}`} className="underline">{CONTACT}</a></>}.</p>
         ) : (
           <>
+            {f?.status === 'rembourse' && <p>{t('Ta formule a été remboursée : l’accès payant est terminé et plus rien n’est prélevé.', 'Your plan was refunded: paid access has ended and nothing more will be charged.')}</p>}
+            {etat?.adresse_deja_servie && <p>{t('Les dilemmes gratuits ont déjà été utilisés avec cette adresse, sur un autre compte.', 'The free dilemmas have already been used with this address, on another account.')}</p>}
             <p>{l === 'en'
               ? `Discovery: ${etat ? `${r} of ${GRATUITES} free dilemmas left` : `${GRATUITES} free dilemmas`}.`
               : `Découverte : ${etat ? `${r} dilemme${r > 1 ? 's' : ''} gratuit${r > 1 ? 's' : ''} restant${r > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.`}</p>

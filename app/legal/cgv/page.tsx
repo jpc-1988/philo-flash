@@ -31,7 +31,7 @@ export default async function CGV() {
       <p>Philo Flash est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
 
       <H>3. Formules et prix</H>
-      <p>Découverte : {GRATUITES} dilemmes gratuits par compte. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
+      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
 
       <H>4. Commande</H>
       <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>
@@ -40,10 +40,10 @@ export default async function CGV() {
       <p>Le service s&apos;adresse à des lycéens de plus de 15 ans. Un élève mineur ne peut commander qu&apos;avec l&apos;accord de son parent ou responsable légal, qui passe la commande avec lui et en assure le paiement.</p>
 
       <H>6. Paiement</H>
-      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. Philo Flash ne reçoit ni ne conserve aucun numéro de carte.</p>
+      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. Philo Flash ne reçoit ni ne conserve aucun numéro de carte. Si un paiement est contesté auprès de la banque, l&apos;accès payant est suspendu jusqu&apos;à la décision et l&apos;abonnement mensuel est arrêté ; si la contestation est rejetée, l&apos;accès au pack est rétabli.</p>
 
       <H>7. Droit de rétractation</H>
-      <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande.</p>
+      <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande ; il met fin à l&apos;accès payant.</p>
       <p className="mt-2 text-sm italic">Formulaire de rétractation : « Je vous notifie par la présente ma rétractation du contrat portant sur la formule [nom], commandée le [date]. Nom, adresse email du compte, date. »</p>
 
       <H>8. Durée et résiliation</H>

@@ -16,7 +16,7 @@ end $$;
 -- Lignes touchées par une écriture directe : la RLS ne lève pas d'erreur, elle ne trouve rien.
 create function pg_temp.touchees(requete text) returns text language plpgsql as $$
 declare n integer; begin execute requete; get diagnostics n = row_count; return n::text; exception when insufficient_privilege then return '0'; end $$;
-grant execute on all functions in schema pg_temp to anon, authenticated;
+grant execute on all functions in schema pg_temp to anon, authenticated, service_role;
 
 set role anon;
 select pg_temp.refuse('sans connexion : démo fermée', $$select public.consommer_demo(repeat('a', 64), 1, 1000000)$$);
@@ -81,6 +81,61 @@ select public.supprimer_seance(current_setting('test.plan')::uuid);
 reset role;
 
 select pg_temp.verifier('le plan du premier élève est toujours là', (select count(*)::text from sessions), '1');
+
+-- Une seule offre gratuite par adresse.
+create function pg_temp.connecter(n integer) returns void language sql as $$ select set_config('request.jwt.claims', format('{"sub":"00000000-0000-0000-0000-0000000000%s"}', n), false) $$;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000010', 'Prenom.Nom@gmail.com'), ('00000000-0000-0000-0000-000000000011', 'prenomnom+2@googlemail.com'),
+  ('00000000-0000-0000-0000-000000000012', 'prenom.nom@lycee.fr'), ('00000000-0000-0000-0000-000000000013', 'prenomnom@lycee.fr'), ('00000000-0000-0000-0000-000000000014', 'essai+a@site.fr');
+insert into gratuites_par_adresse values (empreinte_adresse('essai@site.fr'), 3);
+select pg_temp.connecter(10);
+set role authenticated;
+select pg_temp.verifier('adresse : premier compte', public.ouvrir_seance(101, 3, true), 'ok');
+select pg_temp.verifier('adresse : poursuivre ne compte pas deux fois', public.ouvrir_seance(101, 3, true), 'ok');
+select pg_temp.refuse('tester une adresse depuis le navigateur', $$select public.empreinte_adresse('a@b.fr')$$);
+select pg_temp.refuse('lire la dépense depuis le navigateur', 'select public.depenses()');
+select pg_temp.refuse('fausser la dépense depuis le navigateur', 'select public.noter_depense(1)');
+reset role;
+select pg_temp.verifier('aucune adresse en clair', (select count(*)::text from gratuites_par_adresse where empreinte ~ '@' or length(empreinte) <> 64), '0');
+select pg_temp.connecter(11);
+set role authenticated;
+select pg_temp.verifier('même boîte (+2, sans point, googlemail) : il reste deux dilemmes', public.etat_acces(3) ->> 'gratuites_restantes', '2');
+select pg_temp.verifier('même boîte, deuxième dilemme', public.ouvrir_seance(102, 3, true), 'ok');
+reset role;
+update gratuites_par_adresse set nombre = 3 where empreinte = empreinte_adresse('prenomnom@gmail.com');
+insert into seances_jour (user_id, jour, dilemme_id, terminee) values ('00000000-0000-0000-0000-000000000010', jour_paris() - 1, 199, true);
+update seances_jour set terminee = true, terminee_le = jour_paris() - 1 where user_id = '00000000-0000-0000-0000-000000000011';
+set role authenticated;
+select pg_temp.verifier('même boîte, offre épuisée', public.ouvrir_seance(103, 3, true), 'paiement');
+select pg_temp.verifier('même boîte : la page le dit', public.etat_acces(3) ->> 'adresse_deja_servie', 'true');
+select public.supprimer_mon_compte();
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000011', 'prenomnom@gmail.com');
+set role authenticated;
+select pg_temp.verifier('compte supprimé puis recréé : pas de nouvelle offre', public.ouvrir_seance(103, 3, true), 'paiement');
+reset role;
+insert into subscriptions (user_id, status, plan) values ('00000000-0000-0000-0000-000000000011', 'active', 'pack');
+set role authenticated; select pg_temp.verifier('même boîte, formule payée : ouvert', public.ouvrir_seance(103, 3, true), 'ok'); reset role;
+select pg_temp.verifier('un dilemme payé ne compte pas', (select nombre::text from gratuites_par_adresse where empreinte = empreinte_adresse('prenomnom@gmail.com')), '3');
+do $$ declare s text; begin foreach s in array array['litige', 'rembourse'] loop
+  update subscriptions set status = s where user_id = '00000000-0000-0000-0000-000000000011'; perform pg_temp.verifier('accès fermé : ' || s, acces_actif()::text, 'false');
+end loop; end $$;
+select pg_temp.connecter(12); set role authenticated; select pg_temp.verifier('autre boîte', public.ouvrir_seance(101, 3, true), 'ok'); reset role;
+select pg_temp.connecter(13); set role authenticated; select pg_temp.verifier('hors Gmail, un point change la boîte', public.etat_acces(3) ->> 'gratuites_restantes', '3'); reset role;
+select pg_temp.connecter(14);
+set role authenticated; select pg_temp.verifier('compte d''essai non exempté', public.ouvrir_seance(101, 3, true), 'paiement'); reset role;
+insert into adresses_exemptees values (empreinte_adresse('essai@site.fr'));
+set role authenticated; select pg_temp.verifier('compte d''essai exempté', public.ouvrir_seance(101, 3, true), 'ok'); reset role;
+update gratuites_par_adresse set maj = now() - interval '13 months' where empreinte = empreinte_adresse('essai@site.fr');
+select pg_temp.connecter(13); set role authenticated; select pg_temp.verifier('nouvelle adresse', public.ouvrir_seance(101, 3, true), 'ok'); reset role;
+select pg_temp.verifier('empreinte de plus de 12 mois effacée', (select count(*)::text from gratuites_par_adresse where empreinte = empreinte_adresse('essai@site.fr')), '0');
+delete from auth.users where email is not null;
+
+-- Dépense : par jour et par mois de Paris, écrite par le serveur seul.
+set role service_role; select public.noter_depense(1500000); select public.noter_depense(500000); reset role;
+insert into depenses_ia values (date_trunc('month', jour_paris())::date - 1, 9000000);
+set role service_role; select pg_temp.verifier('dépense du jour et du mois', public.depenses()::text, '{"jour": 2000000, "mois": 2000000}'); reset role;
+insert into depenses_ia select jour_paris() + n, 1 from unnest(array[-1, 1]) n on conflict do nothing;
+select pg_temp.verifier('dépense du jour seul', public.depenses() ->> 'jour', '2000000');
 
 -- Compte anonyme : rien sans invitation ; avec, plusieurs dilemmes le même jour.
 insert into invitations (code) values ('lien');

@@ -1,7 +1,7 @@
 // Offres de Philo Flash. Tout ce qui touche aux prix et aux limites est ici.
 // PAIEMENT_REEL = false : mode test, personne n'est débité. Le serveur refuse alors toute clé Stripe réelle (lib/paiement-serveur.ts).
 export const PAIEMENT_REEL = false
-export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par compte, au total
+export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par adresse email, au total
 
 import type { Langue } from './langue'
 
@@ -30,6 +30,7 @@ export type EtatAcces = {
   acces: boolean
   invite?: boolean // compte de démonstration ouvert par un lien d'invitation
   gratuites_restantes: number
+  adresse_deja_servie?: boolean // dilemmes gratuits déjà pris par un autre compte de la même adresse
   aujourdhui: { dilemme_id: number; terminee: boolean } | null // dilemme en cours (même commencé un autre jour), sinon celui terminé aujourd'hui
   faits?: number[] // dilemmes déjà terminés
   formule: { plan: string | null; status: string | null; fin: string | null } | null

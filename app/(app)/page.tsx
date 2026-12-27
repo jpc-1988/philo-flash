@@ -54,7 +54,7 @@ export default async function HomePage() {
           </>
         ) : bloque ? (
           <>
-            <p>{l === 'en' ? `You have used your ${GRATUITES} free dilemmas. To keep practising every day, choose a plan.` : `Tu as utilisé tes ${GRATUITES} dilemmes gratuits. Pour continuer à t’entraîner chaque jour, choisis une formule.`}</p>
+            <p>{etat.adresse_deja_servie ? t('Les dilemmes gratuits ont déjà été utilisés avec cette adresse, sur un autre compte. Pour continuer à t’entraîner chaque jour, choisis une formule.', 'The free dilemmas have already been used with this address, on another account. To keep practising every day, choose a plan.') : l === 'en' ? `You have used your ${GRATUITES} free dilemmas. To keep practising every day, choose a plan.` : `Tu as utilisé tes ${GRATUITES} dilemmes gratuits. Pour continuer à t’entraîner chaque jour, choisis une formule.`}</p>
             <Link href="/tarifs" className="bouton mt-4">{t('Voir les formules', 'See the plans')}</Link>
           </>
         ) : (

@@ -32,6 +32,32 @@ export function finPack(maintenant = new Date()): string {
 /** L'abonnement n'existe plus chez Stripe (déjà supprimé) : rien à arrêter, ce n'est pas un échec. */
 export const abonnementIntrouvable = (e: unknown) => (e as { code?: string } | null)?.code === 'resource_missing'
 
+/**
+ * Où en est un paiement chez Stripe : 'litige' (contesté à la banque, décision en attente), 'rembourse' (remboursé, ou contestation perdue)
+ * ou null (l'argent est là). On relit Stripe au lieu de croire l'événement reçu : les événements arrivent dans le désordre et se rejouent.
+ * Un remboursement partiel ferme aussi l'accès (rétractation au prorata, CGV art. 7), sauf si le paiement porte la métadonnée
+ * « garder_acces », à poser dans Stripe avant de rembourser : geste commercial, service interrompu (CGV art. 9).
+ */
+export async function etatPaiement(s: Stripe, paiement: string): Promise<'litige' | 'rembourse' | null> {
+  const [pi, litiges] = await Promise.all([
+    s.paymentIntents.retrieve(paiement, { expand: ['latest_charge'] }),
+    s.disputes.list({ payment_intent: paiement, limit: 100 }),
+  ])
+  if (litiges.data.some(d => d.status === 'lost')) return 'rembourse'
+  // warning_* : simple demande de renseignements de la banque, aucun argent repris. Un état inconnu compte comme un litige ouvert.
+  if (litiges.data.some(d => d.status !== 'won' && d.status !== 'prevented' && !d.status.startsWith('warning_'))) return 'litige'
+  const c = pi.latest_charge as Stripe.Charge | null
+  if (!c?.amount_refunded) return null
+  return c.amount_refunded < c.amount && pi.metadata.garder_acces ? null : 'rembourse'
+}
+
+/** L'abonnement réglé par ce paiement (premier mois ou renouvellement), ou null pour un pack. */
+export async function abonnementDuPaiement(s: Stripe, paiement: string): Promise<string | null> {
+  const { data } = await s.invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: paiement }, expand: ['data.invoice'] })
+  const abo = (data[0]?.invoice as Stripe.Invoice | undefined)?.parent?.subscription_details?.subscription
+  return typeof abo === 'string' ? abo : abo?.id ?? null
+}
+
 /** Traduit un abonnement Stripe en ligne de la table subscriptions. */
 export function etatAbonnement(sub: Stripe.Subscription, supprime = false) {
   const fins = sub.items.data.map(i => i.current_period_end).filter(Boolean)
