@@ -78,10 +78,12 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     note ? `REMARQUES SUR TA PREMIÈRE VERSION, à corriger : ${note}` : '',
   ].filter(Boolean).join('\n\n')
 
+  /** Chaque morceau de la phrase (coupes « … » exceptées) est-il mot pour mot dans les messages de l'élève ? */
+  const motPourMot = (phrase: string) => plat(phrase).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))
   const defauts = (s: Sortie): string[] => {
     const d: string[] = []
     if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')
-    s.parties.forEach((p, i) => { if (p.phrase_eleve.trim() && !plat(p.phrase_eleve).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))) d.push(`Partie ${i + 1} : « ${p.phrase_eleve} » n'est pas mot pour mot dans les messages de l'élève.`) })
+    s.parties.forEach((p, i) => { if (p.phrase_eleve.trim() && !motPourMot(p.phrase_eleve)) d.push(`Partie ${i + 1} : « ${p.phrase_eleve} » n'est pas mot pour mot dans les messages de l'élève.`) })
     // Une réponse donnée au bilan mais absente de sa partie : le plan dirait « pas abordée » à un élève qui a répondu.
     for (const [i, dit] of [[0, s.pensee_avant], [2, s.pensee_apres]] as const)
       if (s.parties[i] && !s.parties[i].phrase_eleve.trim() && dit.trim()) d.push(`Partie ${i + 1} : phrase_eleve et formulation sont vides, alors que l'élève a donné ${i ? 'une réponse finale' : 'une première réponse'} (« ${dit} »). Recopie sa phrase mot pour mot depuis la séance, et vérifie que le titre dit bien SA position, pas la position contraire.`)
@@ -92,19 +94,24 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   let s = await rediger()
   let restants = s ? defauts(s) : []
   if (s && restants.length) {
-    const r = await rediger(restants.join(' '))
+    // Une réécriture qui échoue (délai, panne) ne doit pas faire perdre la première version.
+    const r = await rediger(restants.join(' ')).catch(e => { console.error('plan4, réécriture', e); return null })
     if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
   }
   if (!s || s.parties.length < 3) return null
+  if (restants.length) console.warn(`plan4 : ${restants.length} défaut(s) restant(s) après réécriture`) // sans le détail : il cite l'élève
 
   const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {
-    const phrase = p.phrase_eleve.trim() || null
+    // Phrase toujours infidèle après la réécriture : gardée pour savoir que la partie a eu lieu, mais jamais affichée entre guillemets
+    // comme une parole de l'élève. Sans version rédigée à montrer à la place, la partie est laissée à formuler.
+    const exacte = motPourMot(p.phrase_eleve)
+    const phrase = exacte || p.formulation.trim() ? p.phrase_eleve.trim() || null : null
     const nature = (NATURES[i].includes(p.nature as PartieV3['nature']) ? p.nature : NATURES[i][NATURES[i].length - 1]) as PartieV3['nature']
     const auteur = p.auteur.trim() ? (en ? null : resoudreAuteur(p.auteur)) ?? p.auteur.trim() : '—'
     return {
       label: labels[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,
       proposee: p.origine === 'apportee_par_socrate', titre: p.titre.trim(), argument: p.formulation.trim(),
-      origine: p.origine as PartieV3['origine'], role: p.role.trim(),
+      origine: p.origine as PartieV3['origine'], role: p.role.trim(), ...(exacte ? {} : { citation_inexacte: true }),
     }
   })
   const seul = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'eleve_seul' ? [labels[i]] : [])

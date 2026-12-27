@@ -52,7 +52,13 @@ export function Connexion({ inscription = false, motif = null }: { inscription?:
         email, password,
         options: { emailRedirectTo: `${location.origin}/auth/callback` },
       })
-      if (error) setError(error.message)
+      // Les messages de Supabase sont en anglais : on traduit les cas courants.
+      if (error) setError(
+        error.status === 429 ? t('Trop de demandes. Attends quelques minutes, puis réessaie.', 'Too many requests. Wait a few minutes, then try again.')
+        : error.code === 'user_already_exists' || error.code === 'email_exists' ? t('Un compte existe déjà avec cette adresse. Connecte-toi.', 'An account already exists with this address. Log in.')
+        : error.code === 'weak_password' ? t('Ce mot de passe est trop facile à deviner. Choisis-en un autre.', 'This password is too easy to guess. Choose another one.')
+        : error.code === 'email_address_invalid' || error.code === 'validation_failed' ? t('Cette adresse email n’est pas valide.', 'This email address is not valid.')
+        : t('Le compte n’a pas pu être créé. Réessaie.', 'The account could not be created. Try again.'))
       // Sans confirmation par email (réglage Supabase actuel), le compte est ouvert tout de suite : on entre directement.
       else if (data.session) { router.push('/'); router.refresh() }
       // Adresse déjà inscrite : Supabase répond sans erreur, avec un utilisateur sans identité.
@@ -68,21 +74,21 @@ export function Connexion({ inscription = false, motif = null }: { inscription?:
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
       <h1 className="titre text-[2.3rem]">Philo Flash</h1>
       <form onSubmit={submit} className="marge flex w-full flex-col items-start gap-4">
-        <input className={input} type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
+        <input className={input} type="email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
         {mode === 'oubli'
           ? <p className="note">{t('Donne l’adresse de ton compte : tu recevras un lien pour choisir un nouveau mot de passe.', 'Give the address of your account: you will receive a link to choose a new password.')}</p>
-          : <input className={input} type="password" placeholder={t('Mot de passe', 'Password')} value={password} onChange={e => setPassword(e.target.value)} required />}
+          : <input className={input} type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} aria-label={t('Mot de passe', 'Password')} placeholder={t('Mot de passe', 'Password')} value={password} onChange={e => setPassword(e.target.value)} required />}
         {mode === 'signup' && (
           <>
-            <input className={input} type="password" placeholder={t('Confirme le mot de passe', 'Confirm the password')} value={confirm} onChange={e => setConfirm(e.target.value)} required />
+            <input className={input} type="password" autoComplete="new-password" aria-label={t('Confirme le mot de passe', 'Confirm the password')} placeholder={t('Confirme le mot de passe', 'Confirm the password')} value={confirm} onChange={e => setConfirm(e.target.value)} required />
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={age} onChange={e => setAge(e.target.checked)} className="mt-1" />
               {t('J’ai plus de 15 ans', 'I am over 15')}
             </label>
           </>
         )}
-        {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
-        {info && <p className="text-sm" style={{ color: 'var(--gris)' }}>{info}</p>}
+        {error && <p role="alert" className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
+        {info && <p role="status" className="text-sm" style={{ color: 'var(--gris)' }}>{info}</p>}
         <button disabled={busy} className="bouton" style={{ opacity: busy ? .6 : 1 }}>
           {mode === 'login' ? t('Se connecter', 'Sign in') : mode === 'oubli' ? t('Recevoir le lien', 'Send me the link') : t('Créer un compte', 'Create an account')}
         </button>

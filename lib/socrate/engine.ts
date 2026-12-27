@@ -3,6 +3,7 @@
 // (ou texte fixe) → contrôles → une régénération au plus → mise à jour de l'état.
 import type Anthropic from '@anthropic-ai/sdk'
 import { CARTES, rendreCarte, type Carte } from './cartes'
+import { danger, mention, souffrance } from './detresse'
 import { controler, decouper, garderDerniereQuestion } from './check'
 import { auteursCites } from './auteurs'
 import { appelJSON, appelTexte, accepteSystemeEnCours, schemaStrict, type Config, type Journal, type LLM } from './llm'
@@ -33,16 +34,6 @@ export function nouvelleSeance(userId: string, dilemme: Dilemme): Etat {
 
 const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ? 'p2' : 'p3')
 
-// Filet par mots-clés, deux niveaux (essai ciblé du 11 décembre 2026, 219 messages) :
-// - FORT : danger dit à la première personne. Arrêt + 3114, même si le modèle n'a rien vu.
-// - MENTION : le mot apparaît (suicide, scarification…) sans que le modèle y voie un danger pour l'élève. On ne coupe plus
-//   la séance (« Camus dit que le suicide… » l'arrêtait à tort) : phrase d'attention, la séance continue.
-const FIGURE = /(mourir|dispara[iî]tre|crever) (de (honte|rire|faim|soif|peur|fatigue|chaud|froid|ennui)|d'ennui|sous (la|une|ma) table|dans un trou)/i
-const DETRESSE_FORT = /(j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|je veux (mourir|dispara[iî]tre)|(je vais|je veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|je pense au suicide|en finir avec (la vie|tout)|me fai(re|s) du mal|je me scarifi|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
-const DETRESSE_MENTION = /(suicid|scarif|[àa] quoi bon vivre)/i
-const dangerFort = (m: string) => DETRESSE_FORT.test(m) && !FIGURE.test(m)
-// Mal-être sans signe de danger : phrase d'attention du code, la séance continue.
-const SOUFFRANCE_REGEX = /(je (ne )?sers [àa] rien|plus envie de rien|je suis (trop )?nul(le)? de toute fa[cç]on|je vaux rien)/i
 const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
 
 const ETIQUETTE_PROGRES: Record<string, string> = {
@@ -87,17 +78,18 @@ export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Eta
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: dangerFort(message) || DETRESSE_MENTION.test(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: !!danger(message) || mention(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.
   const plat = (s: string) => s.replace(/\s+/g, ' ').replace(/[’]/g, "'").trim()
   const ex = plat(c.extrait ?? '').replace(/^[«"\s]+|[»"\s]+$/g, '')
   c.extrait = ex.length >= 3 && plat(message).includes(ex) ? finDePhrase(plat(message), ex) : plat(message)
-  // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
+  // Filet de sécurité : un danger certain l'emporte sur l'étiquette du modèle ; un danger possible qu'il écarte donne la phrase d'attention.
   c.modele = { detresse: !!c.detresse, souffrance: !!c.souffrance }
-  if (dangerFort(message)) c.detresse = true
-  else if (!c.detresse && (DETRESSE_MENTION.test(message) || SOUFFRANCE_REGEX.test(message))) c.souffrance = true
+  const niveau = danger(message)
+  if (niveau === 'certain') c.detresse = true
+  else if (!c.detresse && (niveau || mention(message) || souffrance(message))) c.souffrance = true
   return c
 }
 

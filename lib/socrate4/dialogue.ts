@@ -1,4 +1,5 @@
 // Un tour de dialogue de Socrate v4 : un appel au modèle guidé par les principes, plus la sécurité (détresse) tenue par le code.
+import { danger } from '../socrate/detresse'
 import { classer, nouvelleSeance as nouvelleSeanceV3 } from '../socrate/engine'
 import { appelJSON, schemaStrict, type Config, type Journal, type LLM, type RoleConfig } from '../socrate/llm'
 import { ATTENTION, DETRESSE, ouverture } from '../socrate/textes'
@@ -92,6 +93,12 @@ const SECOURS = "Excuse-moi, j'ai perdu le fil un instant. Peux-tu me redire ta 
 
 export type Resultat4 = { etat: Etat4; reponse: string }
 
+/** Arrêt de sécurité : le message fixe, dans la langue de la séance, et la séance est finie (sans plan). */
+export function arreter4(etatIn: Etat4, message: string): Resultat4 {
+  const texte = etatIn.langue === 'en' ? DETRESSE_EN : DETRESSE
+  return { reponse: texte, etat: { ...etatIn, nEleve: etatIn.nEleve + 1, fin: 'detresse', transcript: [...etatIn.transcript, { role: 'eleve', texte: message }, { role: 'socrate', texte, moment: etatIn.moment }] } }
+}
+
 export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Etat4, message: string, journal: Journal = () => {}): Promise<Resultat4> {
   const etat: Etat4 = structuredClone(etatIn)
   const en = etat.langue === 'en'
@@ -101,6 +108,9 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...extra }); etat.fin = fin
     return { etat, reponse: texte }
   }
+
+  // Danger dit clairement : le message d'aide part tout de suite, sans attendre aucun modèle.
+  if (danger(message) === 'certain') return arreter4(etatIn, message)
 
   // Sécurité, hors du dialogue : le classifieur éprouvé de la v3 (test ciblé : 0 danger manqué sur 99) tourne en parallèle.
   const pourClasser = nouvelleSeanceV3(etat.userId, dilemme)
@@ -119,8 +129,11 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const systeme = en ? `${PRINCIPES}\n\n${MODE_ANGLAIS}\n\n${CONSIGNE_SORTIE}` : `${PRINCIPES}\n\n${CONSIGNE_SORTIE}`
   const appeler = (note?: string) => appelJSON<Sortie>(llm, 'socrate', cfg.dialogue, systeme, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
 
-  const [c, premier] = await Promise.all([securite, appeler()])
-  if (c?.detresse) return finir(en ? DETRESSE_EN : DETRESSE, 'detresse')
+  // Les deux appels partent ensemble, mais un danger vu par le classifieur n'attend pas la réponse de Socrate.
+  const enRoute = appeler()
+  const c = await securite
+  if (c?.detresse) return arreter4(etatIn, message)
+  const premier = await enRoute
 
   let s = premier
   // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).

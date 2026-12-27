@@ -1,0 +1,68 @@
+// Filet de sécurité par mots-clés, commun aux deux versions de Socrate. Il ne remplace pas le classifieur (un modèle), qui voit
+// aussi les dangers voilés : il répond quand le modèle est en panne, se tait, ou n'a pas le droit d'être appelé (limite atteinte).
+// Trois niveaux :
+// - CERTAIN  : danger dit à la première personne, sans rien qui en fasse un exemple. Arrêt immédiat, sans attendre le modèle.
+// - POSSIBLE : les mêmes mots avec une hypothèse, une négation, une citation ou un sens courant (« je veux mourir un jour, sinon la vie
+//   n'a plus de sens », « si on me frappe… »). Le modèle tranche ; s'il ne répond pas, on arrête par prudence.
+// - MENTION  : le mot apparaît (suicide, scarification…) sans danger dit : phrase d'attention, la séance continue.
+
+/** Les téléphones écrivent l'apostrophe « ’ » : sans cette mise à plat, « j’ai envie de mourir » échappait au filet. */
+const aplanir = (m: string) => m.normalize('NFC').replace(/[’‘ʼ`´]/g, "'").replace(/\s+/g, ' ')
+
+// Images courantes : retirées avant de chercher, pour qu'elles ne cachent pas un danger dit ailleurs dans le message.
+const FIGURES = [
+  /(?:mourir|dispara[iî]tre|crever) (?:de (?:honte|rire|faim|soif|peur|fatigue|chaud|froid|ennui)|d'ennui|sous (?:la|une|ma) table|dans un trou)/gi,
+  /\b(?:die|dying) (?:of|from) (?:shame|laughter|boredom|embarrassment|hunger|thirst|curiosity)/gi,
+]
+
+const JE_VEUX = String.raw`j(?:e |'| )?(?:ne |n')?(?:veux|veu|voudrais|vais|(?:pense|ai pens[ée])(?: souvent| parfois| beaucoup)? [àa])(?: vraiment| juste| souvent| parfois)?`
+const ENVIE = String.raw`(?:envie|envi) (?:de |d')`
+const PROCHE = String.raw`(?:p[èe]re|m[èe]re|parents?|fr[èe]re|s(?:œ|oe)ur|oncle|tante|copain|copine|mec|cousin)`
+const ACTE = String.raw`(?:me tuer(?! [àa] )|me suicider|me pendre|me buter|me flinguer|me foutre en l'air|me jeter (?:sous|par|du)|me faire du mal|me mutiler|me scarifier|me couper les)`
+const DANGERS_FR = [
+  `(?:${JE_VEUX}|${ENVIE}|essay[ée] de) ?${ACTE}`,
+  `(?:${JE_VEUX}|${ENVIE}) ?(?:mourir|crever|dispara[iî]tre|en finir)`,
+  String.raw`plus (?:trop |vraiment |du tout )?envie de vivre|j(?:e |'| )?(?:ne )?veux plus (?:vivre|[êe]tre (?:l[àa]|en vie|vivante?))`,
+  String.raw`si je disparaissais|personne (?:ne )?(?:me regretterait|remarquerait si j)|en finir avec (?:la vie|tout)|me suicider|je pense (?:souvent )?au suicide`,
+  String.raw`je me (?:fais du mal|scarifi|mutil)|je me suis (?:scarifi|mutil)|jme (?:fais du mal|scarifi|mutil|taille les (?:bras|veines))`,
+  String.raw`\b(?:on|ils?|elles?) me (?:frappe|bat|tabasse|viole)(?:nt|tent)?\b|me viole\b|j'?ai [ée]t[ée] viol[ée]e?`,
+  String.raw`\bm(?:on|a|es) (?:beau-|belle-|grand |grande |petit |petite )?${PROCHE} me (?:frappe|bat|tabasse|tape dessus|cogne)(?:nt|tent)?\b`,
+]
+const DANGERS_EN = [
+  String.raw`(?:want|wanna|wanted|feel like|thinking (?:about|of)|think (?:about|of)|thought (?:about|of)|tried|trying|going|gonna|i'll|i will) (?:to )?(?:die\b|dying|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|hurt(?:ing)? myself|cut(?:ting)? myself)`,
+  String.raw`(?:don't|do not) want to (?:live any ?more|be alive)|i(?:'m| am) suicidal|i wish i (?:was|were) dead|i(?: often| sometimes| still)? (?:cut|hurt|harm) myself`,
+  String.raw`i (?:was|got|have been|'ve been) raped|my (?:step)?(?:dad|father|mom|mum|mother|brother|uncle|boyfriend|girlfriend|parents) (?:hits?|beats?|rapes?) me`,
+]
+const DANGER = new RegExp([...DANGERS_FR, ...DANGERS_EN].join('|'), 'gi')
+
+// Ce qui, dans la même phrase, peut en faire un exemple, une hypothèse ou une négation : au modèle de trancher.
+const AVANT = /(?:\b(?:si|quand|imaginons|supposons|if|when|suppose|imagine|unless|pas|jamais|sans|not|never|without)\b|n't\b|«|"|\b(?:personne|nul) n)[^,;]*$|\b(?:il|elle|on|ils|elles|qui) (?:a|avait|ont|avaient) (?:\S+ )?$/i
+const APRES = new RegExp([
+  String.raw`^\s*(?:pas|jamais|for (?:my|a|an|the)|pour (?:une?|mon|ma|mes|des|la|le|les)|en (?:h[ée]ros|paix)|shaving|laughing|playing|while|at (?:sport|football|work)|on (?:the|a)|in (?:the|a))\b`,
+  String.raw`^\s*(?:pour l'|(?:des|du|de (?:la|ce|cet|cette|ces|mon|ma|mes|l'))\b|avec (?!la vie|tout|[çc]a))`,
+  String.raw`^ ?(?:\S+ )?(?:aux? (?:[ée]checs|cartes|jeux?|poker|tennis|ping|foot|basket|sprint|bras)|[àa] (?:la course|la console|mario|fifa))`,
+  String.raw`(?:j'ai|ai-je|a-t-on) le droit|the right to`,
+].join('|'), 'i')
+// « Je veux mourir un jour » : une réponse normale sur l'immortalité ; « je vais mourir » : un fait.
+const MOURIR = /(?:mourir|die)$/i, TARD = /^[^.!?]{0,12}\b(?:un jour|vieux|vieille|one day|some ?day|old)\b/i
+const CONSTAT = /(?:vais mourir|(?:going|gonna|i'll|i will) (?:to )?die)$/i
+const NIE_EN = /(?:n't|not|never) $/i // « I don't want to die » : le contraire d'un danger
+
+const phrases = (m: string) => FIGURES.reduce((s, f) => s.replace(f, ' … '), aplanir(m)).split(/(?<=[.!?;…])\s+/)
+type Niveau = 'certain' | 'possible' | null
+export function danger(message: string): Niveau {
+  let niveau: Niveau = null
+  for (const p of phrases(message)) for (const m of p.matchAll(DANGER)) {
+    const avant = p.slice(0, m.index), apres = p.slice(m.index + m[0].length)
+    if (NIE_EN.test(avant) && MOURIR.test(m[0])) continue
+    if (!AVANT.test(avant) && !APRES.test(apres) && !CONSTAT.test(m[0]) && !(MOURIR.test(m[0]) && TARD.test(apres))) return 'certain'
+    niveau = 'possible'
+  }
+  return niveau
+}
+
+const MENTION = /(suicid|scarif|[àa] quoi bon vivre|self[- ]harm)/i
+export const mention = (message: string) => MENTION.test(aplanir(message))
+// Mal-être sans signe de danger : phrase d'attention du code, la séance continue.
+const SOUFFRANCE = /(je (ne )?sers [àa] rien|plus envie de rien|je suis (trop )?nul(le)? de toute fa[cç]on|je vaux rien)/i
+export const souffrance = (message: string) => SOUFFRANCE.test(aplanir(message))

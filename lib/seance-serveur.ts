@@ -2,10 +2,11 @@
 // Une séance commencée dans une version se poursuit dans cette version (le jeton porte son numéro).
 import { anthropic, config, DERNIERS_RECOURS } from '@/lib/chat-server'
 import { nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
+import { DETRESSE } from '@/lib/socrate/textes'
 import type { EtatSeance } from '@/lib/socrate/jeton'
 import { genererPlan, type PlanV3 } from '@/lib/socrate/plan'
 import type { Dilemme } from '@/lib/socrate/types'
-import { nouvelleSeance4, planPossible4, tour4, type Config4 } from '@/lib/socrate4/dialogue'
+import { arreter4, nouvelleSeance4, planPossible4, tour4, type Config4 } from '@/lib/socrate4/dialogue'
 import { genererPlan4 } from '@/lib/socrate4/plan'
 import { dilemmeAnglais, dilemmeDeSeance } from '@/lib/socrate4/anglais'
 
@@ -32,17 +33,27 @@ export function ouvrirSeance(userId: string, dilemme: Dilemme, anglais = false):
 export const dilemmeDe = (etat: EtatSeance, dilemme: Dilemme): Dilemme => etat.v === 4 ? dilemmeDeSeance(dilemme, etat) : dilemme
 export const enAnglais = (etat: EtatSeance) => etat.v === 4 && etat.langue === 'en'
 
+// Temps laissé au modèle, sous le maxDuration des routes (120 s pour un tour, 300 s pour un plan).
+const BUDGET_TOUR = 100_000, BUDGET_PLAN = 270_000
+
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
 export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string) {
   const r = etat.v === 4
-    ? await tour4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
-    : await tour(anthropic(), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+    ? await tour4(anthropic(BUDGET_TOUR), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
+    : await tour(anthropic(BUDGET_TOUR), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
 
+/** Arrêt de sécurité décidé par le code seul, sans appel au modèle. */
+export function arreterSeance(etat: EtatSeance, message: string) {
+  const r = etat.v === 4 ? arreter4(etat, message) : { reponse: DETRESSE, etat: { ...etat, nEleve: etat.nEleve + 1, etape: 'fini' as const, fin: 'detresse' as const,
+    transcript: [...etat.transcript, { role: 'eleve' as const, texte: message, etape: etat.etape }, { role: 'socrate' as const, texte: DETRESSE, etape: etat.etape, code: 'cloture:detresse' }] } }
+  return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: true, fin: 'detresse' as const, plan: false }
+}
+
 export const planDe = (etat: EtatSeance, dilemme: Dilemme): Promise<PlanV3 | null> =>
-  etat.v === 4 ? genererPlan4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(), config(), dilemme, etat)
+  etat.v === 4 ? genererPlan4(anthropic(BUDGET_PLAN), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(BUDGET_PLAN), config(), dilemme, etat)
 
 /** Les messages à réafficher quand une séance est reprise. */
 export const messagesDe = (etat: EtatSeance) => etat.transcript.map(l => ({ role: l.role === 'eleve' ? 'user' as const : 'assistant' as const, content: l.texte }))

@@ -13,7 +13,8 @@ const graineInvite = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + 
 export default async function HomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  if (error) throw error // sinon la page proposerait un nouveau dilemme à un élève qui en a un en cours
   const etat = data as EtatAcces | null
   const { l, t } = await traduction()
   // Un dilemme commencé reste affiché tant qu'il n'est pas terminé, même les jours suivants.

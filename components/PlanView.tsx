@@ -30,7 +30,7 @@ export function PlanView({ plan }: { plan: Plan }) {
             {p.phrase_eleve ? (
               <>
                 {/* v4 (plan avec « origine ») : la phrase de l'élève n'est affichée qu'en partie 3 (sa réponse finale, travaillée au bilan), pas en parties 1 et 2 (décision de JP). Elle reste vérifiée mot pour mot côté serveur. */}
-                {(!(p.origine && p.exemple) || i === 2) && <p className="mt-1"><i>{p.origine ? t('Ce que tu as dit :', 'What you said:') : p.proposee ? t('Ce que je t’ai proposé et que tu as gardé :', 'What I suggested and you kept:') : t('Ta phrase :', 'Your sentence:')}</i> « {p.phrase_eleve} »</p>}
+                {(!(p.origine && p.exemple) || i === 2) && !p.citation_inexacte && <p className="mt-1"><i>{p.origine ? t('Ce que tu as dit :', 'What you said:') : p.proposee ? t('Ce que je t’ai proposé et que tu as gardé :', 'What I suggested and you kept:') : t('Ta phrase :', 'Your sentence:')}</i> « {p.phrase_eleve} »</p>}
                 {p.exemple && <p className="mt-2"><i>{p.origine ? t('Ton idée, rédigée pour ta copie :', 'Your idea, written up for your essay:') : t('Exemple de formulation pour ta copie :', 'Example wording for your essay:')}</i> {p.exemple}</p>}
                 {p.role && <p className="mt-2"><i>{t('Dans ta dissertation :', 'In your essay:')}</i> {p.role}</p>}
                 {p.origine && <p className="note mt-2">{(en ? ORIGINE_EN : ORIGINE)[p.origine]}</p>}
@@ -46,9 +46,10 @@ export function PlanView({ plan }: { plan: Plan }) {
       </div>
       <div className="bloc">
         <h3 className="titre text-[1.25rem]">{t('Ton chemin', 'Your path')}</h3>
-        <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> « {plan.pensee_avant} »</p>
-        <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> « {plan.pensee_apres} »</p>
-        {plan.declic && <p><i>{t('Ce qui m’a aidé à passer de l’une à l’autre :', 'What helped me move from one to the other:')}</i> « {plan.declic} »</p>}
+        {/* Mises au propre par le modèle : sans guillemets, ce ne sont pas ses mots exacts. */}
+        <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> {plan.pensee_avant}</p>
+        <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> {plan.pensee_apres}</p>
+        {plan.declic && <p><i>{t('Ce qui m’a aidé à passer de l’une à l’autre :', 'What helped me move from one to the other:')}</i> {plan.declic}</p>}
         <p className="mt-2">{plan.point_fort}</p>
         <p>{plan.point_a_travailler}</p>
       </div>

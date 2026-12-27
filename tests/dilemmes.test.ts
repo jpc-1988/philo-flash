@@ -1,0 +1,23 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import dilemmes from '../data/dilemmes.json'
+import anglais from '../data/dilemmes-en.json'
+import { dilemmePour } from '../lib/getDilemmeduJour'
+
+test('données : identifiants uniques, traductions rattachées', () => {
+  const ids = dilemmes.map(d => d.id)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.ok(anglais.every(d => ids.includes(d.id)))
+})
+
+test('un élève voit tous les dilemmes une seule fois, notion la moins travaillée d’abord', () => {
+  const faits: number[] = [], notions = new Set(dilemmes.map(d => d.notion))
+  for (let i = 0; i < dilemmes.length; i++) {
+    const d = dilemmePour('eleve-1', faits)!
+    assert.equal(dilemmePour('eleve-1', faits)!.id, d.id) // stable au rechargement
+    assert.ok(!faits.includes(d.id))
+    faits.push(d.id)
+    if (i === notions.size - 1) assert.equal(new Set(faits.map(id => dilemmes.find(x => x.id === id)!.notion)).size, notions.size)
+  }
+  assert.equal(dilemmePour('eleve-1', faits), null)
+})
