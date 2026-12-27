@@ -1,0 +1,103 @@
+# Élèves simulés face à Socrate v4, écarts comptés par type (scripts/sim-ecarts.ts).
+# Déclenchement :
+#   - à l'ouverture d'une pull request qui change les consignes de Socrate (liste FICHIERS ci-dessous) ;
+#   - pour relancer après de nouveaux commits : ajouter l'étiquette « sim-socrate » (la retirer d'abord si elle y est déjà) ;
+#   - bouton « Run workflow ».
+# Un nouveau commit ne relance rien de lui-même, pour ne pas payer une série à chaque correction.
+# Dépense plafonnée par --budget. Résultat : un commentaire sur la pull request ; séances complètes dans le résumé de l'exécution.
+name: Socrate en simulation
+
+on:
+  pull_request:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      seances:
+        description: Nombre de séances
+        default: '20'
+      budget:
+        description: Plafond de dépense, en dollars
+        default: '10'
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: simulation-socrate-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: false
+
+jobs:
+  decider:
+    # Les pull requests venues d'un fork n'ont pas accès à la clé.
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.action == 'opened' || github.event.label.name == 'sim-socrate'))
+    runs-on: ubuntu-latest
+    outputs:
+      lancer: ${{ steps.d.outputs.lancer }}
+    steps:
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FICHIERS: ^lib/(socrate4/(principes|dialogue|plan)|socrate/(auteurs|textes))\.ts$
+        run: |
+          lancer=true
+          if [ "${{ github.event.action }}" = "opened" ]; then
+            fichiers=$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename')
+            grep -Eq "$FICHIERS" <<< "$fichiers" || lancer=false
+          fi
+          echo "lancer=$lancer" | tee -a "$GITHUB_OUTPUT"
+
+  simulation:
+    needs: decider
+    if: needs.decider.outputs.lancer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Série précédente, pour comparer
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=socrate-ecarts&per_page=10" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+          [ -n "$id" ] || { echo "Aucune série précédente."; exit 0; }
+          gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > /tmp/avant.zip
+          unzip -o -j /tmp/avant.zip resume.json -d /tmp/avant
+      - name: Simulation
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SIM_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          SEANCES: ${{ inputs.seances || '20' }}
+          BUDGET: ${{ inputs.budget || '10' }}
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::Secret ANTHROPIC_API_KEY absent (Settings → Secrets and variables → Actions)."; exit 1; }
+          npm run sim -- --ecarts --seances "$SEANCES" --budget "$BUDGET" --avant /tmp/avant/resume.json
+      - name: Résumé
+        if: always()
+        run: |
+          [ -f sim-results/rapport.md ] || exit 0
+          cat sim-results/rapport.md >> "$GITHUB_STEP_SUMMARY"
+          head -c 900000 sim-results/seances.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ job.status == 'success' && 'socrate-ecarts' || 'socrate-ecarts-echec' }}
+          path: sim-results/
+          retention-days: 90
+      - name: Commentaire sur la pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -f sim-results/rapport.md ]; then head -c 60000 sim-results/rapport.md > /tmp/c.md; else echo "La simulation de Socrate a échoué avant de produire un rapport." > /tmp/c.md; fi
+          printf '\n\n[Séances complètes](%s)\n' "$url" >> /tmp/c.md
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file /tmp/c.md

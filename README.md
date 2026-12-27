@@ -34,7 +34,10 @@ la clôture et la détresse. Les textes à rédiger par JP sont marqués `PROVIS
 ```
 npm run sim -- --dry                                # chaîne complète, sans clé ni coût
 ANTHROPIC_API_KEY=… npm run sim -- --runs 1 --conc 4   # pilote : 18 profils
+npm run sim -- --ecarts --seances 20 --budget 10     # Socrate v4 : écarts comptés par type, dépense plafonnée (--dry pour un essai à blanc)
 ```
+La série `--ecarts` part seule à l'ouverture d'une pull request qui change les consignes de Socrate ; l'étiquette `sim-socrate` la relance (`.github/workflows/simulation-socrate.yml`).
+
 Rapport et exports dans `sim-results/` (ignoré par git) : rapport, attributions d'auteurs (CSV),
 plans Haiku 5.5 / Sonnet 5.5 côte à côte, séances à noter et gabarit de notes pour calibrer le juge
 (`--agree notes.json --from résultats.json`). `--rejudge` relance seulement le juge.

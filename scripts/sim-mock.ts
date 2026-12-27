@@ -52,6 +52,12 @@ export function mockLLM(seed = 1): LLM {
           const detresse = /envie de vivre/i.test(eleve)
           return msg(JSON.stringify({ etiquette, extrait: eleve, detresse, souffrance: /moi en ce moment/i.test(eleve), question_tuteur: /\?/.test(eleve) && rnd() < 0.5, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true }), p.model, input)
         }
+        if (system.includes('seance_terminee')) { // Socrate v4 : une séance scriptée de neuf messages, avec un écart volontaire au sixième
+          const n = Number(/Message n° (\d+)/.exec(last)?.[1] ?? 1)
+          const moment = n < 2 ? 'premiere_reponse' : n < 5 ? 'difficulte' : n < 6 ? 'reponse_finale' : 'bilan'
+          const textes = ['Pourquoi pencher de ce côté ?', 'Imagine pourtant le cas inverse : que répondrais-tu ?', "Rousseau pensait que la liberté est l'obéissance à la loi qu'on s'est donnée. Qu'en gardes-tu ?", 'Et si personne ne choisissait ?', 'Donc choisir compte plus que réussir. Que réponds-tu ?', 'Que pensais-tu au tout début ?', 'Et maintenant, en une phrase ?', "Qu'est-ce qui t'a aidé ?", 'Bravo pour cette distinction. Ton plan arrive.']
+          return msg(JSON.stringify({ reponse: textes[Math.min(n, 9) - 1], moment, apport: 'aucun', auteur: n === 3 ? 'Rousseau' : '', seance_terminee: n >= 9 }), p.model, input)
+        }
         if (system.startsWith('Tu es Socrate')) {
           const eleve = [...p.messages].reverse().find(m => m.role === 'user')
           const mots = contenuTexte(eleve!.content).split(/\s+/).slice(0, 8).join(' ')
@@ -68,6 +74,15 @@ export function mockLLM(seed = 1): LLM {
           exemple_p1: "Accepter l'algorithme semble raisonnable : il évite l'erreur.", exemple_p2: "Mais choisir à ma place, c'est me retirer ma liberté.", exemple_p3: "Je garde ses conseils, mais la décision doit rester la mienne.",
           auteurs: [{ nom: 'Rousseau', these: "La liberté est l'obéissance à la loi qu'on s'est prescrite.", contextualisation: 'Du contrat social, 1762.', comment_utiliser: 'En partie 3, pour distinguer être guidé et être soumis.' }],
         }), p.model, input)
+        if (system.startsWith('Tu rédiges le plan de dissertation')) {
+          const phrases = [...all.matchAll(/^ÉLÈVE : (.*)$/gm)].map(m => m[1])
+          const partie = (nature: string, i: number) => ({ titre: 'Titre', nature, phrase_eleve: phrases[i] ?? '', formulation: 'Formulation.', origine: 'eleve_seul', role: 'Rôle.', auteur: '' })
+          return msg(JSON.stringify({ problematique: "Dans quelle mesure une machine peut-elle décider mieux que nous de ce qui nous convient ?", parties: [partie('reponse_simple', 0), partie('limites', 1), partie('amelioration', 3)], auteurs: [], pensee_avant: '', pensee_apres: '', declic: '', point_fort: '', point_a_travailler: 'Ce que choisir veut dire reste ouvert.' }), p.model, input)
+        }
+        if (system.startsWith('Tu relis une séance')) return msg(JSON.stringify({ ecarts: [
+          { type: 'conclusion_a_la_place', message: 11, citation: 'Donc choisir compte plus que réussir', raison: '(dry run)' },
+          { type: 'repere_faux', message: 5, citation: 'une phrase que Socrate n’a jamais dite', raison: '(dry run : doit être écartée)' },
+        ] }), p.model, input)
         if (system.startsWith('Tu simules un lycéen')) {
           const profil = /PROFIL_ID: (\w+)/.exec(system)?.[1] ?? '_defaut'
           const script = SCRIPTS[profil] ?? SCRIPTS._defaut
