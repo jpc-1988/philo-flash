@@ -32,8 +32,8 @@ export function NouveauMotDePasse() {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
       <h1 className="titre text-[2.3rem]">{t('Nouveau mot de passe', 'New password')}</h1>
       <form onSubmit={submit} className="marge flex w-full flex-col items-start gap-4">
-        <input className="champ" type="password" autoComplete="new-password" placeholder={t('Nouveau mot de passe', 'New password')} value={password} onChange={e => setPassword(e.target.value)} required />
-        <input className="champ" type="password" autoComplete="new-password" placeholder={t('Confirme le mot de passe', 'Confirm the password')} value={confirm} onChange={e => setConfirm(e.target.value)} required />
+        <input className="champ" type="password" autoComplete="new-password" placeholder={t('Nouveau mot de passe', 'New password')} aria-label={t('Nouveau mot de passe', 'New password')} value={password} onChange={e => setPassword(e.target.value)} required />
+        <input className="champ" type="password" autoComplete="new-password" placeholder={t('Confirme le mot de passe', 'Confirm the password')} aria-label={t('Confirme le mot de passe', 'Confirm the password')} value={confirm} onChange={e => setConfirm(e.target.value)} required />
         {error && <p className="text-sm" role="alert" style={{ color: 'var(--vert)' }}>{error}</p>}
         <button disabled={busy} className="bouton" style={{ opacity: busy ? .6 : 1 }}>{t('Enregistrer', 'Save')}</button>
       </form>

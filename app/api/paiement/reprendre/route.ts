@@ -9,14 +9,16 @@ export const runtime = 'nodejs'
 export async function POST() {
   const { supabase, user } = await utilisateur()
   if (!user) return new Response('Non connecté', { status: 401 })
-  const { data } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
+  const { data, error: lecture } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
+  if (lecture) { console.error('subscriptions', lecture); return new Response('Erreur du service', { status: 500 }) }
   const s = stripe()
   if (!s || !data?.stripe_subscription_id) return Response.json({ simule: true })
   if (data.status !== 'cancelling') return new Response('Rien à reprendre', { status: 409 })
   try {
     const sub = await s.subscriptions.update(data.stripe_subscription_id, { cancel_at_period_end: false })
     // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
-    await admin().from('subscriptions').update(etatAbonnement(sub)).eq('user_id', user.id)
+    const { error } = await admin().from('subscriptions').update(etatAbonnement(sub)).eq('user_id', user.id)
+    if (error) console.error('reprise faite chez Stripe, base non mise à jour', error)
     return Response.json({ ok: true })
   } catch (e) {
     console.error('stripe reprise', e)

@@ -9,18 +9,19 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const { supabase, user } = await utilisateur()
   if (!user) return new Response('Non connecté', { status: 401 })
-  const { offre: id } = await req.json().catch(() => ({}))
+  const { offre: id } = (await req.json().catch(() => null)) ?? {}
   const offre = trouverOffre(id)
   if (!offre) return new Response('Formule inconnue', { status: 400 })
 
   const s = stripe()
   if (!s) return Response.json({ simule: true })
 
-  const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
-  const etat = data as EtatAcces | null
+  const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  if (error || !data) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) } // sans cet état, un abonné pourrait payer deux fois
+  const etat = data as EtatAcces
   // Seul changement permis avec une formule en cours : passer du mensuel au pack (le webhook arrête alors l'abonnement).
-  const versPack = offre.id === 'pack' && etat?.formule?.plan === 'mensuel' && !etat.invite
-  if (etat?.acces && !versPack) return new Response('Tu as déjà une formule en cours.', { status: 409 })
+  const versPack = offre.id === 'pack' && etat.formule?.plan === 'mensuel' && !etat.invite
+  if (etat.acces && !versPack) return new Response('Tu as déjà une formule en cours.', { status: 409 })
 
   const origine = new URL(req.url).origin
   const abonnement = offre.id === 'mensuel'

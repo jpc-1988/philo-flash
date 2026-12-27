@@ -46,9 +46,10 @@ export function PlanView({ plan }: { plan: Plan }) {
       </div>
       <div className="bloc">
         <h3 className="titre text-[1.25rem]">{t('Ton chemin', 'Your path')}</h3>
-        <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> « {plan.pensee_avant} »</p>
-        <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> « {plan.pensee_apres} »</p>
-        {plan.declic && <p><i>{t('Ce qui m’a aidé à passer de l’une à l’autre :', 'What helped me move from one to the other:')}</i> « {plan.declic} »</p>}
+        {/* Mises au propre par le modèle : sans guillemets, ce ne sont pas ses mots exacts. */}
+        <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> {plan.pensee_avant}</p>
+        <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> {plan.pensee_apres}</p>
+        {plan.declic && <p><i>{t('Ce qui m’a aidé à passer de l’une à l’autre :', 'What helped me move from one to the other:')}</i> {plan.declic}</p>}
         <p className="mt-2">{plan.point_fort}</p>
         <p>{plan.point_a_travailler}</p>
       </div>

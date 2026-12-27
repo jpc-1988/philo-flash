@@ -13,8 +13,9 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   const { commande } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { count } = await supabase.from('sessions').select('*', { count: 'exact', head: true })
-  const { data } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  const { count, error: plans } = await supabase.from('sessions').select('*', { count: 'exact', head: true })
+  const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  if (plans || error) throw plans ?? error // une panne ne doit pas s'afficher comme un compte vide
   const etat = data as EtatAcces | null
   const f = etat?.formule
   const offre = OFFRES.find(o => o.id === f?.plan)

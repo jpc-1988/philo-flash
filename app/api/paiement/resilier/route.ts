@@ -9,8 +9,10 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const { supabase, user } = await utilisateur()
   if (!user) return new Response('Non connecté', { status: 401 })
-  const { immediat } = await req.json().catch(() => ({}))
-  const { data } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
+  const { immediat } = (await req.json().catch(() => null)) ?? {}
+  const { data, error: lecture } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
+  // Une lecture ratée ne doit pas passer pour « aucun abonnement » : le compte serait supprimé et l'abonnement encore prélevé.
+  if (lecture) { console.error('subscriptions', lecture); return new Response('Erreur du service', { status: 500 }) }
   const s = stripe()
   if (!s || !data?.stripe_subscription_id) return Response.json({ simule: true })
   if (data.status === 'cancelled') return Response.json({ ok: true })
@@ -25,7 +27,8 @@ export async function POST(req: Request) {
       arrete = true
     }
     // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
-    await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
+    const { error } = await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
+    if (error) console.error('résiliation faite chez Stripe, base non mise à jour', error)
     return Response.json({ ok: true })
   } catch (e) {
     console.error('stripe résiliation', e)

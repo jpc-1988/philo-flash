@@ -5,8 +5,8 @@ export const runtime = 'nodejs'
 
 const id = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : x?.id ?? null)
 
-// Stripe appelle cette route après chaque paiement, renouvellement ou résiliation. C'est le seul endroit
-// qui écrit la table subscriptions. La signature prouve que l'appel vient bien de Stripe.
+// Stripe appelle cette route après chaque paiement, renouvellement ou résiliation. C'est lui qui ouvre et
+// ferme l'accès (résilier et reprendre n'écrivent que par avance l'état qu'il confirmera). La signature prouve que l'appel vient bien de Stripe.
 export async function POST(req: Request) {
   const s = stripe()
   const secret = process.env.STRIPE_WEBHOOK_SECRET
@@ -36,12 +36,21 @@ export async function POST(req: Request) {
       if (avant?.stripe_subscription_id && avant.stripe_subscription_id !== ligne.stripe_subscription_id && avant.status !== 'cancelled')
         await s.subscriptions.cancel(avant.stripe_subscription_id).catch(e => { if (!abonnementIntrouvable(e)) throw e })
       const { error } = await db.from('subscriptions').upsert({ user_id: user, plan, stripe_customer_id: id(session.customer), ...ligne })
+      if (error?.code === '23503') { // compte supprimé pendant que la page de paiement était ouverte
+        if (ligne.stripe_subscription_id) await s.subscriptions.cancel(ligne.stripe_subscription_id).catch(e => { if (!abonnementIntrouvable(e)) throw e })
+        console.error('PAIEMENT À REMBOURSER : compte supprimé avant la fin de la commande', session.id)
+        return new Response('compte supprimé')
+      }
       if (error) throw error
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
-      const sub = event.data.object
+      // Stripe ne garantit pas l'ordre des événements : un « updated » en retard rouvrirait un abonnement déjà arrêté. On relit l'état actuel.
+      const recu = event.data.object
+      const actuel = event.type === 'customer.subscription.deleted' ? null
+        : await s.subscriptions.retrieve(recu.id).catch(e => { if (abonnementIntrouvable(e)) return null; throw e })
+      const sub = actuel ?? recu
       // On ne touche que la ligne liée à CET abonnement : un ancien abonnement ne doit pas écraser une formule plus récente.
       const { error } = await db.from('subscriptions')
-        .update(etatAbonnement(sub, event.type === 'customer.subscription.deleted')).eq('stripe_subscription_id', sub.id)
+        .update(etatAbonnement(sub, !actuel)).eq('stripe_subscription_id', sub.id)
       if (error) throw error
     }
     return new Response('ok')

@@ -26,7 +26,7 @@ GitHub les lance avec la compilation sur chaque pull request (`.github/workflows
 |---|---|---|
 | `ANTHROPIC_API_KEY` | clé API | — |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | — |
-| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : achat simulé. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
+| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : achat simulé, fermé en base depuis la migration 0008 (sur une copie locale : `grant execute on function activer_acces_demo(text) to authenticated`). Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
 | `STRIPE_WEBHOOK_SECRET` | secret de signature du webhook `/api/paiement/webhook` (événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`) | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée par le webhook et la résiliation (`subscriptions`), et pour clore un dilemme après l'arrêt de sécurité | — |
 | `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
@@ -37,10 +37,18 @@ GitHub les lance avec la compilation sur chaque pull request (`.github/workflows
 | `SOCRATE_MODEL`, `SOCRATE_EFFORT` | v3 seulement : modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |
 | `CLASSIFIER_MODEL`, `CLASSIFIER_EFFORT` | classifieur des messages de l'élève | `claude-haiku-5-5`, `low` |
 | `PLAN_MODEL`, `PLAN_EFFORT` | v3 seulement : plan final | `claude-haiku-5-5`, `medium` |
+| `ECHO_MODEL`, `ECHO_EFFORT`, `COUT_LEVIERS`, `PLAN_RELECTURE` | v3 seulement : réglages (`lib/socrate/llm.ts`) | — |
+| `NEXT_PUBLIC_VENDEUR_ADRESSE`, `NEXT_PUBLIC_VENDEUR_TELEPHONE` | coordonnées du vendeur dans les CGV | — |
+| `NEXT_PUBLIC_REPRESENTANT_NOM`, `NEXT_PUBLIC_REPRESENTANT_EMAIL` | représentant dans l'UE, après signature du mandat | — |
 | `DAILY_MESSAGE_LIMIT` | messages élève par compte et par jour | `60` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | contact affiché dans les mentions légales | — |
 
 `ANTHROPIC_MODEL` n'est plus lu.
+
+## Réglages Supabase (hors du code)
+Authentication > URL Configuration : Site URL = l'adresse du site, sans chemin. Modèles d'email, sans quoi le lien ne marche que dans le navigateur d'origine :
+- Confirm signup : `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+- Reset password : `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
 
 ## Banc de simulation
 ```

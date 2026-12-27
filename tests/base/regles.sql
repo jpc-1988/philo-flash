@@ -8,6 +8,14 @@ begin
   begin execute requete; exception when insufficient_privilege or undefined_function then raise notice 'ok : %', quoi; return; end;
   raise exception '% : aurait dû être refusé', quoi;
 end $$;
+create function pg_temp.echoue(quoi text, requete text, motif text) returns void language plpgsql as $$
+begin
+  begin execute requete; exception when others then if sqlerrm like motif then raise notice 'ok : %', quoi; return; end if; raise; end;
+  raise exception '% : aurait dû échouer', quoi;
+end $$;
+-- Lignes touchées par une écriture directe : la RLS ne lève pas d'erreur, elle ne trouve rien.
+create function pg_temp.touchees(requete text) returns text language plpgsql as $$
+declare n integer; begin execute requete; get diagnostics n = row_count; return n::text; exception when insufficient_privilege then return '0'; end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 set role anon;
@@ -19,10 +27,16 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001"}', false);
 set role authenticated;
 select pg_temp.verifier('premier dilemme', public.ouvrir_seance(101, 3, true), 'ok');
+select pg_temp.echoue('plan sans séance ouverte', $$select public.enregistrer_seance(999, 'n', 'd', '{}', '', '', '', '', '', '', '[]')$$, 'Aucune séance%');
+select pg_temp.echoue('plan démesuré', $$select public.enregistrer_seance(101, 'n', 'd', to_jsonb(repeat('x', 200000)), '', '', '', '', '', '', '[]')$$, 'Plan trop long');
+select pg_temp.echoue('séance gardée démesurée', $$insert into seances_en_cours (user_id, dilemme_id, jour, jeton) values (auth.uid(), 101, current_date, repeat('x', 500000))$$, '%seances_en_cours_taille%');
+insert into seances_en_cours (user_id, dilemme_id, jour, jeton) values (auth.uid(), 101, current_date, 'j');
+select public.consume_message(60);
 select pg_temp.verifier('même dilemme, message suivant', public.ouvrir_seance(101, 3, true), 'ok');
 select pg_temp.verifier('autre dilemme pendant le premier', public.ouvrir_seance(102, 3, true), 'limite_jour');
 select public.enregistrer_seance(101, 'n', 'd1', '{}', '', '', '', '', '', '', '[{"nom":"Kant"}]');
-select pg_temp.verifier('plan enregistré', (select count(*)::text from sessions), '1');
+select pg_temp.verifier('second envoi du même plan : le premier reste', public.enregistrer_seance(101, 'n', 'd2', '{}', '', '', '', '', '', '', '[]')::text, (select id::text from sessions));
+select pg_temp.verifier('plan enregistré', (select string_agg(dilemme, ',') from sessions), 'd1');
 select pg_temp.verifier('jeton rejoué après la fin', public.ouvrir_seance(101, 3, true), 'deja_fait');
 select pg_temp.verifier('second dilemme le même jour', public.ouvrir_seance(102, 3, true), 'deja_fait');
 reset role;
@@ -31,24 +45,42 @@ insert into seances_jour (user_id, jour, dilemme_id, terminee, terminee_le) sele
 set role authenticated;
 select pg_temp.verifier('quatrième dilemme gratuit', public.ouvrir_seance(103, 3, true), 'paiement');
 select pg_temp.verifier('quatrième dilemme, limite annoncée à 9999', public.ouvrir_seance(103, 9999, true), 'paiement');
+select pg_temp.verifier('affichage : même plafond', public.etat_acces(9999) ->> 'gratuites_restantes', '0');
 select pg_temp.refuse('s''offrir le pack sans payer', $$select public.activer_acces_demo('pack')$$);
-select pg_temp.refuse('écrire un plan sans passer par le site', $$insert into sessions (user_id, date, dilemme) values (auth.uid(), current_date, 'x')$$);
+select pg_temp.refuse('insérer un plan directement dans la table', $$insert into sessions (user_id, date, dilemme) values (auth.uid(), current_date, 'x')$$);
 select pg_temp.refuse('ancienne fonction upsert_session', $$select public.upsert_session(auth.uid(), 'n', 'd', current_date, '{}', '')$$);
-select pg_temp.refuse('modifier son abonnement', $$insert into subscriptions (user_id, status) values (auth.uid(), 'active')$$);
+select pg_temp.refuse('créer son abonnement', $$insert into subscriptions (user_id, status) values (auth.uid(), 'active')$$);
 reset role;
 
 -- Le même élève, abonné : accès rouvert ; prélèvement échoué : accès fermé.
 insert into subscriptions (user_id, status, plan, current_period_end) values ('00000000-0000-0000-0000-000000000001', 'active', 'mensuel', now() + interval '1 month');
 set role authenticated; select pg_temp.verifier('abonné', public.ouvrir_seance(103, 3, false), 'ok'); reset role;
 update subscriptions set status = 'impaye';
-set role authenticated; select pg_temp.verifier('impayé', public.ouvrir_seance(103, 3, false), 'paiement'); reset role;
+set role authenticated; select pg_temp.verifier('impayé', public.ouvrir_seance(103, 3, false), 'paiement');
+select pg_temp.verifier('réactiver soi-même son abonnement', pg_temp.touchees($$update subscriptions set status = 'active', current_period_end = null$$), '0');
+select pg_temp.verifier('effacer ses dilemmes pour en retrouver', pg_temp.touchees('delete from seances_jour'), '0');
+select pg_temp.verifier('remettre son compteur à zéro', pg_temp.touchees('update daily_usage set count = 0'), '0');
+select pg_temp.verifier('limite de messages', public.consume_message(1)::text, 'false');
+reset role;
 
 -- Un autre élève ne voit rien du premier.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002"}', false);
 set role authenticated;
-select pg_temp.verifier('plans d''un autre élève', (select count(*)::text from sessions), '0');
-select pg_temp.verifier('fiches d''un autre élève', (select count(*)::text from fiches_philosophes), '0');
+-- Toutes les tables, en lecture puis en écriture : une table ajoutée plus tard est vérifiée aussi.
+do $$ declare t text; n bigint; begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('select count(*) from %I', t) into n;
+    if n > 0 then raise exception 'un autre élève lit % ligne(s) de %', n, t; end if;
+    if pg_temp.touchees(format('delete from %I', t)) <> '0' then raise exception 'un autre élève efface des lignes de %', t; end if;
+  end loop; raise notice 'ok : aucune table lisible ni effaçable par un autre élève';
+end $$;
 reset role;
+select set_config('test.plan', (select id::text from sessions limit 1), false);
+set role authenticated;
+select public.supprimer_seance(current_setting('test.plan')::uuid);
+reset role;
+
+select pg_temp.verifier('le plan du premier élève est toujours là', (select count(*)::text from sessions), '1');
 
 -- Compte anonyme : rien sans invitation ; avec, plusieurs dilemmes le même jour.
 insert into invitations (code) values ('lien');

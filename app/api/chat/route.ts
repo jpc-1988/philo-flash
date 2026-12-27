@@ -3,7 +3,8 @@
 // le code contrôle la réponse de Socrate avant de l'afficher.
 import { clorePourArret, consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
-import { dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
+import { danger } from '@/lib/socrate/detresse'
+import { arreterSeance, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
 import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
 import { GRATUITES } from '@/lib/offres'
@@ -42,14 +43,17 @@ export async function POST(req: Request) {
   if (etat.fin) return new Response('seance_terminee', { status: 409 })
   // La séance compte à partir du premier message de l'élève. L'accès est revérifié à chaque message : sans cela, un jeton gardé
   // d'une séance déjà finie permettait de la reprendre au milieu, hors de la limite d'un dilemme par jour.
+  const signal = danger(message)
   const ferme = await verifierAcces(supabase, dilemme.id, true)
-  if (ferme) return ferme
-  const refus = await consommer(supabase)
-  if (refus) return refus
+  const refus = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
+  // Un élève en danger ne reçoit jamais « reviens demain » : le message d'aide passe avant toutes les limites. Dans le doute aussi,
+  // puisque le modèle ne peut pas être appelé pour trancher.
+  if (refus && !signal) return refus
 
   try {
-    const r = await jouerTour(etat, dilemme, message)
+    const r = refus || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
     const jeton = signer(r.etat)
+    if (ferme) return Response.json({ reponse: r.reponse, jeton, termine: true, fin: r.fin, plan: false }) // séance non ouverte : rien à clore
     // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.
     if (!r.termine || r.plan) await garderSeance(supabase, user.id, dilemme.id, jeton)
     else await oublierSeance(supabase, user.id)

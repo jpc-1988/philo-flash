@@ -16,6 +16,7 @@ const MESSAGES: Record<string, string> = {
   complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
   plan_fait: 'Ton plan est déjà enregistré dans tes archives.',
+  seance_terminee: "Cette séance est terminée. Retourne à l'accueil pour la suite.",
   'Non connecté': 'Ta connexion a expiré. Reconnecte-toi : ta séance est gardée.',
 }
 const MESSAGES_EN: Record<string, string> = {
@@ -25,6 +26,7 @@ const MESSAGES_EN: Record<string, string> = {
   complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
   limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
   plan_fait: 'Your outline is already saved in your archive.',
+  seance_terminee: 'This session is over. Go back to the home page to continue.',
   'Non connecté': 'Your sign-in has expired. Sign in again: your session is kept.',
 }
 const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()) || String(r.status)); return r.json() }
@@ -106,7 +108,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
         if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) }
       }
     } catch (e: any) {
-      setMessages(avant); setInput(text)
+      setMessages(avant); setInput(ecrit => (ecrit.trim() ? `${text}\n\n${ecrit}`.slice(0, 2000) : text)) // garder aussi ce qu'il a écrit en attendant
       echec(e, t('Une erreur est survenue. Réessaie.', 'Something went wrong. Try again.'))
     } finally { setLoading(false) }
   }

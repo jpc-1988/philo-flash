@@ -69,7 +69,8 @@ export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<s
 }
 /** Vrai si le plan de ce dilemme est déjà enregistré : un vieux jeton rejoué ne doit pas en refaire générer un. */
 export async function planDejaFait(supabase: Supa, dilemmeId: number): Promise<boolean> {
-  const { data } = await supabase.from('seances_jour').select('terminee').eq('dilemme_id', dilemmeId).maybeSingle()
+  const { data, error } = await supabase.from('seances_jour').select('terminee').eq('dilemme_id', dilemmeId).maybeSingle()
+  if (error) console.error('seances_jour', error) // on continue : la limite quotidienne borne quand même le coût
   return data?.terminee === true
 }
 export async function oublierSeance(supabase: Supa, userId: string) {
@@ -81,7 +82,7 @@ export async function oublierSeance(supabase: Supa, userId: string) {
  * Après l'arrêt de sécurité (détresse), le dilemme est clos pour que l'accueil en propose un autre, tout de suite.
  * terminee_le reste vide : ce n'est pas « le dilemme du jour ». Rien n'indique la raison de la clôture.
  * Exception : si l'élève n'a plus de dilemme gratuit, on laisse celui-ci ouvert, pour ne pas lui montrer les formules payantes juste après.
- * Écrit avec la clé de service : l'élève ne peut pas clore lui-même un dilemme pour contourner la limite quotidienne.
+ * Un élève peut donc obtenir un second dilemme le même jour en écrivant un message de détresse : accepté, chacun compte dans ses dilemmes gratuits.
  */
 export async function clorePourArret(supabase: Supa, userId: string, dilemmeId: number) {
   try {

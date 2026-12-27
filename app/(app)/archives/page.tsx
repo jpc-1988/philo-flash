@@ -34,7 +34,8 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   )
 
   if (philosophes) {
-    const { data: fiches } = await supabase.from('fiches_philosophes').select('*').order('nom', { ascending: true })
+    const { data: fiches, error } = await supabase.from('fiches_philosophes').select('*').order('nom', { ascending: true })
+    if (error) throw error // une panne ne doit pas s'afficher comme des archives vides
     const byNom = new Map<string, NonNullable<typeof fiches>>()
     const canon = nomsCanoniques((fiches ?? []).map(f => f.nom)) // « Kant » et « Emmanuel Kant » : une seule entrée
     for (const f of fiches ?? []) { const nom = canon.get(f.nom) ?? f.nom; byNom.set(nom, [...(byNom.get(nom) ?? []), f]) }
@@ -64,7 +65,8 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const { data: sessions } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
+  const { data: sessions, error } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
+  if (error) throw error
   // Plans rangés par notion (ordre alphabétique, sans l'article), puis du plus récent au plus ancien dans chaque notion.
   const parNotionMap = new Map<string, NonNullable<typeof sessions>>()
   for (const s of sessions ?? []) parNotionMap.set(s.notion, [...(parNotionMap.get(s.notion) ?? []), s])
@@ -98,9 +100,9 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                         {s.exigence_bac && <p><b>{t('Attente du correcteur :', 'What the examiner expects:')}</b> {s.exigence_bac}</p>}
                         {s.point_fort && <p><b>{t('Point fort :', 'Strength:')}</b> {s.point_fort}</p>}
                         {s.point_a_travailler && <p><b>{t('À travailler :', 'To work on:')}</b> {s.point_a_travailler}</p>}
-                        {s.pensee_avant && <p><b>{t('Je pensais :', 'I used to think:')}</b> « {s.pensee_avant} »</p>}
-                        {s.pensee_apres && <p><b>{t('Maintenant je pense :', 'Now I think:')}</b> « {s.pensee_apres} »</p>}
-                        {s.declic && <p><b>{t('Ce qui m’a aidé :', 'What helped me:')}</b> « {s.declic} »</p>}
+                        {s.pensee_avant && <p><b>{t('Je pensais :', 'I used to think:')}</b> {s.pensee_avant}</p>}
+                        {s.pensee_apres && <p><b>{t('Maintenant je pense :', 'Now I think:')}</b> {s.pensee_apres}</p>}
+                        {s.declic && <p><b>{t('Ce qui m’a aidé :', 'What helped me:')}</b> {s.declic}</p>}
                         <BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer>
                         <BoutonSupprimerPlan id={s.id} />
                       </div>
