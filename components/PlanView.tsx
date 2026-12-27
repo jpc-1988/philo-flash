@@ -25,7 +25,7 @@ export function PlanView({ plan }: { plan: Plan }) {
         <div key={i} className="bloc grid grid-cols-[2.4rem_minmax(0,1fr)]">
           <span className="titre vert text-[1.15rem] leading-[1.5]">{CHIFFRES[i] ?? i + 1}</span>
           <div>
-            <p className="note">{p.label}{nature(p.nature) ? ` (${nature(p.nature)})` : ''}</p>
+            <p className="note">{p.label}{p.phrase_eleve && nature(p.nature) ? ` (${nature(p.nature)})` : ''}</p>
             {p.role && p.titre && <h3 className="titre text-[1.25rem]">{p.titre}</h3>}
             {p.phrase_eleve ? (
               <>
@@ -47,8 +47,8 @@ export function PlanView({ plan }: { plan: Plan }) {
       <div className="bloc">
         <h3 className="titre text-[1.25rem]">{t('Ton chemin', 'Your path')}</h3>
         {/* Mises au propre par le modèle : sans guillemets, ce ne sont pas ses mots exacts. */}
-        <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> {plan.pensee_avant}</p>
-        <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> {plan.pensee_apres}</p>
+        {plan.pensee_avant && <p className="mt-1"><i>{t('Je pensais :', 'I used to think:')}</i> {plan.pensee_avant}</p>}
+        {plan.pensee_apres && <p><i>{t('Maintenant je pense :', 'Now I think:')}</i> {plan.pensee_apres}</p>}
         {plan.declic && <p><i>{t('Ce qui m’a aidé à passer de l’une à l’autre :', 'What helped me move from one to the other:')}</i> {plan.declic}</p>}
         <p className="mt-2">{plan.point_fort}</p>
         <p>{plan.point_a_travailler}</p>

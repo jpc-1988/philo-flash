@@ -17,7 +17,7 @@ export async function POST() {
   try {
     const sub = await s.subscriptions.update(data.stripe_subscription_id, { cancel_at_period_end: false })
     // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
-    const { error } = await admin().from('subscriptions').update(etatAbonnement(sub)).eq('user_id', user.id)
+    const { error } = await admin().from('subscriptions').update(etatAbonnement(sub)).eq('user_id', user.id).eq('stripe_subscription_id', data.stripe_subscription_id)
     if (error) console.error('reprise faite chez Stripe, base non mise à jour', error)
     return Response.json({ ok: true })
   } catch (e) {

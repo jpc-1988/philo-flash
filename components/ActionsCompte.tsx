@@ -74,21 +74,24 @@ export function SupprimerCompte() {
   const [ouvert, setOuvert] = useState(false)
   const [mot, setMot] = useState('')
   const [error, setError] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const t = useT()
   const MOT = t('SUPPRIMER', 'DELETE')
   if (!ouvert) return <button onClick={() => setOuvert(true)} className="self-start lien note">{t('Supprimer mon compte', 'Delete my account')}</button>
   return (
     <div className="marge flex flex-col gap-2">
-      <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Seule une empreinte de ton adresse email est gardée 12 mois après ton dernier dilemme gratuit, pour que l’offre gratuite ne serve qu’une fois. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. Only a code calculated from your email address is kept, for 12 months after your last free dilemma, so that the free offer is used once. To confirm, type')} <b>{MOT}</b>.</p>
+      <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Ici, seule une empreinte de ton adresse email est gardée 12 mois après ton dernier dilemme gratuit, pour que l’offre gratuite ne serve qu’une fois. Si tu as passé une commande, Stripe garde aussi la trace du paiement. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. On this site, only a code calculated from your email address is kept, for 12 months after your last free dilemma, so that the free offer is used once. If you placed an order, Stripe also keeps the payment record. To confirm, type')} <b>{MOT}</b>.</p>
       <input value={mot} onChange={e => setMot(e.target.value)} className="champ" aria-label={t('Tape SUPPRIMER pour confirmer', 'Type DELETE to confirm')} />
       {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
       <div className="flex gap-6">
-        <button disabled={mot !== MOT} onClick={async () => {
+        <button disabled={mot !== MOT || envoi} onClick={async () => {
+          setError(''); setEnvoi(true)
+          const echec = (m: string) => { setError(m); setEnvoi(false) }
           const supabase = createClient()
           // D'abord arrêter un éventuel abonnement payant, sinon il continuerait d'être prélevé sans compte.
-          if (!(await resilier(true))) return setError(t('Ton abonnement n’a pas pu être arrêté, donc rien n’a été supprimé. Réessaie ou écris-nous.', 'Your subscription could not be stopped, so nothing was deleted. Try again or write to us.'))
+          if (!(await resilier(true))) return echec(t('Ton abonnement n’a pas pu être arrêté, donc rien n’a été supprimé. Réessaie ou écris-nous.', 'Your subscription could not be stopped, so nothing was deleted. Try again or write to us.'))
           const { error } = await supabase.rpc('supprimer_mon_compte')
-          if (error) return setError(t('La suppression a échoué. Réessaie ou écris-nous.', 'The deletion failed. Try again or write to us.'))
+          if (error) return echec(t('La suppression a échoué. Réessaie ou écris-nous.', 'The deletion failed. Try again or write to us.'))
           await supabase.auth.signOut(); router.push('/'); router.refresh()
         }} className="bouton bouton-petit">{t('Supprimer définitivement', 'Delete for good')}</button>
         <button onClick={() => { setOuvert(false); setMot('') }} className={contour}>{t('Annuler', 'Cancel')}</button>

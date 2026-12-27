@@ -7,7 +7,7 @@ export async function GET() {
   const [sessions, fiches, formule, seances, enCours, messages, empreinte] = await Promise.all([
     supabase.from('sessions').select('*').order('created_at'),
     supabase.from('fiches_philosophes').select('*').order('created_at'),
-    supabase.from('subscriptions').select('status, plan, current_period_end, created_at'),
+    supabase.from('subscriptions').select('*'),
     supabase.from('seances_jour').select('jour, dilemme_id, terminee, terminee_le'),
     supabase.from('seances_en_cours').select('jour, dilemme_id, jeton'),
     supabase.from('daily_usage').select('day, count').order('day'),

@@ -21,7 +21,8 @@ export async function POST(req: Request) {
 
   if (!body.jeton) {
     // Séance interrompue (aujourd'hui ou un jour précédent) : on la reprend là où elle s'était arrêtée.
-    const garde = await seanceGardee(supabase, dilemme.id)
+    let garde: string | null
+    try { garde = await seanceGardee(supabase, dilemme.id) } catch (e) { console.error('seances_en_cours', e); return new Response('Erreur du service', { status: 500 }) }
     const repris = garde ? verifier(garde, user.id) : null
     if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
       return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true, ...(enAnglais(repris) ? { dilemme: dilemmeDe(repris, dilemme) } : {}) })

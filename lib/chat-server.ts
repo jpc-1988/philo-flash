@@ -68,7 +68,8 @@ export async function garderSeance(supabase: Supa, userId: string, dilemmeId: nu
   if (error) console.error('seances_en_cours upsert', error)
 }
 export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<string | null> {
-  const { data } = await supabase.from('seances_en_cours').select('jeton, dilemme_id, jour').maybeSingle()
+  const { data, error } = await supabase.from('seances_en_cours').select('jeton, dilemme_id').maybeSingle()
+  if (error) throw error // sinon une nouvelle séance s'ouvrirait, et son premier message effacerait la conversation gardée
   return data && data.dilemme_id === dilemmeId ? data.jeton as string : null // reprise possible les jours suivants
 }
 /** Vrai si le plan de ce dilemme est déjà enregistré : un vieux jeton rejoué ne doit pas en refaire générer un. */

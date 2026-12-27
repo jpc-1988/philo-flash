@@ -118,6 +118,7 @@ reset role;
 insert into subscriptions (user_id, status, plan) values ('00000000-0000-0000-0000-000000000011', 'active', 'pack');
 set role authenticated; select pg_temp.verifier('même boîte, formule payée : ouvert', public.ouvrir_seance(103, 3, true), 'ok'); reset role;
 select pg_temp.verifier('un dilemme payé ne compte pas', (select nombre::text from gratuites_par_adresse where empreinte = empreinte_adresse('prenomnom@gmail.com')), '3');
+select pg_temp.verifier('affichage : le dilemme payé non plus', (select string_agg(gratuite::text, ',') from seances_jour where user_id = '00000000-0000-0000-0000-000000000011'), 'false');
 do $$ declare s text; begin foreach s in array array['litige', 'rembourse'] loop
   update subscriptions set status = s where user_id = '00000000-0000-0000-0000-000000000011'; perform pg_temp.verifier('accès fermé : ' || s, acces_actif()::text, 'false');
 end loop; end $$;
@@ -134,6 +135,22 @@ select pg_temp.connecter(12); set role authenticated; select pg_temp.verifier('l
 update gratuites_par_adresse set maj = now() - case when empreinte = empreinte_adresse('prenom.nom@lycee.fr') then interval '13 months' else interval '11 months' end;
 select public.purger_empreintes();
 select pg_temp.verifier('effacement quotidien : 13 mois oui, 11 mois non', (select count(*) filter (where empreinte = empreinte_adresse('prenom.nom@lycee.fr')) || ' ' || (count(*) > 0) from gratuites_par_adresse), '0 true');
+delete from auth.users where email is not null;
+
+-- Un mois payé avant d'avoir fini son offre gratuite ne la consomme pas.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000021', 'payant@exemple.fr');
+insert into subscriptions (user_id, status, plan) values ('00000000-0000-0000-0000-000000000021', 'active', 'mensuel');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000021"}', false);
+do $$ begin for n in 101..104 loop
+  perform pg_temp.verifier('dilemme payé ' || n, public.ouvrir_seance(n, 3, true), 'ok');
+  update seances_jour set terminee = true, terminee_le = jour_paris() - 1, jour = jour_paris() - 1 where not terminee;
+end loop; end $$;
+update subscriptions set status = 'cancelled' where user_id = '00000000-0000-0000-0000-000000000021';
+select pg_temp.verifier('après l''abonnement : l''offre gratuite est intacte', (public.etat_acces(3) ->> 'gratuites_restantes') || ' ' || (public.etat_acces(3) ->> 'adresse_deja_servie') || ' ' || public.ouvrir_seance(105, 3, true), '3 false ok');
+select pg_temp.verifier('et ce dilemme-là compte', public.etat_acces(3) ->> 'gratuites_restantes', '2');
+-- Un fuseau où la date UTC et celle de Paris diffèrent toujours de la date du serveur : seul le jour de Paris doit être écrit.
+set timezone = 'Pacific/Kiritimati'; select public.consume_message(60); set timezone = 'Pacific/Pago_Pago'; select public.consume_message(60); reset timezone;
+select pg_temp.verifier('messages comptés au jour de Paris', (select string_agg(day::text || ' ' || count, ',') from daily_usage where user_id = '00000000-0000-0000-0000-000000000021'), jour_paris() || ' 2');
 delete from auth.users where email is not null;
 
 -- Dépense : par jour et par mois de Paris, écrite par le serveur seul.
