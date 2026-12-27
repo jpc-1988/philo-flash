@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { traduction } from '@/lib/langue-serveur'
 import { LogoutButton } from '@/components/LogoutButton'
 import { BoutonReprendre, BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
-import { GRATUITES, OFFRES, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@/lib/offres'
+import { GRATUITES, offres, PAIEMENT_REEL, textesOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +19,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   if (plans || error) throw plans ?? error // une panne ne doit pas s'afficher comme un compte vide
   const etat = data as EtatAcces | null
   const f = etat?.formule
+  const OFFRES = offres()
   const offre = OFFRES.find(o => o.id === f?.plan)
   const { l, t } = await traduction()
   const jour = jourDans(l === 'en' ? 'en-GB' : 'fr-FR')
@@ -41,7 +42,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
           <p>{etat.acces ? (l === 'en' ? `Guest access, complete and free, until ${jour(f?.fin ?? null)}.` : `Accès invité, complet et gratuit, jusqu’au ${jour(f?.fin ?? null)}.`) : t('Ton accès invité est terminé. Merci de ta visite.', 'Your guest access has ended. Thank you for visiting.')}</p>
         ) : etat?.acces && offre && x ? (
           <>
-            <p><b>{x.nom}</b>, {offre.prix} {x.periode}{!PAIEMENT_REEL && t(' (mode test, rien n’est débité)', ' (test mode, nothing is charged)')}</p>
+            <p><b>{x.nom}</b>, {x.periode}{!PAIEMENT_REEL && t(' (mode test, rien n’est débité)', ' (test mode, nothing is charged)')}</p>
             {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}

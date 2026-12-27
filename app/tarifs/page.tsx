@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { traduction } from '@/lib/langue-serveur'
-import { GRATUITES, NB_DILEMMES, OFFRES, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
+
+export const dynamic = 'force-dynamic' // le prix dépend de la date : jamais de page figée à la construction
 
 export const metadata = { title: 'Formules — Philo Flash' }
 
@@ -19,7 +21,7 @@ export default async function Tarifs() {
         <p className="titre text-2xl">{t('Découverte', 'Discovery')} <span className="note block">{t('gratuit', 'free')}</span></p>
         <p className="mt-1">{l === 'en' ? `${GRATUITES} complete dilemmas, with the outline and the author notes, to see whether the method suits you.` : `${GRATUITES} dilemmes complets, avec le plan et les fiches, pour voir si la méthode te convient.`}</p>
       </div>
-      {OFFRES.map(o => {
+      {offres().map(o => {
         const x = textesOffre(o, l)
         return (
           <div key={o.id} className="bloc">

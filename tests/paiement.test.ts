@@ -112,11 +112,26 @@ test('compte supprimé pendant la commande : l’abonnement est arrêté', async
 const commander = (offre: string) => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre }) }))
 test('commande : prix du serveur ; refusée avec une formule en cours, ou si la base ne répond pas', async () => {
   assert.equal((await commander('mensuel')).status, 200); assert.equal((await commander('pack')).status, 200)
-  assert.deepEqual(commandes.map(c => c.line_items[0].price_data.unit_amount), [299, 1999])
+  const { centimesDe } = await import('../lib/offres')
+  assert.deepEqual(commandes.map(c => c.line_items[0].price_data.unit_amount), [499, centimesDe('pack')])
   etat = { data: { acces: true, formule: { plan: 'pack' } }, error: null }; assert.equal((await commander('pack')).status, 409)
   etat = { data: { acces: true, formule: { plan: 'mensuel' } }, error: null }; assert.equal((await commander('mensuel')).status, 409); assert.equal((await commander('pack')).status, 200)
   etat = { data: null, error: { message: 'panne' } }; assert.equal((await commander('pack')).status, 500)
   assert.equal(commandes.length, 3)
+})
+test('paliers de prix : bascule à minuit heure de Paris ; un prix affiché périmé ne débite rien', async () => {
+  const { centimesDe, PALIERS } = await import('../lib/offres')
+  const pack = (iso: string) => centimesDe('pack', new Date(iso))
+  assert.equal(centimesDe('mensuel', new Date('2027-03-01T12:00:00Z')), 499)
+  assert.equal(pack('2026-12-27T12:00:00Z'), 2499)
+  assert.equal(pack('2027-01-31T22:59:59Z'), 2499); assert.equal(pack('2027-01-31T23:00:00Z'), 1999) // 1er février 0 h, Paris (UTC+1)
+  assert.equal(pack('2027-03-31T21:59:59Z'), 1999); assert.equal(pack('2027-03-31T22:00:00Z'), 1499) // 1er avril 0 h, Paris (UTC+2)
+  assert.equal(pack('2027-07-15T21:59:59Z'), 1499); assert.equal(pack('2027-07-15T22:00:00Z'), 2499) // le pack de l'année suivante
+  assert.equal(PALIERS.pack[0].du, '07-16'); assert.equal(PALIERS.mensuel[0].du, '07-16')
+  const avec = (centimes: number) => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'pack', centimes }) }))
+  const n = commandes.length, perime = await avec(centimesDe('pack') + 500)
+  assert.equal(perime.status, 409); assert.equal(await perime.text(), 'prix'); assert.equal(commandes.length, n)
+  assert.equal((await avec(centimesDe('pack'))).status, 200); assert.equal(commandes.length, n + 1)
 })
 test('une clé Stripe réelle est refusée tant que le paiement réel est fermé', () => {
   process.env.STRIPE_SECRET_KEY = 'sk_live_x'; assert.throws(() => reel.stripe(), /PAIEMENT_REEL/); delete process.env.STRIPE_SECRET_KEY
