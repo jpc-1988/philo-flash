@@ -31,7 +31,7 @@ export default async function CGV() {
       <p>Philo Flash est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
 
       <H>3. Formules et prix</H>
-      <p>Découverte : {GRATUITES} dilemmes gratuits par compte. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
+      <p>Découverte : {GRATUITES} dilemmes gratuits par compte. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
 
       <H>4. Commande</H>
       <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>

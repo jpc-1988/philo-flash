@@ -17,16 +17,16 @@ async function resilier(immediat = false): Promise<boolean> {
 }
 
 /** Résiliation en ligne de l'abonnement mensuel. */
-export function BoutonResilier() {
+export function BoutonResilier({ immediat = false }: { immediat?: boolean }) {
   const router = useRouter()
   const [etape, setEtape] = useState<'repos' | 'confirmer' | 'erreur'>('repos')
   const t = useT()
-  if (etape === 'repos') return <button onClick={() => setEtape('confirmer')} className={contour}>{t('Résilier mon abonnement', 'Cancel my subscription')}</button>
+  if (etape === 'repos') return <button onClick={() => setEtape('confirmer')} className={contour}>{immediat ? t('Arrêter cet abonnement', 'Stop this subscription') : t('Résilier mon abonnement', 'Cancel my subscription')}</button>
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">{etape === 'erreur' ? t('La résiliation n’a pas pu être enregistrée. Réessaie.', 'The cancellation could not be recorded. Try again.') : t('Ton accès reste ouvert jusqu’à la fin du mois payé, puis l’abonnement s’arrête. Confirmer ?', 'Your access stays open until the end of the paid month, then the subscription stops. Confirm?')}</p>
+      <p className="text-sm">{etape === 'erreur' ? t('La résiliation n’a pas pu être enregistrée. Réessaie.', 'The cancellation could not be recorded. Try again.') : immediat ? t('L’abonnement s’arrête tout de suite et plus aucun prélèvement ne sera tenté. Confirmer ?', 'The subscription stops now and no further payment will be attempted. Confirm?') : t('Ton accès reste ouvert jusqu’à la fin du mois payé, puis l’abonnement s’arrête. Confirmer ?', 'Your access stays open until the end of the paid month, then the subscription stops. Confirm?')}</p>
       <div className="flex gap-6">
-        <button onClick={async () => { if (await resilier()) { setEtape('repos'); router.refresh() } else setEtape('erreur') }} className="bouton bouton-petit">{t('Oui, résilier', 'Yes, cancel it')}</button>
+        <button onClick={async () => { if (await resilier(immediat)) { setEtape('repos'); router.refresh() } else setEtape('erreur') }} className="bouton bouton-petit">{t('Oui, résilier', 'Yes, cancel it')}</button>
         <button onClick={() => setEtape('repos')} className={contour}>{t('Annuler', 'Keep it')}</button>
       </div>
     </div>
