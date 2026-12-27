@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { traduction } from '@/lib/langue-serveur'
-import { GRATUITES, OFFRES, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, OFFRES, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
 
 export const metadata = { title: 'Formules — Philo Flash' }
 
@@ -31,6 +31,7 @@ export default async function Tarifs() {
         )
       })}
       <p className="text-sm" style={{ color: 'var(--gris)' }}>
+        {l === 'en' ? `Philo Flash has ${NB_DILEMMES} different dilemmas, each offered once. ` : `Philo Flash compte ${NB_DILEMMES} dilemmes différents, chacun proposé une seule fois. `}
         {t('Prix TTC. Un dilemme par jour pour tout le monde : l’entraînement régulier compte plus que la quantité. L’abonnement mensuel se résilie en un clic depuis la page Compte et reste ouvert jusqu’à la fin du mois payé. Voir les', 'Prices include tax. One dilemma a day for everyone: regular practice matters more than quantity. The monthly subscription is cancelled in one click from the Account page and stays open until the end of the paid month. See the')}{' '}
         <Link href="/legal/cgv" className="underline">{t('conditions générales de vente', 'terms of sale (in French)')}</Link>.
       </p>

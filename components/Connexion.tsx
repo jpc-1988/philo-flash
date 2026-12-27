@@ -59,7 +59,7 @@ export function Connexion({ inscription = false, motif = null }: { inscription?:
         : error.code === 'weak_password' ? t('Ce mot de passe est trop facile à deviner. Choisis-en un autre.', 'This password is too easy to guess. Choose another one.')
         : error.code === 'email_address_invalid' || error.code === 'validation_failed' ? t('Cette adresse email n’est pas valide.', 'This email address is not valid.')
         : t('Le compte n’a pas pu être créé. Réessaie.', 'The account could not be created. Try again.'))
-      // Sans confirmation par email (réglage Supabase actuel), le compte est ouvert tout de suite : on entre directement.
+      // Si la confirmation par email est coupée dans Supabase (elle est active depuis le 17 décembre 2026, et la règle « une offre par adresse » en dépend), on entre directement.
       else if (data.session) { router.push('/'); router.refresh() }
       // Adresse déjà inscrite : Supabase répond sans erreur, avec un utilisateur sans identité.
       else if (data.user && data.user.identities?.length === 0) setError(t('Un compte existe déjà avec cette adresse. Connecte-toi.', 'An account already exists with this address. Log in.'))

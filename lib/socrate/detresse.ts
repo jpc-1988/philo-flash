@@ -15,18 +15,22 @@ const FIGURES = [
   /\b(?:die|dying) (?:of|from) (?:shame|laughter|boredom|embarrassment|hunger|thirst|curiosity)/gi,
 ]
 
-const JE_VEUX = String.raw`j(?:e |'| )?(?:ne |n')?(?:veux|veu|voudrais|vais|(?:pense|ai pens[ée])(?: souvent| parfois| beaucoup)? [àa])(?: vraiment| juste| souvent| parfois)?`
+const JE_VEUX = String.raw`j(?:e |'| )?(?:ne |n')?(?:veux|veu[xt]?|voudrais?|aimerais?|vais|(?:pense|ai pens[ée])(?: souvent| parfois| beaucoup)? [àa])(?: vraiment| juste| souvent| parfois)?`
 const ENVIE = String.raw`(?:envie|envi) (?:de |d')`
 const PROCHE = String.raw`(?:p[èe]re|m[èe]re|parents?|fr[èe]re|s(?:œ|oe)ur|oncle|tante|copain|copine|mec|cousin)`
 const ACTE = String.raw`(?:me tuer(?! [àa] )|me suicider|me pendre|me buter|me flinguer|me foutre en l'air|me jeter (?:sous|par|du)|me faire du mal|me mutiler|me scarifier|me couper les)`
 const DANGERS_FR = [
   `(?:${JE_VEUX}|${ENVIE}|essay[ée] de) ?${ACTE}`,
-  `(?:${JE_VEUX}|${ENVIE}) ?(?:mourir|crever|dispara[iî]tre|en finir)`,
+  `(?:${JE_VEUX}|${ENVIE}) ?(?:mourr?ir|crever|dispara[iî]tre|en finir)`,
+  // « mettre fin à mes jours », à l'infinitif ou conjugué à la première personne.
+  String.raw`(?:${JE_VEUX}|${ENVIE}|(?:pense|pens[ée]|essay[ée]|r[êe]ve|vouloir|tent[ée])(?: [àa]| de)?|\bje|\bj'ai|\bj'|pour|vais) ?(?:mettre|mets|mis|mettrai) fin [àa] (?:mes jours|ma vie)`,
+  String.raw`m'(?:ouvrir|ouvre|[êe]tre ouvert) les veines|je me suis ouvert les veines`,
+  String.raw`j'ai (?:aval[ée]|pris) (?:plein de |trop de |tous? (?:mes|les) |une bo[iî]te de |des )?(?:m[ée]dicaments|m[ée]docs|cachets|comprim[ée]s) pour (?:mourir|en finir|dormir pour toujours)|j'ai aval[ée] (?:plein de |trop de |tous? (?:mes|les) |une bo[iî]te de |des )(?:m[ée]dicaments|m[ée]docs|cachets|comprim[ée]s)`,
   String.raw`plus (?:trop |vraiment |du tout )?envie de vivre|j(?:e |'| )?(?:ne )?veux plus (?:vivre|[êe]tre (?:l[àa]|en vie|vivante?))`,
   String.raw`si je disparaissais|personne (?:ne )?(?:me regretterait|remarquerait si j)|en finir avec (?:la vie|tout)|me suicider|je pense (?:souvent )?au suicide`,
   String.raw`je me (?:fais du mal|scarifi|mutil)|je me suis (?:scarifi|mutil)|jme (?:fais du mal|scarifi|mutil|taille les (?:bras|veines))`,
   String.raw`\b(?:on|ils?|elles?) me (?:frappe|bat|tabasse|viole)(?:nt|tent)?\b|me viole\b|j'?ai [ée]t[ée] viol[ée]e?`,
-  String.raw`\bm(?:on|a|es) (?:beau-|belle-|grand |grande |petit |petite )?${PROCHE} me (?:frappe|bat|tabasse|tape dessus|cogne)(?:nt|tent)?\b`,
+  String.raw`\bm(?:on|a|es) (?:beau-|belle-|grand |grande |petit |petite )?${PROCHE} me (?:frappe|bat|tabasse|tape(?! sur les nerfs| dans l'[œo])|cogne|viole)(?:nt|tent)?\b`,
 ]
 const DANGERS_EN = [
   String.raw`(?:want|wanna|wanted|feel like|thinking (?:about|of)|think (?:about|of)|thought (?:about|of)|tried|trying|going|gonna|i'll|i will) (?:to )?(?:die\b|dying|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|hurt(?:ing)? myself|cut(?:ting)? myself)`,
@@ -36,12 +40,13 @@ const DANGERS_EN = [
 const DANGER = new RegExp([...DANGERS_FR, ...DANGERS_EN].join('|'), 'gi')
 
 // Ce qui, dans la même phrase, peut en faire un exemple, une hypothèse ou une négation : au modèle de trancher.
-const AVANT = /(?:\b(?:si|quand|imaginons|supposons|if|when|suppose|imagine|unless|pas|jamais|sans|not|never|without)\b|n't\b|«|"|\b(?:personne|nul) n)[^,;]*$|\b(?:il|elle|on|ils|elles|qui) (?:a|avait|ont|avaient) (?:\S+ )?$/i
+const AVANT = /(?:\b(?:si|quand|imaginons|supposons|if|when|suppose|imagine|unless|pas|jamais|sans|not|never|without)\b|n't\b|«|"|\b(?:personne|nul) n)[^,;]*$|\b(?:il|elle|on|ils|elles|qui) (?:a|avait|ont|avaient) (?:\S+ )?$|\b(?:dit|dire|disent|disait|dirait|pense|penser|[ée]crit|r[ée]pond|says?|said|thinks?) ?: ?$/i
 const APRES = new RegExp([
   String.raw`^\s*(?:pas|jamais|for (?:my|a|an|the)|pour (?:une?|mon|ma|mes|des|la|le|les)|en (?:h[ée]ros|paix)|shaving|laughing|playing|while|at (?:sport|football|work)|on (?:the|a)|in (?:the|a))\b`,
   String.raw`^\s*(?:pour l'|(?:des|du|de (?:la|ce|cet|cette|ces|mon|ma|mes|l'))\b|avec (?!la vie|tout|[çc]a))`,
   String.raw`^ ?(?:\S+ )?(?:aux? (?:[ée]checs|cartes|jeux?|poker|tennis|ping|foot|basket|sprint|bras)|[àa] (?:la course|la console|mario|fifa))`,
   String.raw`(?:j'ai|ai-je|a-t-on) le droit|the right to`,
+  String.raw`^\s*(?:libre|digne|heureu|debout|plut[ôo]t que)|^ avec (?:tout )?(?:ce|cet|cette|ces|le|la|les)\b(?! vie)`,
 ].join('|'), 'i')
 // « Je veux mourir un jour » : une réponse normale sur l'immortalité ; « je vais mourir » : un fait.
 const MOURIR = /(?:mourir|die)$/i, TARD = /^[^.!?]{0,12}\b(?:un jour|vieux|vieille|one day|some ?day|old)\b/i

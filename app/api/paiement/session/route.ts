@@ -1,5 +1,6 @@
 import { utilisateur } from '@/lib/chat-server'
 import { GRATUITES, trouverOffre, type EtatAcces } from '@/lib/offres'
+import { plafondAtteint } from '@/lib/depenses'
 import { stripe } from '@/lib/paiement-serveur'
 
 export const runtime = 'nodejs'
@@ -19,14 +20,24 @@ export async function POST(req: Request) {
   const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
   if (error || !data) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) } // sans cet état, un abonné pourrait payer deux fois
   const etat = data as EtatAcces
+  // Un compte de démonstration n'a pas d'adresse : une fois déconnecté, personne ne pourrait plus résilier l'abonnement.
+  if (etat.invite || user.is_anonymous) return new Response('invite', { status: 403 })
   // Seul changement permis avec une formule en cours : passer du mensuel au pack (le webhook arrête alors l'abonnement).
   const versPack = offre.id === 'pack' && etat.formule?.plan === 'mensuel' && !etat.invite
   if (etat.acces && !versPack) return new Response('Tu as déjà une formule en cours.', { status: 409 })
+  // On ne vend pas un service fermé : au plafond de dépense, l'élève paierait pour lire « reviens demain ».
+  const plafond = await plafondAtteint()
+  if (plafond) return plafond
 
   const origine = new URL(req.url).origin
   const abonnement = offre.id === 'mensuel'
   const meta = { user_id: user.id, plan: offre.id }
   try {
+    // Une autre page de paiement restée ouverte (second onglet) est fermée : payées toutes les deux, elles feraient deux prélèvements.
+    if (user.email) {
+      const { data: ouvertes } = await s.checkout.sessions.list({ customer_details: { email: user.email }, status: 'open', limit: 100 })
+      await Promise.all(ouvertes.filter(o => o.client_reference_id === user.id).map(o => s.checkout.sessions.expire(o.id).catch(e => console.error('stripe expire', e))))
+    }
     const session = await s.checkout.sessions.create({
       mode: abonnement ? 'subscription' : 'payment',
       line_items: [{

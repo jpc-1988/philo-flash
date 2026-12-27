@@ -67,7 +67,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   const en = etat.langue === 'en'
   const systeme = en ? `${PLAN4}\n\n${PLAN_ANGLAIS}` : PLAN4
   const labels = en ? LABELS_EN : LABELS
-  const eleve = plat(etat.transcript.filter(l => l.role === 'eleve').map(l => l.texte).join(' ¶ '))
+  const eleve = etat.transcript.filter(l => l.role === 'eleve').map(l => plat(l.texte))
   const rencontres = [...new Set(etat.transcript.map(l => l.auteur).filter((a): a is string => !!a))]
   const contenu = (note?: string) => [
     `SUJET (${dilemme.notion}) : ${dilemme.texte}`,
@@ -78,8 +78,13 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     note ? `REMARQUES SUR TA PREMIÈRE VERSION, à corriger : ${note}` : '',
   ].filter(Boolean).join('\n\n')
 
-  /** Chaque morceau de la phrase (coupes « … » exceptées) est-il mot pour mot dans les messages de l'élève ? */
-  const motPourMot = (phrase: string) => plat(phrase).split(/…|\.\.\.|\[…\]/).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(x => x.length > 2).every(x => eleve.includes(x))
+  /** Les morceaux de la phrase (entre les coupes « … ») sont-ils mot pour mot dans UN message de l'élève, dans l'ordre ? Pris dans plusieurs
+   *  messages, ou réduits à un mot, ils pourraient composer une phrase qu'il n'a jamais dite. */
+  const motPourMot = (phrase: string) => {
+    const morceaux = plat(phrase).split(/\[(?:…|\.\.\.)\]|…|\.\.\./).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(Boolean)
+    if (!morceaux.length || (morceaux.length > 1 && morceaux.some(x => !x.includes(' ')))) return false
+    return eleve.some(m => { let i = 0; return morceaux.every(x => { const j = m.indexOf(x, i); i = j + x.length; return j >= 0 }) })
+  }
   const defauts = (s: Sortie): string[] => {
     const d: string[] = []
     if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')

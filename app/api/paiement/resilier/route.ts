@@ -14,7 +14,9 @@ export async function POST(req: Request) {
   // Une lecture ratée ne doit pas passer pour « aucun abonnement » : le compte serait supprimé et l'abonnement encore prélevé.
   if (lecture) { console.error('subscriptions', lecture); return new Response('Erreur du service', { status: 500 }) }
   const s = stripe()
-  if (!s || !data?.stripe_subscription_id) return Response.json({ simule: true })
+  if (!data?.stripe_subscription_id) return Response.json({ simule: true })
+  // Abonnement réel mais clé Stripe absente : répondre « rien à arrêter » laisserait supprimer le compte et continuer les prélèvements.
+  if (!s) { console.error('résiliation impossible : STRIPE_SECRET_KEY absente'); return new Response('Paiement non configuré', { status: 503 }) }
   if (data.status === 'cancelled') return Response.json({ ok: true })
   try {
     let arrete = !!immediat
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
       arrete = true
     }
     // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour. Un accès suspendu (impayé, litige) ne se rouvre pas ainsi.
-    const { error } = await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : data.status === 'active' ? 'cancelling' : data.status }).eq('user_id', user.id)
+    const { error } = await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : data.status === 'active' ? 'cancelling' : data.status }).eq('user_id', user.id).eq('stripe_subscription_id', data.stripe_subscription_id) // pas la formule prise entre-temps
     if (error) console.error('résiliation faite chez Stripe, base non mise à jour', error)
     return Response.json({ ok: true })
   } catch (e) {

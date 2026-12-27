@@ -78,7 +78,7 @@ export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Eta
   if (!c || !(c.etiquette in defs)) {
     c = {
       etiquette: BLOQUE_REGEX.test(message) && 'bloque' in defs ? 'bloque' : ETIQUETTE_PROGRES[etat.etape],
-      extrait: message, detresse: !!danger(message) || mention(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true,
+      extrait: message, detresse: !!danger(message) || mention(message), souffrance: false, question_tuteur: false, met_p1_en_difficulte: true, reprend_p1: true, repond_objection: true, coherent_qualification: true, panne: true,
     }
   }
   // L'extrait doit être mot pour mot dans le message ; sinon on garde le message entier.

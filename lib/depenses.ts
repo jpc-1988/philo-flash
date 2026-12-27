@@ -8,7 +8,7 @@ import { admin } from '@/lib/paiement-serveur'
 /** Une valeur absente ou illisible garde le défaut : une faute de frappe ne doit pas lever le plafond. 0 ferme Socrate. */
 const montant = (v: string | undefined, defaut: number) => { const n = Number(v?.trim().replace(',', '.') || NaN); return Number.isFinite(n) && n >= 0 ? n : defaut }
 export const plafonds = (env: Record<string, string | undefined> = process.env) => ({ jour: montant(env.AI_DAILY_BUDGET_USD, 5), mois: montant(env.AI_MONTHLY_BUDGET_USD, 50) })
-/** Part du plafond au-delà de laquelle un compte gratuit n'ouvre plus de dilemme : le reste va aux séances commencées et aux abonnés. */
+/** Part du plafond au-delà de laquelle un compte gratuit ou invité n'ouvre plus de dilemme : le reste va aux séances commencées et aux abonnés. */
 export const PART_GRATUITS = 0.8
 
 export async function noterDepense(model: string, r: Anthropic.Message) {

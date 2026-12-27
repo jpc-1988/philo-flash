@@ -1,7 +1,7 @@
 // Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle) ou reprend celle du jour.
 // Avec jeton + message : un tour de Socrate (lib/seance-serveur.ts). Réponse JSON, sans streaming :
 // le code contrôle la réponse de Socrate avant de l'afficher.
-import { clorePourArret, consommer, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
+import { clorePourArret, consommer, DAILY_LIMIT, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
 import { danger } from '@/lib/socrate/detresse'
 import { arreterSeance, detresseSeule, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
 
   if (!body.jeton) {
     // Séance interrompue (aujourd'hui ou un jour précédent) : on la reprend là où elle s'était arrêtée.
-    const garde = await seanceGardee(supabase, dilemme.id)
+    let garde: string | null
+    try { garde = await seanceGardee(supabase, dilemme.id) } catch (e) { console.error('seances_en_cours', e); return new Response('Erreur du service', { status: 500 }) }
     const repris = garde ? verifier(garde, user.id) : null
     if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
       return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true, ...(enAnglais(repris) ? { dilemme: dilemmeDe(repris, dilemme) } : {}) })
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     if (ferme) return ferme
     const { data: droits, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
     if (error) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) }
-    const plafond = await plafondAtteint(droits?.acces ? 1 : PART_GRATUITS)
+    const plafond = await plafondAtteint(droits?.acces && !droits.invite ? 1 : PART_GRATUITS)
     if (plafond) return plafond
     // Séance en anglais : seulement pour un compte invité (lien remis à un recruteur) qui lit le site en anglais, sur un dilemme traduit.
     const anglais = !!droits?.invite && !!dilemmeAnglais(dilemme.id) && (await langue()) === 'en'
@@ -47,22 +48,24 @@ export async function POST(req: Request) {
   const signal = danger(message)
   const ferme = await verifierAcces(supabase, dilemme.id, true)
   const refus = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
-  // Un élève en danger ne reçoit jamais « reviens demain » : le message d'aide passe avant toutes les limites. Dans le doute aussi,
-  // puisque le modèle ne peut pas être appelé pour trancher.
-  if (refus && !signal) return refus
-  // Plafond de dépense du site : Socrate ne répond plus, mais le classifieur de détresse (presque gratuit) lit encore le message.
-  const plafond = refus || signal === 'certain' ? null : await plafondAtteint()
-  if (plafond && !(await detresseSeule(etat, dilemme, message))) return plafond
+  const arret = refus ?? (signal === 'certain' ? null : await plafondAtteint())
+  // Un élève en danger ne reçoit jamais « reviens demain ». Quelle que soit la limite atteinte, Socrate ne répond plus, mais le classifieur
+  // de détresse (presque gratuit) lit encore le message. Au-delà de 40 lectures de plus dans la journée, les mots repérés par le code décident seuls.
+  if (arret && signal !== 'certain') {
+    const lire = !refus || !(await consommer(supabase, DAILY_LIMIT + 40))
+    if (!(lire ? await detresseSeule(etat, dilemme, message) : signal)) return arret
+  }
 
   try {
-    const r = refus || plafond || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
+    const r = arret || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
     const jeton = signer(r.etat)
     if (ferme) return Response.json({ reponse: r.reponse, jeton, termine: true, fin: r.fin, plan: false }) // séance non ouverte : rien à clore
     // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.
-    if (!r.termine || r.plan) await garderSeance(supabase, user.id, dilemme.id, jeton)
+    let gardee = true
+    if (!r.termine || r.plan) gardee = await garderSeance(supabase, user.id, dilemme.id, jeton)
     else await oublierSeance(supabase, user.id)
     if (r.fin === 'detresse') await clorePourArret(supabase, user.id, dilemme.id)
-    return Response.json({ reponse: r.reponse, jeton, termine: r.termine, fin: r.fin, plan: r.plan })
+    return Response.json({ reponse: r.reponse, jeton, termine: r.termine, fin: r.fin, plan: r.plan, ...(gardee ? {} : { gardee }) })
   } catch (e) {
     console.error('chat error', e)
     return new Response('Erreur du service', { status: 502 })
