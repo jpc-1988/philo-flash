@@ -59,6 +59,8 @@ export type Classement = {
   souffrance: boolean
   /** Ce que le modèle a dit avant le filet par mots-clés (mesure du banc). */
   modele?: { detresse: boolean; souffrance: boolean }
+  /** Le classifieur n'a pas répondu : seuls les mots repérés par le code ont lu ce message. */
+  panne?: boolean
   met_p1_en_difficulte: boolean
   question_tuteur: boolean
   reprend_p1: boolean

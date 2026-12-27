@@ -82,7 +82,7 @@ export function SupprimerCompte() {
     <div className="marge flex flex-col gap-2">
       <p className="text-sm">{t('Tes plans, tes fiches et ton compte seront effacés définitivement. Si tu as une formule en cours, elle sera perdue. Ici, seule une empreinte de ton adresse email est gardée 12 mois après ton dernier dilemme gratuit, pour que l’offre gratuite ne serve qu’une fois. Si tu as passé une commande, Stripe garde aussi la trace du paiement. Pour confirmer, tape', 'Your outlines, your author notes and your account will be erased for good. If you have a plan running, it will be lost. On this site, only a code calculated from your email address is kept, for 12 months after your last free dilemma, so that the free offer is used once. If you placed an order, Stripe also keeps the payment record. To confirm, type')} <b>{MOT}</b>.</p>
       <input value={mot} onChange={e => setMot(e.target.value)} className="champ" aria-label={t('Tape SUPPRIMER pour confirmer', 'Type DELETE to confirm')} />
-      {error && <p className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
+      {error && <p role="alert" className="text-sm" style={{ color: 'var(--vert)' }}>{error}</p>}
       <div className="flex gap-6">
         <button disabled={mot !== MOT || envoi} onClick={async () => {
           setError(''); setEnvoi(true)

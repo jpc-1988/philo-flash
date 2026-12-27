@@ -21,3 +21,9 @@ test('un élève voit tous les dilemmes une seule fois, notion la moins travaill
   }
   assert.equal(dilemmePour('eleve-1', faits), null)
 })
+
+test('le nombre de dilemmes annoncé aux acheteurs est le vrai', async () => {
+  const { NB_DILEMMES } = await import('../lib/offres')
+  const { readFileSync } = await import('node:fs')
+  assert.equal(JSON.parse(readFileSync('data/dilemmes.json', 'utf8')).length, NB_DILEMMES)
+})

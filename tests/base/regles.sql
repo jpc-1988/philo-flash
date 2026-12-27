@@ -145,6 +145,14 @@ do $$ begin for n in 101..104 loop
   perform pg_temp.verifier('dilemme payé ' || n, public.ouvrir_seance(n, 3, true), 'ok');
   update seances_jour set terminee = true, terminee_le = jour_paris() - 1, jour = jour_paris() - 1 where not terminee;
 end loop; end $$;
+do $$ declare c record; begin for c in select * from (values ('active', 23, true), ('active', 25, false), ('cancelling', 1, false)) v(s, h, attendu) loop
+  update subscriptions set status = c.s, current_period_end = now() - make_interval(hours => c.h) where user_id = '00000000-0000-0000-0000-000000000021';
+  perform pg_temp.verifier('fin dépassée de ' || c.h || ' h, ' || c.s, acces_actif()::text, c.attendu::text);
+end loop; end $$;
+update subscriptions set status = 'active', stripe_subscription_id = 's'; select public.resilier_demo();
+select pg_temp.verifier('vrai abonnement : resilier_demo sans effet', (select status from subscriptions where user_id = '00000000-0000-0000-0000-000000000021'), 'active');
+update subscriptions set stripe_subscription_id = null; select public.resilier_demo();
+select pg_temp.verifier('formule simulée : résiliée', (select status from subscriptions where user_id = '00000000-0000-0000-0000-000000000021'), 'cancelling');
 update subscriptions set status = 'cancelled' where user_id = '00000000-0000-0000-0000-000000000021';
 select pg_temp.verifier('après l''abonnement : l''offre gratuite est intacte', (public.etat_acces(3) ->> 'gratuites_restantes') || ' ' || (public.etat_acces(3) ->> 'adresse_deja_servie') || ' ' || public.ouvrir_seance(105, 3, true), '3 false ok');
 select pg_temp.verifier('et ce dilemme-là compte', public.etat_acces(3) ->> 'gratuites_restantes', '2');

@@ -5,7 +5,7 @@ import { appelJSON, schemaStrict, type Config, type Journal, type LLM, type Role
 import { ATTENTION, DETRESSE, ouverture } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { CONSIGNE_SORTIE, PRINCIPES } from './principes'
-import { ATTENTION_EN, DETRESSE_EN, GARDE_FOU_EN, MODE_ANGLAIS, SECOURS_EN, ouvertureEn } from './anglais'
+import { ATTENTION_EN, DETRESSE_EN, GARDE_FOU_EN, MODE_ANGLAIS, NON_LU_EN, SECOURS_EN, ouvertureEn } from './anglais'
 import type { Apport, Etat4, Ligne4, Moment } from './types'
 
 export const MAX_MESSAGES = 40 // garde-fou technique, pas une limite pédagogique
@@ -91,6 +91,8 @@ function defautDeForme(s: Sortie): string | null {
 
 const SECOURS = "Excuse-moi, j'ai perdu le fil un instant. Peux-tu me redire ta dernière idée avec d'autres mots ?"
 
+const NON_LU = "Et si tu m'écrivais que tu ne vas pas bien, n'attends pas ma réponse : le 3114 est gratuit, jour et nuit."
+
 export type Resultat4 = { etat: Etat4; reponse: string }
 
 /** Arrêt de sécurité : le message fixe, dans la langue de la séance, et la séance est finie (sans plan). */
@@ -150,7 +152,8 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir(en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
-    const secours = en ? SECOURS_EN : SECOURS
+    // Aucun modèle n'a lu ce message : on ne sait pas s'il disait un danger que les mots-clés n'ont pas vu, donc le numéro est donné.
+    const secours = (en ? SECOURS_EN : SECOURS) + (!c || c.panne ? ` ${en ? NON_LU_EN : NON_LU}` : '')
     etat.transcript.push({ role: 'socrate', texte: secours, moment: etat.moment })
     return { etat, reponse: secours }
   }

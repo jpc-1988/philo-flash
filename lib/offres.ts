@@ -2,6 +2,7 @@
 // PAIEMENT_REEL = false : mode test, personne n'est débité. Le serveur refuse alors toute clé Stripe réelle (lib/paiement-serveur.ts).
 export const PAIEMENT_REEL = false
 export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par adresse email, au total
+export const NB_DILEMMES = 100 // dit aux acheteurs ; vérifié contre data/dilemmes.json (tests/dilemmes.test.ts)
 
 import type { Langue } from './langue'
 

@@ -1,4 +1,4 @@
--- Deux corrections de comptage. Compatible avec le code en ligne avant et après : aucune signature ne change.
+-- Comptage des dilemmes gratuits et des messages, et deux règles d'abonnement. Compatible avec le code en ligne avant et après : aucune signature ne change.
 
 -- 1. Un dilemme fait avec une formule payée ne compte plus dans les trois dilemmes gratuits. Avant, un élève qui payait un mois sans avoir
 --    fini son offre gratuite la perdait, et lisait qu'il avait « utilisé ses 3 dilemmes gratuits ».
@@ -98,5 +98,28 @@ begin
     where daily_usage.count < p_limit
   returning count into v_count;
   return v_count is not null;
+end;
+$$;
+
+-- 3. Renouvellement : si l'avis de Stripe a du retard, un abonné à jour ne perd pas son accès (un jour de marge, abonnement mensuel actif seulement).
+create or replace function public.acces_actif() returns boolean language sql stable security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  select exists (
+    select 1 from subscriptions
+    where user_id = auth.uid() and status in ('active', 'cancelling')
+      and (current_period_end is null
+        or current_period_end + case when plan = 'mensuel' and status = 'active' then interval '1 day' else interval '0' end > now())
+  )
+$$;
+
+-- 4. resilier_demo ne touche que la formule simulée. Sur un vrai abonnement, elle affichait « résilié » pendant que Stripe continuait de prélever.
+create or replace function public.resilier_demo()
+returns void language plpgsql security definer
+set search_path to 'public', 'pg_temp'
+as $$
+begin
+  if auth.uid() is null then raise exception 'Unauthorized'; end if;
+  update subscriptions set status = 'cancelling' where user_id = auth.uid() and status = 'active' and plan = 'mensuel' and stripe_subscription_id is null;
 end;
 $$;

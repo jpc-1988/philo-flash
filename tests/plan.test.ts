@@ -53,3 +53,11 @@ test('débris de structure retirés, coupe […] gardée', () => {
   assert.equal(net('Une idée.}]}]</br>'), 'Une idée.')
   assert.equal(net('Une idée […]'), 'Une idée […]')
 })
+
+test('citation : un seul message, dans l’ordre, jamais des mots recollés', async t => {
+  muet(t)
+  for (const [p3, exacte] of [['Il faut dire la vérité […] elle met en danger', true], ['on peut mentir … elle met en danger', false], ['elle met en danger … Il faut dire', false], ['Il … mentir', false], ['…', false]] as const) {
+    const p = await genererPlan4(scripte(sortie(p3), sortie(p3)).llm, config4(), dilemme, etat)
+    assert.equal(!p!.plan_dissertation.parties[2].citation_inexacte, exacte, p3)
+  }
+})

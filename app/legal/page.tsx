@@ -14,7 +14,7 @@ const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">
 export default async function LegalPage() {
   const en = (await langue()) === 'en'
   return (
-    <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
+    <main lang="fr" className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/" className="lien note">← Retour</Link>
       <h1 className="titre mt-4 text-3xl">Mentions légales et confidentialité</h1>
       <p className="mt-2 text-sm italic">Dernière mise à jour : décembre 2026.</p>
@@ -31,7 +31,7 @@ export default async function LegalPage() {
 
       <h2 className="titre mt-6 text-2xl">Données personnelles</h2>
       <p>Responsable du traitement : l&apos;éditeur ci-dessus, qui réside aux États-Unis. Les données sont hébergées aux États-Unis. Données enregistrées : adresse email, mot de passe (chiffré, jamais lisible), les plans et fiches générés (le plan reprend certaines de tes phrases), la date de tes séances, le nombre de tes messages par jour, ta formule et, si tu as passé une commande, ses identifiants chez Stripe. La conversation en cours est gardée tant que le dilemme n&apos;est pas terminé, y compris d&apos;un jour à l&apos;autre, pour pouvoir la reprendre, puis effacée dès que le plan est enregistré. Ses messages sont transmis à Anthropic pour générer les réponses. Finalités : fournir le service et conserver tes archives. Base légale : exécution du service que tu demandes.</p>
-      <p className="mt-2">Prestataires qui traitent tes données : Anthropic (génération des réponses : le texte de tes messages lui est envoyé), Supabase (base de données et connexion) Vercel (hébergement) et Google (envoi des emails de confirmation et de mot de passe), tous situés aux États-Unis. Si tu passes par la page de paiement, Stripe reçoit ton adresse email et les informations de paiement que tu saisis chez lui ; Philo Flash ne voit jamais ton numéro de carte. Tes messages ne sont pas vendus.</p>
+      <p className="mt-2">Prestataires qui traitent tes données : Anthropic (génération des réponses : le texte de tes messages lui est envoyé), Supabase (base de données et connexion), Vercel (hébergement) et Google (envoi des emails de confirmation et de mot de passe), tous situés aux États-Unis. Si tu passes par la page de paiement, Stripe reçoit ton adresse email et les informations de paiement que tu saisis chez lui ; Philo Flash ne voit jamais ton numéro de carte. Tes messages ne sont pas vendus.</p>
       <p className="mt-2">Ce que ces prestataires gardent de leur côté : Anthropic efface en principe les messages reçus au bout de 30 jours, mais peut les garder plus longtemps, jusqu&apos;à deux ans, s&apos;ils sont signalés comme contraires à ses règles d&apos;utilisation (<a href="https://privacy.claude.com/en/articles/7996866" className="underline">sa politique, en anglais</a>). Stripe garde la trace des paiements, avec l&apos;adresse email de la commande, pour ses obligations légales. Supprimer ton compte ici n&apos;efface pas ces copies avant ces délais.</p>
       {REP_NOM && REP_EMAIL && (
         <>

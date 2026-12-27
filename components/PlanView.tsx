@@ -4,7 +4,7 @@ import { useLangue, useT } from '@/components/Langue'
 
 export type Plan = PlanV3
 
-const ORIGINE: Record<string, string> = { eleve_seul: 'Cette idée, tu l’as trouvée seul.', avec_aide: 'Tu l’as trouvée avec un coup de pouce de Socrate.', apportee_par_socrate: 'Piste apportée par Socrate, que tu as reprise et discutée.' }
+const ORIGINE: Record<string, string> = { eleve_seul: 'Cette idée, tu l’as trouvée sans aide.', avec_aide: 'Tu l’as trouvée avec un coup de pouce de Socrate.', apportee_par_socrate: 'Piste apportée par Socrate, que tu as reprise et discutée.' }
 const NATURE: Record<string, string> = { fausse: 'elle est fausse', limites: 'elle a des limites', nouvelle_solution: 'nouvelle solution', amelioration: 'réponse 1 améliorée' }
 const ORIGINE_EN: Record<string, string> = { eleve_seul: 'You found this idea on your own.', avec_aide: 'You found it with a nudge from Socrate.', apportee_par_socrate: 'A lead brought by Socrate, which you took up and discussed.' }
 const NATURE_EN: Record<string, string> = { fausse: 'it is false', limites: 'it has limits', nouvelle_solution: 'new solution', amelioration: 'answer 1 improved' }

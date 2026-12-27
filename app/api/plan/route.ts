@@ -18,6 +18,8 @@ export async function POST(req: Request) {
   try {
     const plan = await planDe(etat, dilemme)
     if (!plan) return new Response('Plan indisponible', { status: 502 })
+    // Page rechargée pendant la génération : le premier plan est déjà enregistré, celui-ci ne le remplacera pas.
+    if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })
     // Sauvegarde côté serveur : le plan est conservé même si l'élève ferme la page pendant la génération.
     const { error } = await supabase.rpc('enregistrer_seance', {
       p_dilemme_id: dilemme.id, p_notion: dilemmeDe(etat, dilemme).notion, p_dilemme: dilemmeDe(etat, dilemme).texte,

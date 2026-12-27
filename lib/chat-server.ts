@@ -41,8 +41,8 @@ export async function utilisateur() {
 }
 
 /** Décompte quotidien (1 par message de l'élève). Renvoie une Response d'erreur ou null. */
-export async function consommer(supabase: Awaited<ReturnType<typeof createClient>>): Promise<Response | null> {
-  const { data: allowed, error } = await supabase.rpc('consume_message', { p_limit: DAILY_LIMIT })
+export async function consommer(supabase: Awaited<ReturnType<typeof createClient>>, limite = DAILY_LIMIT): Promise<Response | null> {
+  const { data: allowed, error } = await supabase.rpc('consume_message', { p_limit: limite })
   if (error) { console.error('consume_message', error); return new Response('Erreur du service', { status: 500 }) }
   return allowed ? null : new Response('limite_messages', { status: 429 })
 }
@@ -63,9 +63,11 @@ export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer
 // ───────── Reprise d'une séance interrompue (table seances_en_cours, migration 0005) ─────────
 export const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
 
-export async function garderSeance(supabase: Supa, userId: string, dilemmeId: number, jeton: string) {
+/** false si la conversation n'a pas pu être gardée : l'élève est prévenu. */
+export async function garderSeance(supabase: Supa, userId: string, dilemmeId: number, jeton: string): Promise<boolean> {
   const { error } = await supabase.from('seances_en_cours').upsert({ user_id: userId, dilemme_id: dilemmeId, jour: jourParis(), jeton, updated_at: new Date().toISOString() })
   if (error) console.error('seances_en_cours upsert', error)
+  return !error
 }
 export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<string | null> {
   const { data, error } = await supabase.from('seances_en_cours').select('jeton, dilemme_id').maybeSingle()

@@ -5,7 +5,7 @@ import Stripe from 'stripe'
 import * as reel from '../lib/paiement-serveur'
 
 type Ligne = Record<string, unknown> | null
-let sansCle: boolean, comptes: string[], ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, paiements: Record<string, { charge?: object; metadata?: object; litiges?: string[]; abonnement?: string }>, commandes: { line_items: { price_data: { unit_amount: number } }[] }[]
+let sansCle: boolean, comptes: string[], ligne: Ligne, lectureEnPanne: boolean, annules: string[], annuler: (id: string) => Promise<unknown>, abonnements: Record<string, unknown>, compteSupprime: boolean, ecritureEnPanne: boolean, etat: { data: unknown; error: unknown }, paiements: Record<string, { charge?: object; metadata?: object; litiges?: string[]; abonnement?: string }>, commandes: Record<string, any>[], maj: unknown[], expirees: string[], anonyme: boolean
 const vrai = new Stripe('sk_test_x')
 const db = { auth: { admin: { getUserById: async (id: string) => (comptes.includes(id) ? { error: null } : { error: { code: 'user_not_found' } }) } }, rpc: async () => etat, from: () => ({
   select: () => ({ eq: () => ({ maybeSingle: async () => (lectureEnPanne ? { data: null, error: { message: 'panne' } } : { data: ligne, error: null }) }) }),
@@ -25,15 +25,15 @@ const faux = {
   disputes: { list: async ({ payment_intent }: { payment_intent: string }) => ({ data: (paiements[payment_intent]?.litiges ?? []).map(status => ({ status })) }) },
   invoicePayments: { list: async ({ payment }: { payment: { payment_intent: string } }) => { const a = paiements[payment.payment_intent]?.abonnement; return { data: a ? [{ invoice: { parent: { subscription_details: { subscription: a } } } }] : [] } } },
   webhooks: vrai.webhooks,
-  checkout: { sessions: { create: async (c: typeof commandes[0]) => { commandes.push(c); return { url: 'https://stripe' } } } },
-  subscriptions: { retrieve: async (id: string) => { if (!abonnements[id]) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' }); return abonnements[id] }, cancel: (id: string) => annuler(id), update: async () => ({}) },
+  checkout: { sessions: { list: async () => ({ data: [{ id: 'cs_moi', client_reference_id: 'u' }, { id: 'cs_autre', client_reference_id: 'v' }] }), expire: async (id: string) => { expirees.push(id) }, create: async (c: typeof commandes[0]) => { commandes.push(c); return { url: 'https://stripe' } } } },
+  subscriptions: { retrieve: async (id: string) => { if (!abonnements[id]) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' }); return abonnements[id] }, cancel: (id: string) => annuler(id), update: async (...a: unknown[]) => { maj.push(a); return abo('active') } },
 }
 mock.module('../lib/paiement-serveur.ts', { namedExports: { ...reel, stripe: () => (sansCle ? null : faux), admin: () => db } })
-mock.module('../lib/chat-server.ts', { namedExports: { utilisateur: async () => ({ user: { id: 'u' }, supabase: db }) } })
+mock.module('../lib/chat-server.ts', { namedExports: { utilisateur: async () => ({ user: { id: 'u', email: 'e@exemple.fr', is_anonymous: anonyme }, supabase: db }) } })
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test'
 type Route = (r: Request) => Promise<Response>
-let webhook: Route, resilier: Route, session: Route
-before(async () => { webhook = (await import('../app/api/paiement/webhook/route')).POST; resilier = (await import('../app/api/paiement/resilier/route')).POST; session = (await import('../app/api/paiement/session/route')).POST })
+let webhook: Route, resilier: Route, session: Route, reprendre: Route
+before(async () => { webhook = (await import('../app/api/paiement/webhook/route')).POST; resilier = (await import('../app/api/paiement/resilier/route')).POST; session = (await import('../app/api/paiement/session/route')).POST; reprendre = (await import('../app/api/paiement/reprendre/route')).POST })
 
 const abo = (status: string, plus = {}) => ({ id: 's', status, items: { data: [{ current_period_end: 1_800_000_000 }] }, ...plus })
 const envoyer = (type: string, object: object, secret = 'whsec_test') => {
@@ -42,7 +42,7 @@ const envoyer = (type: string, object: object, secret = 'whsec_test') => {
 }
 const commande = (plan: string, plus = {}) => envoyer('checkout.session.completed', { client_reference_id: 'u', payment_status: 'paid', metadata: { plan }, created: Date.UTC(2026, 11, 1) / 1000, customer: 'c', ...plus })
 
-beforeEach(() => { ligne = null; comptes = ['u']; sansCle = false; lectureEnPanne = false; annules = []; paiements = {}; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
+beforeEach(() => { ligne = null; comptes = ['u']; sansCle = false; lectureEnPanne = false; annules = []; paiements = {}; abonnements = {}; compteSupprime = ecritureEnPanne = false; commandes = []; maj = []; expirees = []; anonyme = false; etat = { data: { acces: false }, error: null }; annuler = async id => { annules.push(id) }; mock.method(console, 'error', () => {}) })
 
 test('mensuel puis pack : l’ancien abonnement est arrêté', async () => {
   abonnements.sub1 = abo('active')
@@ -74,7 +74,7 @@ test('base illisible : 500, pour que Stripe réessaie au lieu de laisser deux ab
 
 test('renouvellement échoué : accès suspendu ; puis payé : accès rendu', async () => {
   ligne = { user_id: 'u', plan: 'mensuel', status: 'active', stripe_subscription_id: 's' }
-  for (const [stripe, attendu] of [['past_due', 'impaye'], ['active', 'active'], ['paused', 'impaye'], ['active', 'active']]) {
+  for (const [stripe, attendu] of [['past_due', 'impaye'], ['active', 'active'], ['paused', 'impaye'], ['unpaid', 'impaye'], ['active', 'active']]) {
     abonnements.s = abo(stripe); await envoyer('customer.subscription.updated', abo(stripe)); assert.equal(ligne!.status, attendu)
   }
 })
@@ -206,4 +206,22 @@ test('résiliation croisée avec le passage au pack : le pack n’est pas fermé
   ligne = { user_id: 'u', plan: 'mensuel', status: 'active', stripe_subscription_id: 's' }
   annuler = async () => { ligne = packEnCours() }
   await demander(true); assert.equal(ligne!.status, 'active')
+})
+
+test('abonnement que la base ne connaît pas, une heure après : arrêté ; tout juste commandé, ou sans aucune formule en base : non', async () => {
+  const ancien = 1_000_000, recent = Date.now() / 1000 - 600, sub = (created: number) => abo('active', { created, metadata: { user_id: 'u' } })
+  for (const [l, created, attendu] of [[{ user_id: 'u', stripe_subscription_id: 'autre' }, recent, []], [null, ancien, []], [{ user_id: 'u', stripe_subscription_id: 's' }, ancien, []], [{ user_id: 'u', stripe_subscription_id: 'autre' }, ancien, ['s']]] as const) {
+    ligne = l as Ligne; abonnements.s = sub(created); await envoyer('customer.subscription.updated', sub(created)); assert.deepEqual(annules, attendu)
+  }
+})
+test('ce qui est envoyé à Stripe : résiliation à l’échéance, reprise, commande liée à l’élève, autre page de paiement fermée', async () => {
+  ligne = { user_id: 'u', plan: 'mensuel', status: 'active', stripe_subscription_id: 's' }
+  await demander(false); assert.deepEqual(maj, [['s', { cancel_at_period_end: true }]]); assert.equal(ligne!.status, 'cancelling')
+  await reprendre(new Request('http://x')); assert.deepEqual(maj[1], ['s', { cancel_at_period_end: false }]); assert.equal(ligne!.status, 'active')
+  const acheter = () => session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'mensuel' }) }))
+  assert.equal((await acheter()).status, 200); assert.deepEqual(expirees, ['cs_moi'])
+  assert.equal(commandes[0].client_reference_id, 'u'); assert.deepEqual(commandes[0].metadata, { user_id: 'u', plan: 'mensuel' }); assert.deepEqual(commandes[0].subscription_data.metadata, commandes[0].metadata); assert.equal(commandes[0].mode, 'subscription')
+  anonyme = true; assert.equal((await acheter()).status, 403); anonyme = false
+  etat = { data: { acces: false, invite: true }, error: null }; assert.equal((await acheter()).status, 403)
+  etat = { data: { acces: false, jour: 5e6, mois: 5e6 }, error: null }; assert.equal((await acheter()).status, 503); assert.equal(commandes.length, 1)
 })

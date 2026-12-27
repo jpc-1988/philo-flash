@@ -48,6 +48,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
   const [code, setCode] = useState('')
   const [sauvegarde, setSauvegarde] = useState(true)
   const [copie, setCopie] = useState(false)
+  const [nonGardee, setNonGardee] = useState(false)
   async function copier() {
     const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? (en ? 'Visitor' : 'Élève') : 'Socrate'}${en ? ':' : ' :'} ${m.content}`)].join('\n\n')
     try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError(t('La copie a échoué : sélectionne le texte à la main.', 'Copy failed: select the text by hand.')) }
@@ -99,6 +100,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
   async function send() {
     const text = input.trim()
     if (!text || loading || termine || !jeton) return
+    if (text.length > 2000) return setError(t('Ton message dépasse 2 000 caractères : raccourcis-le.', 'Your message is over 2,000 characters: please shorten it.')) // possible après un envoi raté, quand deux textes sont réunis
     setError(''); setCode(''); setInput('')
     const avant = messages
     setMessages([...avant, { role: 'user', content: text }])
@@ -106,13 +108,13 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
     try {
       const d = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, message: text, dilemmeId: id }) }).then(lire)
       setMessages([...avant, { role: 'user', content: text }, { role: 'assistant', content: d.reponse }])
-      setJeton(d.jeton)
+      setJeton(d.jeton); setNonGardee(d.gardee === false)
       if (d.termine) {
         setTermine(true)
         if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) }
       }
     } catch (e: any) {
-      setMessages(avant); setInput(ecrit => (ecrit.trim() ? `${text}\n\n${ecrit}`.slice(0, 2000) : text)) // garder aussi ce qu'il a écrit en attendant
+      setMessages(avant); setInput(ecrit => (ecrit.trim() ? `${text}\n\n${ecrit}` : text)) // garder aussi ce qu'il a écrit en attendant
       echec(e, t('Une erreur est survenue. Réessaie.', 'Something went wrong. Try again.'))
     } finally { setLoading(false) }
   }
@@ -131,8 +133,8 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
           <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
         ))}
         </div>
-        {loading && <p className="note italic">{t('Socrate réfléchit…', 'Socrate is thinking…')}</p>}
-        {planLoading && <p className="note italic">{t('Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.', 'Socrate is preparing your essay outline and your author notes. This takes about twenty seconds.')}</p>}
+        {loading && <p role="status" className="note italic">{t('Socrate réfléchit…', 'Socrate is thinking…')}</p>}
+        {planLoading && <p role="status" className="note italic">{t('Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.', 'Socrate is preparing your essay outline and your author notes. This takes about twenty seconds.')}</p>}
         {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer></div>}
         <div className="mt-5 flex flex-col items-start gap-2">
           {plan && <p className="note">{sauvegarde ? t('Ton plan et tes fiches sont enregistrés dans tes archives.', 'Your outline and author notes are saved in your archive.') : t("Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le.", 'Your outline could not be saved: keep this page open or copy it.')}</p>}
@@ -140,6 +142,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
             <button onClick={() => router.push('/')} className={lienFort}>{t('Terminer', 'Finish')}</button>
           )}
           {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? t('Dialogue copié', 'Dialogue copied') : t('Copier le dialogue', 'Copy the dialogue')}</button>}
+          {nonGardee && <p className="note" role="status">{t('Ta séance n’a pas pu être enregistrée. Garde cette page ouverte : si tu la fermes, tes derniers messages seront perdus.', 'Your session could not be saved. Keep this page open: if you close it, your last messages will be lost.')}</p>}
           {error && <p className="vert" role="alert">{error}</p>}
           {code === 'paiement' && <Link href="/tarifs" className={lienFort}>{t('Voir les formules', 'See the plans')}</Link>}
           {(code === 'deja_fait' || code === 'plan_fait') && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}

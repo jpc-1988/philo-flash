@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
-import { GRATUITES, OFFRES } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, OFFRES } from '@/lib/offres'
 
 export const metadata = { title: 'Conditions générales de vente (projet) — Philo Flash' }
 
@@ -18,7 +18,7 @@ export default async function CGV() {
   const [mensuel, pack] = OFFRES
   const en = (await langue()) === 'en'
   return (
-    <main className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
+    <main lang="fr" className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/legal" className="lien note">← Mentions légales</Link>
       <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
       {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
@@ -31,7 +31,7 @@ export default async function CGV() {
       <p>Philo Flash est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
 
       <H>3. Formules et prix</H>
-      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour.</p>
+      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {mensuel.prix} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {pack.prix} TTC {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour. Le service propose {NB_DILEMMES} dilemmes différents, et chacun n&apos;est proposé qu&apos;une fois.</p>
 
       <H>4. Commande</H>
       <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>
