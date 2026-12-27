@@ -18,7 +18,7 @@ const OUVERTURES_EN = [
 export const ouvertureEn = (id: number) => OUVERTURES_EN[id % OUVERTURES_EN.length]
 
 /** Détresse : même décision qu'en français (message fixe, la séance s'arrête, pas de plan), avec des lignes d'écoute anglophones. */
-export const DETRESSE_EN = 'What you are writing seems important to me, and it matters more than this dilemma. We will stop the exercise here. If you are going through a hard time or thinking about harming yourself, please reach out now: in the United States, call or text 988; in the United Kingdom and Ireland, call Samaritans on 116 123; elsewhere, findahelpline.com lists free helplines by country. If you are in immediate danger, call your local emergency number. Please also talk to someone you trust.'
+export { DETRESSE_EN } from '../socrate/detresse'
 export const ATTENTION_EN = 'What you say about yourself right now matters, and thank you for writing it. If it weighs on you, talk to someone you trust; findahelpline.com lists free and confidential helplines in your country.'
 export const SECOURS_EN = 'Sorry, I lost the thread for a moment. Could you tell me your last idea again in other words?'
 export const NON_LU_EN = 'And if you were telling me that you are not well, do not wait for my reply: findahelpline.com lists free helplines by country.'

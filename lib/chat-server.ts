@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import dilemmes from '@/data/dilemmes.json'
 import derniersRecours from '@/data/derniers-recours.json'
@@ -25,9 +26,10 @@ export function anthropic(budgetMs: number): LLM {
   return { messages: { create: async p => {
     const reste = fin - Date.now()
     if (reste < 1000) throw new Error('temps de la requête épuisé')
-    const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) })
-    await noterDepense(p.model, r)
-    return r
+    const appel = (async () => { const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) }); await noterDepense(p.model, r); return r })()
+    // Un arrêt de sécurité répond sans attendre Socrate : Vercel garde la fonction ouverte jusqu'à ce que cet appel soit compté.
+    try { after(() => appel.catch(() => {})) } catch { /* hors d'une requête : tests */ }
+    return appel
   } } }
 }
 export const config = () => configDepuisEnv()

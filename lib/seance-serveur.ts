@@ -1,6 +1,7 @@
 // Point d'entrée unique des routes pour une séance : Socrate v4 (principes, par défaut) ou v3 (cartes, SOCRATE_VERSION=3).
 // Une séance commencée dans une version se poursuit dans cette version (le jeton porte son numéro).
 import { anthropic, config, DERNIERS_RECOURS } from '@/lib/chat-server'
+import { alerter } from '@/lib/alertes'
 import { classer, nouvelleSeance, planPossible, tour } from '@/lib/socrate/engine'
 import { DETRESSE } from '@/lib/socrate/textes'
 import type { EtatSeance } from '@/lib/socrate/jeton'
@@ -38,10 +39,12 @@ const BUDGET_TOUR = 100_000, BUDGET_PLAN = 270_000
 
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
+const NON_LU = 'CLASSIFIEUR DE DÉTRESSE EN PANNE : message lu par les mots-clés seulement'
 export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string) {
   const r = etat.v === 4
     ? await tour4(anthropic(BUDGET_TOUR), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
     : await tour(anthropic(BUDGET_TOUR), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+  if ('nonLu' in r && r.nonLu) await alerter(NON_LU)
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
 
@@ -50,7 +53,9 @@ export async function detresseSeule(etat: EtatSeance, dilemme: Dilemme, message:
   const seance = nouvelleSeance(etat.userId, dilemme)
   const derniere = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
   if (derniere) seance.transcript = [{ role: 'socrate', texte: derniere, etape: 'p1' }]
-  return (await classer(anthropic(20_000), config(), dilemme, seance, message, () => {})).detresse
+  const c = await classer(anthropic(20_000), config(), dilemme, seance, message, () => {})
+  if (c.panne) await alerter(NON_LU)
+  return c.detresse
 }
 
 /** Arrêt de sécurité décidé par le code seul, sans appel au modèle. */

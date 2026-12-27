@@ -35,6 +35,7 @@ select public.consume_message(60);
 select pg_temp.verifier('même dilemme, message suivant', public.ouvrir_seance(101, 3, true), 'ok');
 select pg_temp.verifier('autre dilemme pendant le premier', public.ouvrir_seance(102, 3, true), 'limite_jour');
 select public.enregistrer_seance(101, 'n', 'd1', '{}', '', '', '', '', '', '', '[{"nom":"Kant"}]');
+select pg_temp.verifier('plan enregistré : la conversation est effacée', (select count(*)::text from seances_en_cours), '0');
 select pg_temp.verifier('second envoi du même plan : le premier reste', public.enregistrer_seance(101, 'n', 'd2', '{}', '', '', '', '', '', '', '[]')::text, (select id::text from sessions));
 select pg_temp.verifier('plan enregistré', (select string_agg(dilemme, ',') from sessions), 'd1');
 select pg_temp.verifier('jeton rejoué après la fin', public.ouvrir_seance(101, 3, true), 'deja_fait');
@@ -214,9 +215,19 @@ insert into auth.users (id) values (pg_temp.u(50));
 insert into subscriptions (user_id, status, plan, stripe_subscription_id) values (pg_temp.u(50), 'impaye', 'mensuel', 's50');
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(50))::text, false);
 set role authenticated;
-select pg_temp.refuse('alertes fermées au navigateur', $$select public.noter_alerte('A', 'x')$$);
+select pg_temp.refuse('alertes fermées au navigateur', $$select public.noter_alerte('A', 'x')$$); select pg_temp.refuse('ni leur nombre', 'select public.alertes_recentes()');
 select pg_temp.verifier('alertes illisibles', (select count(*)::text from alertes), '0');
 select pg_temp.echoue('compte avec un abonnement vivant', 'select public.supprimer_mon_compte()', 'Abonnement en cours%');
 reset role; update subscriptions set status = 'cancelled' where user_id = pg_temp.u(50); set role authenticated;
 select public.supprimer_mon_compte(); reset role;
 select pg_temp.verifier('abonnement arrêté : compte effacé', (select count(*)::text from auth.users where id = pg_temp.u(50)), '0');
+
+-- Un compte qui résiste à la purge laisse une alerte ; les alertes de plus de 12 mois partent ; /api/sante compte les récentes.
+delete from alertes; insert into alertes (jour, code, derniere) values (current_date - 400, 'vieille', now() - interval '400 days'), (current_date - 30, 'ancienne', now() - interval '30 days');
+insert into auth.users (id, is_anonymous, created_at) values (pg_temp.u(51), true, now() - interval '3 years');
+create function public.essai_resiste() returns trigger language plpgsql as $$ begin raise exception 'non'; end; $$;
+create trigger essai_resiste before delete on auth.users for each row execute function public.essai_resiste();
+select pg_temp.verifier('compte qui résiste : rien d''effacé', public.purger_comptes()::text, '0');
+select pg_temp.verifier('mais une alerte, et la vieille est partie', (select string_agg(code || ' ' || ref, ',' order by derniere) from alertes), 'ancienne ,COMPTE NON EFFACÉ par purger_comptes P0001');
+set role service_role; select pg_temp.verifier('alertes récentes', public.alertes_recentes()::text, '1'); reset role;
+drop trigger essai_resiste on auth.users; drop function public.essai_resiste();

@@ -1,12 +1,11 @@
 import { utilisateur } from '@/lib/chat-server'
 import { GRATUITES, trouverOffre, type EtatAcces } from '@/lib/offres'
 import { plafondAtteint } from '@/lib/depenses'
-import { stripe } from '@/lib/paiement-serveur'
+import { paiementEnAttente, stripe } from '@/lib/paiement-serveur'
 
 export const runtime = 'nodejs'
 
 // Crée la page de paiement Stripe pour la formule choisie et renvoie son adresse.
-// Sans clé Stripe, répond { simule: true } : le navigateur active alors la formule par le parcours simulé.
 export async function POST(req: Request) {
   const { supabase, user, refus } = await utilisateur()
   if (!user) return refus
@@ -18,7 +17,7 @@ export async function POST(req: Request) {
   if (centimes !== offre.centimes) return new Response('prix', { status: 409 })
 
   const s = stripe()
-  if (!s) return Response.json({ simule: true })
+  if (!s) return new Response('ferme', { status: 503 })
 
   const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
   if (error || !data) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) } // sans cet état, un abonné pourrait payer deux fois
@@ -33,9 +32,11 @@ export async function POST(req: Request) {
   if (plafond) return plafond
 
   const origine = new URL(req.url).origin
+  const MARCHAND = process.env.STRIPE_MANAGED_PAYMENTS === '1'
   const abonnement = offre.id === 'mensuel'
   const meta = { user_id: user.id, plan: offre.id }
   try {
+    if (await paiementEnAttente(s, supabase, user)) return new Response('en_attente', { status: 409 })
     // Une autre page de paiement restée ouverte (second onglet) est fermée : payées toutes les deux, elles feraient deux prélèvements.
     if (user.email) {
       const { data: ouvertes } = await s.checkout.sessions.list({ customer_details: { email: user.email }, status: 'open', limit: 100 })
@@ -57,12 +58,13 @@ export async function POST(req: Request) {
       customer_email: user.email || undefined, // vide pour un compte invité : Stripe refuse une adresse vide
       metadata: meta,
       expires_at: Math.floor(Date.now() / 1000) + 3600, // une heure, au lieu de 24 : le prix et la date de fin affichés restent vrais
-      ...(abonnement ? { subscription_data: { metadata: meta } } : {}),
+      // Reçu par email (CGV, article 4). Abonnement : réglage du tableau de bord (README) ; marchand officiel : Stripe s'en charge. Jamais envoyé en mode test.
+      ...(abonnement ? { subscription_data: { metadata: meta } } : MARCHAND ? {} : { payment_intent_data: { receipt_email: user.email } }),
       locale: 'fr',
       success_url: `${origine}/compte?commande=ok`,
       cancel_url: `${origine}/paiement?offre=${offre.id}`,
       // Stripe comme marchand officiel (vendeur légal, TVA, litiges) : à activer d'abord dans le tableau de bord Stripe.
-      ...(process.env.STRIPE_MANAGED_PAYMENTS === '1' ? { managed_payments: { enabled: true } } : {}),
+      ...(MARCHAND ? { managed_payments: { enabled: true } } : {}),
     })
     return Response.json({ url: session.url })
   } catch (e) {

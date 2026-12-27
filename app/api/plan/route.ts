@@ -1,4 +1,4 @@
-import { consommer, lireCorps, oublierSeance, planDejaFait, trouverDilemme, utilisateur } from '@/lib/chat-server'
+import { consommer, lireCorps, planDejaFait, trouverDilemme, utilisateur } from '@/lib/chat-server'
 import { plafondAtteint } from '@/lib/depenses'
 import { dilemmeDe, planAttendu, planDe } from '@/lib/seance-serveur'
 import { verifier } from '@/lib/socrate/jeton'
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     // Page rechargée pendant la génération : le premier plan est déjà enregistré, celui-ci ne le remplacera pas.
     if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })
     // Sauvegarde côté serveur : le plan est conservé même si l'élève ferme la page pendant la génération.
+    // La même transaction efface la conversation (migration 0013), comme promis dans app/legal.
     const { error } = await supabase.rpc('enregistrer_seance', {
       p_dilemme_id: dilemme.id, p_notion: dilemmeDe(etat, dilemme).notion, p_dilemme: dilemmeDe(etat, dilemme).texte,
       p_plan: plan.plan_dissertation, p_exigence_bac: plan.exigence_bac,
@@ -28,7 +29,6 @@ export async function POST(req: Request) {
       p_point_fort: plan.point_fort, p_point_a_travailler: plan.point_a_travailler, p_fiches: plan.fiches_philosophes,
     })
     if (error) console.error('enregistrer_seance', error)
-    else await oublierSeance(supabase, user.id) // la conversation n'est plus gardée une fois le plan enregistré
     return Response.json({ ...plan, sauvegarde: !error })
   } catch (e) {
     console.error('plan error', e)

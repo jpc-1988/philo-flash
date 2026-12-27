@@ -1,5 +1,5 @@
 // Paiement par Stripe (Checkout hébergé). Trois états, selon les variables d'environnement :
-//   1. STRIPE_SECRET_KEY absente      → parcours simulé ; l'achat est fermé en base depuis la migration 0008 (voir README).
+//   1. STRIPE_SECRET_KEY absente      → commandes fermées.
 //   2. clé de test (sk_test_…)        → vrai parcours Stripe dans son bac à sable, carte de test 4242…, rien n'est débité.
 //   3. clé réelle                     → refusée tant que PAIEMENT_REEL vaut false dans lib/offres.ts.
 // La table subscriptions n'est écrite que par le serveur (clé de service Supabase) : le webhook, et par avance la résiliation et la reprise.
@@ -42,6 +42,24 @@ export async function etatPaiement(s: Stripe, paiement: string): Promise<'litige
   const c = pi.latest_charge as Stripe.Charge | null
   if (!c?.amount_refunded) return null
   return c.amount_refunded < c.amount && pi.metadata.garder_acces ? null : 'rembourse'
+}
+
+const id = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : x?.id)
+/**
+ * Vrai si l'élève a payé, depuis moins d'un jour, une commande que la base ne connaît pas encore (l'avis de Stripe est en route, ou en échec).
+ * La page Compte l'annonce au lieu de l'ancien état, et une nouvelle commande est refusée : elle serait débitée en plus.
+ */
+export async function paiementEnAttente(s: Stripe, db: SupabaseClient, user: { id: string; email?: string }): Promise<boolean> {
+  if (!user.email) return false
+  const [{ data: payees }, { data: ligne, error }] = await Promise.all([
+    s.checkout.sessions.list({ customer_details: { email: user.email }, status: 'complete', created: { gte: Math.floor(Date.now() / 1000) - 86_400 }, limit: 100 }),
+    db.from('subscriptions').select('stripe_subscription_id, stripe_payment_intent').eq('user_id', user.id).maybeSingle(),
+  ])
+  if (error) throw error
+  // Stripe donne la plus récente d'abord : si celle-là est connue, les précédentes ont été traitées ou remplacées.
+  const c = payees.find(p => p.client_reference_id === user.id && p.payment_status !== 'unpaid' && (p.subscription || p.payment_intent))
+  if (!c) return false
+  return c.subscription ? id(c.subscription) !== ligne?.stripe_subscription_id : id(c.payment_intent) !== ligne?.stripe_payment_intent
 }
 
 /** L'abonnement réglé par ce paiement (premier mois ou renouvellement), ou null pour un pack. */

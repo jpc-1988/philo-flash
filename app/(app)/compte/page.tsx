@@ -4,6 +4,7 @@ import { traduction } from '@/lib/langue-serveur'
 import { Actualiser } from '@/components/Actualiser'
 import { LogoutButton } from '@/components/LogoutButton'
 import { BoutonReprendre, BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
+import { paiementEnAttente, stripe } from '@/lib/paiement-serveur'
 import { GRATUITES, PAIEMENT_REEL, textesOffre, trouverOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,11 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   if (plans || error) throw plans ?? error // une panne ne doit pas s'afficher comme un compte vide
   const etat = data as EtatAcces | null
   const f = etat?.formule
+  // Retour de la page de paiement : Stripe dit si la commande est déjà dans la base. L'ancien état (prélèvement échoué, mois résilié…) ne suffit pas à le savoir.
+  let attente = false
+  if (commande === 'ok' && user) {
+    try { const s = stripe(); attente = !!s && await paiementEnAttente(s, supabase, user) } catch (e) { console.error('paiementEnAttente', e); attente = !etat?.acces }
+  }
   const offre = trouverOffre(f?.plan), pack = trouverOffre('pack')!
   const { l, t } = await traduction()
   const jour = jourDans(l === 'en' ? 'en-GB' : 'fr-FR')
@@ -29,14 +35,16 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titre text-3xl">{t('Compte', 'Account')}</h1>
-      {/* Bandeau de retour de commande : pas après une résiliation, un prélèvement échoué, un remboursement ou un litige, où il contredirait l'état affiché plus bas. */}
-      {commande === 'ok' && !['cancelling', 'impaye', 'litige', 'rembourse'].includes(f?.status ?? '') && <p className="bloc">{etat?.acces ? t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!') : <>{t('Paiement reçu. Ta formule s’active dans quelques secondes. Si rien ne change après une minute, recharge cette page.', 'Payment received. Your plan will be active in a few seconds. If nothing changes after a minute, reload this page.')}<Actualiser /></>}</p>}
+      {attente
+        ? <p className="bloc" role="status">{t('Paiement reçu. Ta formule s’active dans quelques secondes. Si rien ne change après une minute, recharge cette page ; ne paie pas une seconde fois.', 'Payment received. Your plan will be active in a few seconds. If nothing changes after a minute, reload this page; do not pay a second time.')}<Actualiser /></p>
+        : commande === 'ok' && etat?.acces && f?.status === 'active' && <p className="bloc" role="status">{t('Ta formule est active. Bon entraînement !', 'Your plan is active. Enjoy your practice!')}</p>}
       <div className="bloc">
         <p><b>{t('Email :', 'Email:')}</b> {user?.email || t('compte de démonstration, sans email', 'demonstration account, no email')}</p>
         <p><b>{t('Plans sauvegardés :', 'Saved outlines:')}</b> {count ?? 0}</p>
       </div>
 
-      <div className="flex flex-col gap-3 bloc">
+      {/* Pendant l'attente, l'ancien état (« prélèvement échoué, commander à nouveau ») contredirait le paiement reçu. */}
+      {!attente && <div className="flex flex-col gap-3 bloc">
         <p className="titre text-xl">{t('Ma formule', 'My plan')}</p>
         {etat?.invite ? (
           <p>{etat.acces ? (l === 'en' ? `Guest access, complete and free, until ${jour(f?.fin ?? null)}.` : `Accès invité, complet et gratuit, jusqu’au ${jour(f?.fin ?? null)}.`) : t('Ton accès invité est terminé. Merci de ta visite.', 'Your guest access has ended. Thank you for visiting.')}</p>
@@ -66,7 +74,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             <Link href="/tarifs" className="bouton self-start">{t('Voir les formules', 'See the plans')}</Link>
           </>
         )}
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-3 bloc">
         <p className="titre text-xl">{t('Mes données', 'My data')}</p>

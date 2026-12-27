@@ -1,0 +1,17 @@
+# Chaque matin : le site et la base répondent-ils, et y a-t-il une alerte (paiement à rembourser, plafond de dépense, compte non effacé) ?
+# En cas d'échec, GitHub envoie un email. Le détail est dans la table « alertes » de Supabase.
+name: Surveillance
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sante:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sS --fail-with-body --retry 3 --retry-delay 20 https://philo-flash.vercel.app/api/sante

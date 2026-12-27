@@ -7,6 +7,8 @@ import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { PlanView, type Plan } from '@/components/PlanView'
 import { TitreDilemme } from '@/components/TitreDilemme'
 import { useLangue, useT } from '@/components/Langue'
+import { danger, DETRESSE_EN } from '@/lib/socrate/detresse'
+import { DETRESSE } from '@/lib/socrate/textes'
 
 type Dilemme = { id: number; notion: string; texte: string }
 const MESSAGES: Record<string, string> = {
@@ -37,6 +39,12 @@ const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
+/** Les numéros d'aide s'appellent d'un geste sur un téléphone. Le 15 et le 112 ne sont des numéros que dans le message d'aide. */
+function Texte({ children: texte }: { children: string }) {
+  const numeros = texte === DETRESSE ? /(3114|\b15\b|\b112\b)/ : texte === DETRESSE_EN ? /(\b988\b|116 123)/ : /(\b3114\b|0 800 235 236)/
+  return <>{texte.split(numeros).map((m, i) => i % 2 ? <a key={i} href={`tel:${m.replace(/ /g, '')}`} className="underline">{m}</a> : m)}</>
+}
+
 export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemme: Dilemme; anglaisPossible?: boolean }) {
   // Séance en anglais (compte invité, dilemme traduit) : le serveur renvoie alors le dilemme traduit.
   const [traduit, setTraduit] = useState<Dilemme | null>(null)
@@ -49,6 +57,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
   const [sauvegarde, setSauvegarde] = useState(true)
   const [copie, setCopie] = useState(false)
   const [nonGardee, setNonGardee] = useState(false)
+  const [perdue, setPerdue] = useState(false)
   async function copier() {
     const texte = [`${dilemme.notion} — ${dilemme.texte}`, ...messages.map(m => `${m.role === 'user' ? (en ? 'Visitor' : 'Élève') : 'Socrate'}${en ? ':' : ' :'} ${m.content}`)].join('\n\n')
     try { await navigator.clipboard.writeText(texte); setCopie(true); setTimeout(() => setCopie(false), 2000) } catch { setError(t('La copie a échoué : sélectionne le texte à la main.', 'Copy failed: select the text by hand.')) }
@@ -74,6 +83,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
       .then(lire)
       .then(d => {
         if (d.dilemme) setTraduit(d.dilemme)
+        setPerdue(!!d.perdue)
         setMessages(d.messages ?? [{ role: 'assistant', content: d.reponse }]); setJeton(d.jeton)
         // Séance reprise alors qu'elle était finie mais que son plan n'avait pas été produit.
         if (d.termine) { setTermine(true); if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) } }
@@ -114,6 +124,8 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
         if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) }
       }
     } catch (e: any) {
+      // Réseau coupé, connexion expirée, service en panne : le serveur n'a pas lu le message. Un danger reçoit quand même les numéros, jamais « réessaie ».
+      if (danger(text)) { setMessages([...avant, { role: 'user', content: text }, { role: 'assistant', content: en ? DETRESSE_EN : DETRESSE }]); setTermine(true); return }
       setMessages(avant); setInput(ecrit => (ecrit.trim() ? `${text}\n\n${ecrit}` : text)) // garder aussi ce qu'il a écrit en attendant
       echec(e, t('Une erreur est survenue. Réessaie.', 'Something went wrong. Try again.'))
     } finally { setLoading(false) }
@@ -124,13 +136,13 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
     <div className="mx-auto flex h-dvh max-w-[37rem] flex-col">
       {/* Séance peut-être en anglais : l'énoncé reste masqué jusqu'à la réponse du serveur, pour ne pas montrer le français une seconde. */}
       <div className="border-b px-6 py-3" style={{ borderColor: 'var(--filet)', visibility: anglaisPossible && !traduit && messages.length === 0 && !error ? 'hidden' : 'visible' }}>
-        <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', en ? 'Socrate is an artificial intelligence: he can be wrong.' : 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')}</p>
+        <p className="note">{dilemme.notion}. {t('Socrate est une intelligence artificielle : il peut se tromper.', en ? 'Socrate is an artificial intelligence: he can be wrong.' : 'Socrate is an artificial intelligence: he can be wrong. The dialogue is in French.')} {en ? <>If you are not doing well, <a href="https://findahelpline.com" target="_blank" rel="noreferrer" className="underline">free helplines by country</a>.</> : <Texte>{t('Si tu ne vas pas bien : 3114, gratuit, jour et nuit.', 'If you are not doing well: 3114 in France, free, day and night.')}</Texte>}</p>
         <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={dilemme.texte} petit /></div>
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5">
         <div lang={en ? 'en' : 'fr'} role="log" aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
+          <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.role === 'user' ? m.content : <Texte>{m.content}</Texte>}</p>
         ))}
         </div>
         {loading && <p role="status" className="note italic">{t('Socrate réfléchit…', 'Socrate is thinking…')}</p>}
@@ -142,6 +154,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
             <button onClick={() => router.push('/')} className={lienFort}>{t('Terminer', 'Finish')}</button>
           )}
           {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? t('Dialogue copié', 'Dialogue copied') : t('Copier le dialogue', 'Copy the dialogue')}</button>}
+          {perdue && messages.length < 2 && <p className="note" role="status">{t('Ta conversation précédente n’a pas pu être relue : la séance reprend du début.', 'Your previous conversation could not be read again: the session starts over.')}</p>}
           {nonGardee && <p className="note" role="status">{t('Ta séance n’a pas pu être enregistrée. Garde cette page ouverte : si tu la fermes, tes derniers messages seront perdus.', 'Your session could not be saved. Keep this page open: if you close it, your last messages will be lost.')}</p>}
           {error && <p className="vert" role="alert">{error}</p>}
           {code === 'paiement' && <Link href="/tarifs" className={lienFort}>{t('Voir les formules', 'See the plans')}</Link>}

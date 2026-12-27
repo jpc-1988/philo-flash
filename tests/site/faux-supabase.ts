@@ -43,6 +43,7 @@ export function fauxSupabase(base: string) {
     }
     if (chemin === '/signup') return [200, session(await creer(corps.email ?? null, corps.password))]
     if (chemin === '/verify') { const c = jetons.get(corps.token_hash); jetons.delete(corps.token_hash); return c ? [200, session(c)] : [403, { error_code: 'otp_expired', msg: 'expired' }] }
+    if (chemin.startsWith('/admin/users/')) { const c = comptes.find(x => x.id === chemin.slice(13)); return porteur(r) === 'service' && c && await existe(c.id) ? [200, fiche(c)] : [404, { error_code: 'user_not_found', msg: 'User not found' }] }
     if (chemin === '/logout') return [204, null]
     const c = comptes.find(x => x.id === lire(porteur(r))?.sub)
     if (chemin !== '/user' || !c || !(await existe(c.id))) return [403, { error_code: 'user_not_found', msg: 'User not found' }]
@@ -58,6 +59,7 @@ set local role ${role}; ${requete}; commit;`) || 'null')
     if (chemin.startsWith('/rpc/')) return executer(`select to_jsonb(${nom(chemin.slice(5))}(${Object.entries(corps ?? {}).map(([k, v]) => `${nom(k)} => ${lit(v)}`).join(', ')}))`)
     const table = nom(chemin.slice(1))
     const ou = [...q].filter(([k]) => !['select', 'order', 'limit', 'on_conflict', 'columns'].includes(k)).map(([k, v]) => {
+      const sauf = /^not\.in\.\(([a-z_,]+)\)$/.exec(v); if (sauf) return `${nom(k)} not in (${sauf[1].split(',').map(lit).join(', ')})`
       const eq = /^eq\.(.*)$/s.exec(v); if (!eq) throw new Error(`filtre non prévu : ${k}=${v}`)
       return `${nom(k)} = ${lit(eq[1])}`
     })
