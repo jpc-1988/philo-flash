@@ -1,5 +1,5 @@
 'use client'
-// Une séance avec Socrate. Sert à la fois aux élèves connectés (/chat) et à la démo sans compte (/demo).
+// Une séance avec Socrate (/chat).
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -15,8 +15,8 @@ const MESSAGES: Record<string, string> = {
   deja_fait: "Tu as déjà fait ce dilemme, ou celui d'aujourd'hui. Tes plans sont dans tes archives.",
   complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
-  demo_limite: "La démonstration est limitée à une séance par jour. Crée un compte pour continuer : tes trois premiers dilemmes sont gratuits.",
-  demo_complet: "La démonstration a atteint son plafond de visiteurs pour aujourd'hui. Reviens demain, ou crée un compte : tes trois premiers dilemmes sont gratuits.",
+  plan_fait: 'Ton plan est déjà enregistré dans tes archives.',
+  'Non connecté': 'Ta connexion a expiré. Reconnecte-toi : ta séance est gardée.',
 }
 const MESSAGES_EN: Record<string, string> = {
   paiement: 'You have used your free dilemmas.',
@@ -24,12 +24,14 @@ const MESSAGES_EN: Record<string, string> = {
   deja_fait: 'You have already done this dilemma, or today’s. Your outlines are in your archive.',
   complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
   limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
+  plan_fait: 'Your outline is already saved in your archive.',
+  'Non connecté': 'Your sign-in has expired. Sign in again: your session is kept.',
 }
 const lire = async (r: Response) => { if (!r.ok) throw new Error((await r.text()) || String(r.status)); return r.json() }
 
 type Msg = { role: 'user' | 'assistant'; content: string }
 
-export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = false }: { dilemme: Dilemme; demo?: boolean; anglaisPossible?: boolean }) {
+export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemme: Dilemme; anglaisPossible?: boolean }) {
   // Séance en anglais (compte invité, dilemme traduit) : le serveur renvoie alors le dilemme traduit.
   const [traduit, setTraduit] = useState<Dilemme | null>(null)
   const dilemme = traduit ?? dilemmeFr
@@ -37,7 +39,6 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
   const router = useRouter()
   const t = useT(), l = useLangue()
   const id = dilemmeFr.id
-  const api = demo ? '/api/demo' : '/api'
   const [code, setCode] = useState('')
   const [sauvegarde, setSauvegarde] = useState(true)
   const [copie, setCopie] = useState(false)
@@ -62,7 +63,7 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
   useEffect(() => {
     if (ouvert.current) return
     ouvert.current = true
-    fetch(`${api}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dilemmeId: id }) })
+    fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dilemmeId: id }) })
       .then(lire)
       .then(d => {
         if (d.dilemme) setTraduit(d.dilemme)
@@ -71,7 +72,7 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
         if (d.termine) { setTermine(true); if (d.plan) { setPlanAttendu(true); generatePlan(d.jeton) } }
       })
       .catch((e: Error) => echec(e, t('Impossible de démarrer la séance. Recharge la page.', 'The session could not start. Reload the page.')))
-  }, [api, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function echec(e: Error, defaut: string) {
     const c = e.message
@@ -79,10 +80,10 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
   }
 
   async function generatePlan(j: string) {
-    setPlanLoading(true); setError('')
+    setPlanLoading(true); setError(''); setCode('')
     try {
-      const p: Plan & { sauvegarde?: boolean } = await fetch(`${api}/plan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: j, dilemmeId: id }) }).then(lire)
-      setPlan(p); setSauvegarde(demo || p.sauvegarde !== false)
+      const p: Plan & { sauvegarde?: boolean } = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: j, dilemmeId: id }) }).then(lire)
+      setPlan(p); setSauvegarde(p.sauvegarde !== false)
     } catch (e) {
       console.error('[Philo Flash] plan', e)
       echec(e as Error, t("Je n'ai pas pu générer ton plan. Réessaie dans un instant.", 'Your outline could not be generated. Try again in a moment.'))
@@ -92,12 +93,12 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
   async function send() {
     const text = input.trim()
     if (!text || loading || termine || !jeton) return
-    setError(''); setInput('')
+    setError(''); setCode(''); setInput('')
     const avant = messages
     setMessages([...avant, { role: 'user', content: text }])
     setLoading(true)
     try {
-      const d = await fetch(`${api}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, message: text, dilemmeId: id }) }).then(lire)
+      const d = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton, message: text, dilemmeId: id }) }).then(lire)
       setMessages([...avant, { role: 'user', content: text }, { role: 'assistant', content: d.reponse }])
       setJeton(d.jeton)
       if (d.termine) {
@@ -119,7 +120,7 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
         <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={dilemme.texte} petit /></div>
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5">
-        <div lang={en ? 'en' : 'fr'}>
+        <div lang={en ? 'en' : 'fr'} role="log" aria-live="polite">
         {messages.map((m, i) => (
           <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.content}</p>
         ))}
@@ -128,22 +129,16 @@ export function Seance({ dilemme: dilemmeFr, demo = false, anglaisPossible = fal
         {planLoading && <p className="note italic">{t('Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.', 'Socrate is preparing your essay outline and your author notes. This takes about twenty seconds.')}</p>}
         {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer></div>}
         <div className="mt-5 flex flex-col items-start gap-2">
-          {plan && !demo && <p className="note">{sauvegarde ? t('Ton plan et tes fiches sont enregistrés dans tes archives.', 'Your outline and author notes are saved in your archive.') : t("Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le.", 'Your outline could not be saved: keep this page open or copy it.')}</p>}
-          {plan && demo && (
-            <div className="marge">
-              <p>Ce plan n&apos;est pas enregistré. Avec un compte, tes plans et tes fiches sont gardés dans tes archives, et tes trois premiers dilemmes sont gratuits.</p>
-              <Link href="/login" className={lienFort}>Créer un compte</Link>
-            </div>
-          )}
+          {plan && <p className="note">{sauvegarde ? t('Ton plan et tes fiches sont enregistrés dans tes archives.', 'Your outline and author notes are saved in your archive.') : t("Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le.", 'Your outline could not be saved: keep this page open or copy it.')}</p>}
           {termine && !planLoading && (plan || !planAttendu) && (
-            <button onClick={() => router.push('/')} className={demo ? 'lien' : lienFort}>{demo ? "Retour à l'accueil" : t('Terminer', 'Finish')}</button>
+            <button onClick={() => router.push('/')} className={lienFort}>{t('Terminer', 'Finish')}</button>
           )}
           {messages.length > 2 && <button onClick={copier} className="lien note">{copie ? t('Dialogue copié', 'Dialogue copied') : t('Copier le dialogue', 'Copy the dialogue')}</button>}
           {error && <p className="vert" role="alert">{error}</p>}
           {code === 'paiement' && <Link href="/tarifs" className={lienFort}>{t('Voir les formules', 'See the plans')}</Link>}
-          {code === 'deja_fait' && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}
-          {code.startsWith('demo_') && <Link href="/login" className={lienFort}>Créer un compte</Link>}
-          {error && planAttendu && !plan && !planLoading && jeton && (
+          {(code === 'deja_fait' || code === 'plan_fait') && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}
+          {code === 'Non connecté' && <Link href="/login" className={lienFort}>{t('Me reconnecter', 'Sign in again')}</Link>}
+          {error && code !== 'plan_fait' && planAttendu && !plan && !planLoading && jeton && (
             <button onClick={() => generatePlan(jeton)} className={lienFort}>{t('Réessayer', 'Try again')}</button>
           )}
         </div>

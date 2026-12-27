@@ -1,5 +1,5 @@
 import { utilisateur } from '@/lib/chat-server'
-import { admin, stripe } from '@/lib/paiement-serveur'
+import { abonnementIntrouvable, admin, stripe } from '@/lib/paiement-serveur'
 
 export const runtime = 'nodejs'
 
@@ -15,10 +15,17 @@ export async function POST(req: Request) {
   if (!s || !data?.stripe_subscription_id) return Response.json({ simule: true })
   if (data.status === 'cancelled') return Response.json({ ok: true })
   try {
-    if (immediat) await s.subscriptions.cancel(data.stripe_subscription_id)
-    else await s.subscriptions.update(data.stripe_subscription_id, { cancel_at_period_end: true })
+    let arrete = !!immediat
+    try {
+      if (immediat) await s.subscriptions.cancel(data.stripe_subscription_id)
+      else await s.subscriptions.update(data.stripe_subscription_id, { cancel_at_period_end: true })
+    } catch (e) {
+      // Déjà supprimé chez Stripe : sans cette exception, l'élève ne pourrait plus jamais supprimer son compte.
+      if (!abonnementIntrouvable(e)) throw e
+      arrete = true
+    }
     // Le webhook confirmera ; on écrit tout de suite pour que la page Compte soit à jour.
-    await admin().from('subscriptions').update({ status: immediat ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
+    await admin().from('subscriptions').update({ status: arrete ? 'cancelled' : 'cancelling' }).eq('user_id', user.id)
     return Response.json({ ok: true })
   } catch (e) {
     console.error('stripe résiliation', e)

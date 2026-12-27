@@ -1,19 +1,30 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { createHash } from 'crypto'
 import dilemmes from '@/data/dilemmes.json'
 import derniersRecours from '@/data/derniers-recours.json'
 import { createClient } from '@/lib/supabase/server'
 import { configDepuisEnv } from '@/lib/socrate/llm'
 import type { DerniersRecoursJP } from '@/lib/socrate/engine'
+import type { LLM } from '@/lib/socrate/llm'
 import type { Dilemme } from '@/lib/socrate/types'
 import { GRATUITES, type EtatAcces } from '@/lib/offres'
 import { admin } from '@/lib/paiement-serveur'
-import { getDilemmeduJour } from '@/lib/getDilemmeduJour'
 
 export const MAX_CHARS = 2000
 export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 60) // messages élève par compte et par jour
 
-export const anthropic = () => new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
+/**
+ * Client du modèle, avec un temps total pour toute la requête (réessais compris). Il doit rester sous le maxDuration de la route :
+ * au-delà, Vercel coupe la fonction et l'élève perd aussi ce qui était déjà écrit. Ici, l'appel échoue et le code garde sa première version.
+ */
+export function anthropic(budgetMs: number): LLM {
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
+  const fin = Date.now() + budgetMs
+  return { messages: { create: async p => {
+    const reste = fin - Date.now()
+    if (reste < 1000) throw new Error('temps de la requête épuisé')
+    return client.messages.create(p, { signal: AbortSignal.timeout(reste) })
+  } } }
+}
 export const config = () => configDepuisEnv()
 export const DERNIERS_RECOURS = derniersRecours as unknown as DerniersRecoursJP
 
@@ -38,30 +49,11 @@ export async function lireCorps(req: Request): Promise<any> {
 
 type Supa = Awaited<ReturnType<typeof createClient>>
 
-/** Un dilemme par jour, 3 gratuits puis accès payant (fonction SQL ouvrir_seance). consommer = true au premier message. */
+/** Un dilemme par jour, 3 gratuits puis accès payant (fonction SQL ouvrir_seance). consommer = true quand l'élève écrit : la séance est comptée une seule fois. */
 export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer: boolean): Promise<Response | null> {
   const { data, error } = await supabase.rpc('ouvrir_seance', { p_dilemme_id: dilemmeId, p_gratuites: GRATUITES, p_consommer: consommer })
   if (error) { console.error('ouvrir_seance', error); return new Response('Erreur du service', { status: 500 }) }
   return data === 'ok' ? null : new Response(String(data), { status: data === 'paiement' ? 402 : 429 })
-}
-
-// ───────── Démo sans compte : le dilemme du jour, plafonné par visiteur et par jour ─────────
-export const DEMO_MESSAGES = Number(process.env.DEMO_MESSAGES || 30) // messages par visiteur et par jour (une séance + son plan)
-export const DEMO_VISITEURS = Number(process.env.DEMO_VISITEURS || 20) // visiteurs par jour : borne la dépense API de la démo
-export const dilemmeDemo = (): Dilemme => getDilemmeduJour()
-
-/** Identifiant de visiteur : empreinte de l'adresse IP (l'adresse elle-même n'est jamais enregistrée). */
-export function visiteurDemo(req: Request): string {
-  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'inconnu'
-  const sel = process.env.SOCRATE_STATE_SECRET || process.env.ANTHROPIC_API_KEY || ''
-  return createHash('sha256').update(`philo-flash:demo:${sel}:${ip}`).digest('hex')
-}
-
-export async function consommerDemo(visiteur: string): Promise<Response | null> {
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc('consommer_demo', { p_cle: visiteur, p_max_messages: DEMO_MESSAGES, p_max_visiteurs: DEMO_VISITEURS })
-  if (error) { console.error('consommer_demo', error); return new Response('Erreur du service', { status: 500 }) }
-  return data === 'ok' ? null : new Response(`demo_${data}`, { status: 429 })
 }
 
 // ───────── Reprise d'une séance interrompue (table seances_en_cours, migration 0005) ─────────
@@ -74,6 +66,11 @@ export async function garderSeance(supabase: Supa, userId: string, dilemmeId: nu
 export async function seanceGardee(supabase: Supa, dilemmeId: number): Promise<string | null> {
   const { data } = await supabase.from('seances_en_cours').select('jeton, dilemme_id, jour').maybeSingle()
   return data && data.dilemme_id === dilemmeId ? data.jeton as string : null // reprise possible les jours suivants
+}
+/** Vrai si le plan de ce dilemme est déjà enregistré : un vieux jeton rejoué ne doit pas en refaire générer un. */
+export async function planDejaFait(supabase: Supa, dilemmeId: number): Promise<boolean> {
+  const { data } = await supabase.from('seances_jour').select('terminee').eq('dilemme_id', dilemmeId).maybeSingle()
+  return data?.terminee === true
 }
 export async function oublierSeance(supabase: Supa, userId: string) {
   const { error } = await supabase.from('seances_en_cours').delete().eq('user_id', userId)

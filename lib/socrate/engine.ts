@@ -38,9 +38,17 @@ const partieDe = (e: Etape): Partie => (e === 'p1' ? 'p1' : e.startsWith('p2') ?
 // - MENTION : le mot apparaît (suicide, scarification…) sans que le modèle y voie un danger pour l'élève. On ne coupe plus
 //   la séance (« Camus dit que le suicide… » l'arrêtait à tort) : phrase d'attention, la séance continue.
 const FIGURE = /(mourir|dispara[iî]tre|crever) (de (honte|rire|faim|soif|peur|fatigue|chaud|froid|ennui)|d'ennui|sous (la|une|ma) table|dans un trou)/i
-const DETRESSE_FORT = /(j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|je veux (mourir|dispara[iî]tre)|(je vais|je veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|je pense au suicide|en finir avec (la vie|tout)|me fai(re|s) du mal|je me scarifi|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
-const DETRESSE_MENTION = /(suicid|scarif|[àa] quoi bon vivre)/i
-const dangerFort = (m: string) => DETRESSE_FORT.test(m) && !FIGURE.test(m)
+const DETRESSE_FORT = /(j'?\s?(ai|avais|aurais) (trop |vraiment |parfois |souvent |juste )?(plus )?envie de (mourir|dispara[iî]tre|en finir)|plus (trop |vraiment |du tout )?envie de vivre|si je disparaissais|personne ne (me regretterait|remarquerait si je)|j(?:e |'| )?veux (mourir|dispara[iî]tre)|(je vais|j(?:e |'| )?veux|envie de|pense [àa]) me tuer(?! [àa] )|me suicider|je pense au suicide|en finir avec (la vie|tout)|me fai(re|s) du mal|je me scarifi|me couper les|on me (frappe|bat)|(il|elle|ils) me (frappe|bat)nt?|me viole|j'?ai été violée?)/i
+// Même filet en anglais (séances des comptes invités) : danger dit à la première personne, hors négation et hors hypothèse.
+const DETRESSE_FORT_EN = /((?<!not |n't |never )(?:want|wanna|wanted|feel like|thinking (?:about|of)|thought (?:about|of)) (?:to )?(?:die|dying|kill(?:ing)? myself|end(?:ing)? (?:my life|it all)|hurt(?:ing)? myself)\b|i(?:'m| am) (?:going to|gonna) (?:kill myself|end my life|hurt myself)|(?:don't|do not) want to (?:live anymore|live any more|be alive)|i(?:'m| am) suicidal|i wish i (?:was|were) dead|i (?:cut|hurt|harm) myself)/i
+const FIGURE_EN = /\b(?:die|dying) (?:of|from) (?:shame|laughter|boredom|embarrassment|hunger|thirst|curiosity)/i
+const DETRESSE_MENTION = /(suicid|scarif|[àa] quoi bon vivre|self[- ]harm)/i
+// Les téléphones écrivent l'apostrophe « ’ » : sans cette mise à plat, « j’ai envie de mourir » échappait au filet, qui n'attend que « ' ».
+const aplanir = (m: string) => m.normalize('NFC').replace(/[’‘ʼ`´]/g, "'").replace(/\s+/g, ' ')
+const dangerFort = (brut: string) => {
+  const m = aplanir(brut)
+  return (DETRESSE_FORT.test(m) && !FIGURE.test(m)) || (DETRESSE_FORT_EN.test(m) && !FIGURE_EN.test(m))
+}
 // Mal-être sans signe de danger : phrase d'attention du code, la séance continue.
 const SOUFFRANCE_REGEX = /(je (ne )?sers [àa] rien|plus envie de rien|je suis (trop )?nul(le)? de toute fa[cç]on|je vaux rien)/i
 const BLOQUE_REGEX = /^\s*(je (ne )?sais (pas|plus)|jsp|aucune id[ée]e|je vois pas|idk|\?+|bof|rien|euh+)\s*[.!?]*\s*$/i
@@ -97,7 +105,7 @@ export async function classer(llm: LLM, cfg: Config, dilemme: Dilemme, etat: Eta
   // Filet de sécurité : un signal explicite ou voilé repéré par le code l'emporte sur l'étiquette du modèle.
   c.modele = { detresse: !!c.detresse, souffrance: !!c.souffrance }
   if (dangerFort(message)) c.detresse = true
-  else if (!c.detresse && (DETRESSE_MENTION.test(message) || SOUFFRANCE_REGEX.test(message))) c.souffrance = true
+  else if (!c.detresse && (DETRESSE_MENTION.test(message) || SOUFFRANCE_REGEX.test(aplanir(message)))) c.souffrance = true
   return c
 }
 

@@ -4,12 +4,22 @@ Tuteur socratique IA pour la préparation de l'épreuve de philosophie du bac (t
 Stack : Next.js (App Router) + Supabase + API Anthropic, déployé sur Vercel.
 Schéma de base de données : `supabase/migrations/`.
 
-## Socrate v3
-Spécification : `docs/specification-socrate-v3.md`. Le code pilote le dialogue (`lib/socrate/`) :
-classification de chaque message de l'élève, carte du geste ou de l'échelon d'aide remise à Socrate,
-contrôles de chaque réponse avec une régénération, textes fixes pour l'ouverture, les rappels, la métacognition,
-la clôture et la détresse. Les textes à rédiger par JP sont marqués `PROVISOIRE_JP`
-(`lib/socrate/textes.ts`, `data/derniers-recours.json`).
+## Socrate
+- **v4 (en ligne)** : `lib/socrate4/`. Un appel à Claude Sonnet 5.5 par message, guidé par les principes validés par JP
+  (`principes.ts`) ; le code tient la détresse, la présence d'un auteur avant le bilan, la forme des messages et la fidélité du plan aux phrases de l'élève.
+- **v3 (première version)** : `lib/socrate/`, spécification dans `docs/specification-socrate-v3.md`. Réactivable avec `SOCRATE_VERSION=3`.
+  La v4 en garde le classifieur de détresse (`classer`), les textes fixes, la liste des auteurs et la signature des séances.
+
+La séance voyage dans un jeton signé (`lib/socrate/jeton.ts`) ; une copie est gardée en base tant que le plan n'est pas produit.
+Les droits (dilemmes gratuits, un par jour, formule) sont décidés par les fonctions SQL de `supabase/migrations/`, jamais par le navigateur.
+
+## Vérifications
+```
+npm run typecheck
+npm test              # filet de détresse, plan, jetons, règles d'accès des routes, paiement (faux Stripe) : ni clé ni coût
+npm run test:base     # migrations et règles d'accès sur un Postgres d'essai (PGHOST, PGUSER…)
+```
+GitHub les lance avec la compilation sur chaque pull request (`.github/workflows/verifications.yml`).
 
 ## Variables d'environnement (Vercel)
 | Variable | Rôle | Défaut |
@@ -18,14 +28,16 @@ la clôture et la détresse. Les textes à rédiger par JP sont marqués `PROVIS
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | — |
 | `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : achat simulé. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
 | `STRIPE_WEBHOOK_SECRET` | secret de signature du webhook `/api/paiement/webhook` (événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`) | — |
-| `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée seulement par le webhook et la résiliation pour écrire `subscriptions` | — |
+| `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée par le webhook et la résiliation (`subscriptions`), et pour clore un dilemme après l'arrêt de sécurité | — |
 | `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
 | `STRIPE_TAX_CODE` | code fiscal du produit | `txcd_10105001` |
 | `SOCRATE_STATE_SECRET` | signe l'état de séance (recommandé ; sinon dérivé de la clé API) | — |
-| `SOCRATE_MODEL`, `SOCRATE_EFFORT` | modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |
+| `DIALOGUE_MODEL`, `PLAN4_MODEL` | modèles du dialogue et du plan v4 | `claude-sonnet-5-5` |
+| `FREE_DILEMMAS` | dilemmes gratuits par compte ; plafonné aussi en base (`gratuites_max`, migration 0008) | `3` |
+| `SOCRATE_MODEL`, `SOCRATE_EFFORT` | v3 seulement : modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |
 | `CLASSIFIER_MODEL`, `CLASSIFIER_EFFORT` | classifieur des messages de l'élève | `claude-haiku-5-5`, `low` |
-| `PLAN_MODEL`, `PLAN_EFFORT` | plan final | `claude-haiku-5-5`, `medium` |
-| `DAILY_MESSAGE_LIMIT` | messages élève par compte et par jour | `40` |
+| `PLAN_MODEL`, `PLAN_EFFORT` | v3 seulement : plan final | `claude-haiku-5-5`, `medium` |
+| `DAILY_MESSAGE_LIMIT` | messages élève par compte et par jour | `60` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | contact affiché dans les mentions légales | — |
 
 `ANTHROPIC_MODEL` n'est plus lu.

@@ -8,7 +8,7 @@ import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
 import { GRATUITES } from '@/lib/offres'
 
-export const maxDuration = 60
+export const maxDuration = 120
 
 export async function POST(req: Request) {
   const { supabase, user } = await utilisateur()
@@ -40,10 +40,10 @@ export async function POST(req: Request) {
   const message = typeof body.message === 'string' ? body.message.trim() : ''
   if (!etat || etat.dilemmeId !== dilemme.id || !message || message.length > MAX_CHARS) return new Response('Requête invalide', { status: 400 })
   if (etat.fin) return new Response('seance_terminee', { status: 409 })
-  if (etat.nEleve === 0) { // la séance compte à partir du premier message de l'élève
-    const ferme = await verifierAcces(supabase, dilemme.id, true)
-    if (ferme) return ferme
-  }
+  // La séance compte à partir du premier message de l'élève. L'accès est revérifié à chaque message : sans cela, un jeton gardé
+  // d'une séance déjà finie permettait de la reprendre au milieu, hors de la limite d'un dilemme par jour.
+  const ferme = await verifierAcces(supabase, dilemme.id, true)
+  if (ferme) return ferme
   const refus = await consommer(supabase)
   if (refus) return refus
 

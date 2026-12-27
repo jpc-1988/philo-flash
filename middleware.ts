@@ -22,21 +22,23 @@ export async function middleware(request: NextRequest) {
   )
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
+  // Une redirection est une autre réponse : elle doit emporter les cookies de session renouvelés ci-dessus, sinon ils sont perdus.
+  const avecCookies = (r: NextResponse) => { response.cookies.getAll().forEach(c => r.cookies.set(c)); return r }
   const isPublic = PUBLIC.some(p => pathname === p || pathname.startsWith(p + '/'))
   if (!user && pathname === '/') {
     const url = request.nextUrl.clone(); url.pathname = '/bienvenue'
-    return NextResponse.rewrite(url)
+    return avecCookies(NextResponse.rewrite(url))
   }
-  if (!user && pathname.startsWith('/api/')  && !isPublic) return new NextResponse('Non connecté', { status: 401 })
+  if (!user && pathname.startsWith('/api/') && !isPublic) return new NextResponse('Non connecté', { status: 401 })
   if (!user && !isPublic) {
     const url = request.nextUrl.clone(); url.pathname = '/login'
     // « Choisir » une formule sans compte : on ouvre l'inscription. Ailleurs, on dit pourquoi la connexion est demandée.
     url.searchParams.set(pathname === '/paiement' ? 'inscription' : 'acces', '1')
-    return NextResponse.redirect(url)
+    return avecCookies(NextResponse.redirect(url))
   }
   if (user && pathname.startsWith('/login')) {
     const url = request.nextUrl.clone(); url.pathname = '/'
-    return NextResponse.redirect(url)
+    return avecCookies(NextResponse.redirect(url))
   }
   return response
 }

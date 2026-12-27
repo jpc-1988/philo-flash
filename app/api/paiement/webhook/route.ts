@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { admin, etatAbonnement, finPack, stripe } from '@/lib/paiement-serveur'
+import { abonnementIntrouvable, admin, etatAbonnement, finPack, stripe } from '@/lib/paiement-serveur'
 
 export const runtime = 'nodejs'
 
@@ -26,12 +26,15 @@ export async function POST(req: Request) {
       if (session.payment_status === 'unpaid' || !user || (plan !== 'mensuel' && plan !== 'pack')) return new Response('ignoré')
       const ligne = plan === 'mensuel'
         ? { ...etatAbonnement(await s.subscriptions.retrieve(id(session.subscription)!)), stripe_subscription_id: id(session.subscription) }
-        : { status: 'active', current_period_end: finPack(), stripe_subscription_id: null }
+        : { status: 'active', current_period_end: finPack(new Date(session.created * 1000)), stripe_subscription_id: null }
       // Une nouvelle commande remplace l'abonnement précédent (passage du mensuel au pack, ou nouvel abonnement après un
       // prélèvement échoué) : l'ancien s'arrête tout de suite, pour qu'il n'y ait jamais deux prélèvements.
-      const { data: avant } = await db.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user).maybeSingle()
+      const { data: avant, error: lecture } = await db.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user).maybeSingle()
+      if (lecture) throw lecture // sans l'ancien abonnement, on ne saurait pas l'arrêter : Stripe réessaiera
+      // Stripe peut rejouer un ancien événement : un abonnement déjà terminé n'écrase pas la formule prise depuis.
+      if (avant && ligne.status === 'cancelled' && avant.stripe_subscription_id !== ligne.stripe_subscription_id) return new Response('ignoré')
       if (avant?.stripe_subscription_id && avant.stripe_subscription_id !== ligne.stripe_subscription_id && avant.status !== 'cancelled')
-        await s.subscriptions.cancel(avant.stripe_subscription_id).catch(e => { if (e?.code !== 'resource_missing') throw e })
+        await s.subscriptions.cancel(avant.stripe_subscription_id).catch(e => { if (!abonnementIntrouvable(e)) throw e })
       const { error } = await db.from('subscriptions').upsert({ user_id: user, plan, stripe_customer_id: id(session.customer), ...ligne })
       if (error) throw error
     } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {

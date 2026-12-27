@@ -32,17 +32,20 @@ export function ouvrirSeance(userId: string, dilemme: Dilemme, anglais = false):
 export const dilemmeDe = (etat: EtatSeance, dilemme: Dilemme): Dilemme => etat.v === 4 ? dilemmeDeSeance(dilemme, etat) : dilemme
 export const enAnglais = (etat: EtatSeance) => etat.v === 4 && etat.langue === 'en'
 
+// Temps laissé au modèle, sous le maxDuration des routes (120 s pour un tour, 300 s pour un plan).
+const BUDGET_TOUR = 100_000, BUDGET_PLAN = 270_000
+
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
 export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string) {
   const r = etat.v === 4
-    ? await tour4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
-    : await tour(anthropic(), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+    ? await tour4(anthropic(BUDGET_TOUR), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
+    : await tour(anthropic(BUDGET_TOUR), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
 
 export const planDe = (etat: EtatSeance, dilemme: Dilemme): Promise<PlanV3 | null> =>
-  etat.v === 4 ? genererPlan4(anthropic(), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(), config(), dilemme, etat)
+  etat.v === 4 ? genererPlan4(anthropic(BUDGET_PLAN), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(BUDGET_PLAN), config(), dilemme, etat)
 
 /** Les messages à réafficher quand une séance est reprise. */
 export const messagesDe = (etat: EtatSeance) => etat.transcript.map(l => ({ role: l.role === 'eleve' ? 'user' as const : 'assistant' as const, content: l.texte }))

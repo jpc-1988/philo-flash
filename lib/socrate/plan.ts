@@ -20,6 +20,8 @@ export type PartieV3 = {
   // v4 : qui a apporté l'idée, et ce que la partie fait dans la dissertation
   origine?: 'eleve_seul' | 'avec_aide' | 'apportee_par_socrate'
   role?: string
+  /** la phrase de l'élève n'a pas pu être retrouvée mot pour mot : ne pas l'afficher comme une citation */
+  citation_inexacte?: boolean
 }
 export type Fiche = { nom: string; these_dans_discussion: string; contextualisation: string; comment_utiliser: string }
 export type PlanV3 = {

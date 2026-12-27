@@ -5,9 +5,8 @@ import { createClient } from '@/lib/supabase/server'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  if (code) {
-    const supabase = await createClient()
-    await supabase.auth.exchangeCodeForSession(code)
-  }
-  return NextResponse.redirect(searchParams.get('suite') === 'mot-de-passe' ? `${origin}/mot-de-passe` : `${origin}/`)
+  const mdp = searchParams.get('suite') === 'mot-de-passe'
+  const { error } = code ? await (await createClient()).auth.exchangeCodeForSession(code) : { error: true }
+  if (error) return NextResponse.redirect(`${origin}/login?lien=${mdp ? 'mdp' : 'expire'}`)
+  return NextResponse.redirect(mdp ? `${origin}/mot-de-passe` : `${origin}/`)
 }

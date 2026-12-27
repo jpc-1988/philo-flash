@@ -39,7 +39,7 @@ export async function POST(req: Request) {
         },
       }],
       client_reference_id: user.id,
-      customer_email: user.email,
+      customer_email: user.email || undefined, // vide pour un compte invité : Stripe refuse une adresse vide
       metadata: meta,
       ...(abonnement ? { subscription_data: { metadata: meta } } : {}),
       locale: 'fr',

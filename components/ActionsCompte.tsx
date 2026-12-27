@@ -57,11 +57,12 @@ export function BoutonReprendre() {
 export function BoutonSupprimerPlan({ id }: { id: string }) {
   const router = useRouter()
   const [confirmer, setConfirmer] = useState(false)
+  const [echec, setEchec] = useState(false)
   const t = useT()
   if (!confirmer) return <button onClick={() => setConfirmer(true)} className="self-start lien note">{t('Supprimer ce plan', 'Delete this outline')}</button>
   return (
-    <p className="text-sm">{t('Supprimer ce plan et ses fiches ?', 'Delete this outline and its author notes?')}{' '}
-      <button onClick={async () => { await createClient().rpc('supprimer_seance', { p_id: id }); router.refresh() }} className="lien">{t('Oui, supprimer', 'Yes, delete')}</button>{' · '}
+    <p className="text-sm">{echec ? t('Le plan n’a pas pu être supprimé. Réessayer ?', 'The outline could not be deleted. Try again?') : t('Supprimer ce plan et ses fiches ?', 'Delete this outline and its author notes?')}{' '}
+      <button onClick={async () => { const { error } = await createClient().rpc('supprimer_seance', { p_id: id }); setEchec(!!error); if (!error) router.refresh() }} className="lien">{t('Oui, supprimer', 'Yes, delete')}</button>{' · '}
       <button onClick={() => setConfirmer(false)} className="underline">{t('Annuler', 'Cancel')}</button>
     </p>
   )

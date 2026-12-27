@@ -29,6 +29,9 @@ export function finPack(maintenant = new Date()): string {
   return (f > maintenant ? f : fin(maintenant.getUTCFullYear() + 1)).toISOString()
 }
 
+/** L'abonnement n'existe plus chez Stripe (déjà supprimé) : rien à arrêter, ce n'est pas un échec. */
+export const abonnementIntrouvable = (e: unknown) => (e as { code?: string } | null)?.code === 'resource_missing'
+
 /** Traduit un abonnement Stripe en ligne de la table subscriptions. */
 export function etatAbonnement(sub: Stripe.Subscription, supprime = false) {
   const fins = sub.items.data.map(i => i.current_period_end).filter(Boolean)
