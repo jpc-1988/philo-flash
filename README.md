@@ -65,3 +65,8 @@ ANTHROPIC_API_KEY=… npm run sim -- --runs 1 --conc 4   # pilote : 18 profils
 Rapport et exports dans `sim-results/` (ignoré par git) : rapport, attributions d'auteurs (CSV),
 plans Haiku 5.5 / Sonnet 5.5 côte à côte, séances à noter et gabarit de notes pour calibrer le juge
 (`--agree notes.json --from résultats.json`). `--rejudge` relance seulement le juge.
+
+## Comptes effacés automatiquement
+Chaque nuit (`purger_comptes`, migration 0012) : les invités 30 jours après la fin de leur accès, les autres après deux ans sans activité.
+Voir qui serait effacé : `select * from comptes_a_effacer()`. Protéger un compte d'essai : `insert into comptes_proteges values ('<id du compte>')`.
+Aucun email ne prévient l'élève avant l'effacement : à ajouter avec un vrai service d'envoi, avant que le premier compte atteigne deux ans.
