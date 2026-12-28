@@ -37,7 +37,7 @@ jobs:
         env:
           PGHOST: localhost
           PGUSER: postgres
-      - run: npm run build
+      - run: npm run test:site # compile, puis joue le site dans Chrome
         env:
-          NEXT_PUBLIC_SUPABASE_URL: https://exemple.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: exemple
+          PGHOST: localhost
+          PGUSER: postgres

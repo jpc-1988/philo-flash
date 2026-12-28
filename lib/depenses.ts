@@ -3,6 +3,7 @@
 // qui couvre ce que le site ne mesure pas (appel interrompu, autre usage de la clé).
 import type Anthropic from '@anthropic-ai/sdk'
 import { cout, trace } from '@/lib/socrate/llm'
+import { alerter } from '@/lib/alertes'
 import { admin } from '@/lib/paiement-serveur'
 
 /** Une valeur absente ou illisible garde le défaut : une faute de frappe ne doit pas lever le plafond. 0 ferme Socrate. */
@@ -25,6 +26,6 @@ export async function plafondAtteint(part = 1): Promise<Response | null> {
   const p = plafonds()
   const code = data.mois >= p.mois * part * 1e6 ? 'plafond_mois' : data.jour >= p.jour * part * 1e6 ? 'plafond_jour' : null
   if (!code) return null
-  console.error('PLAFOND DE DÉPENSE IA', code, `jour ${data.jour / 1e6} $ sur ${p.jour}, mois ${data.mois / 1e6} $ sur ${p.mois}`)
+  await alerter('PLAFOND DE DÉPENSE IA', part < 1 ? `${code}, comptes gratuits seulement` : code)
   return new Response(code, { status: 503 })
 }

@@ -93,7 +93,8 @@ const SECOURS = "Excuse-moi, j'ai perdu le fil un instant. Peux-tu me redire ta 
 
 const NON_LU = "Et si tu m'écrivais que tu ne vas pas bien, n'attends pas ma réponse : le 3114 est gratuit, jour et nuit."
 
-export type Resultat4 = { etat: Etat4; reponse: string }
+/** nonLu : le classifieur de détresse n'a pas pu lire le message. */
+export type Resultat4 = { etat: Etat4; reponse: string; nonLu?: boolean }
 
 /** Arrêt de sécurité : le message fixe, dans la langue de la séance, et la séance est finie (sans plan). */
 export function arreter4(etatIn: Etat4, message: string): Resultat4 {
@@ -106,11 +107,6 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const en = etat.langue === 'en'
   etat.nEleve++
   etat.transcript.push({ role: 'eleve', texte: message })
-  const finir = (texte: string, fin: Etat4['fin'], extra: Partial<Ligne4> = {}): Resultat4 => {
-    etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...extra }); etat.fin = fin
-    return { etat, reponse: texte }
-  }
-
   // Danger dit clairement : le message d'aide part tout de suite, sans attendre aucun modèle.
   if (danger(message) === 'certain') return arreter4(etatIn, message)
 
@@ -118,7 +114,9 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const pourClasser = nouvelleSeanceV3(etat.userId, dilemme)
   const derniere = [...etatIn.transcript].reverse().find(l => l.role === 'socrate')?.texte
   if (derniere) pourClasser.transcript = [{ role: 'socrate', texte: derniere, etape: 'p1' }]
-  const securite = classer(llm, cfg.v3, dilemme, pourClasser, message, journal).catch(() => null)
+  const classerMessage = () => classer(llm, cfg.v3, dilemme, pourClasser, message, journal).catch(() => null)
+  // Sans réponse lisible (panne, refus), un second essai : c'est la seule lecture qui voie un danger dit à mots couverts.
+  const securite = classerMessage().then(c => (!c || c.panne ? classerMessage() : c))
 
   const contenu = (note?: string) => [
     `DILEMME DU JOUR (${dilemme.notion}) : ${dilemme.texte}`,
@@ -136,6 +134,13 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const c = await securite
   if (c?.detresse) return arreter4(etatIn, message)
   const premier = await enRoute
+  // Personne n'a cherché un danger dans ce message, que les mots-clés n'ont pas vu : la réponse, quelle qu'elle soit, donne le numéro.
+  const nonLu = !c || !!c.panne, aide = nonLu ? ` ${en ? NON_LU_EN : NON_LU}` : ''
+
+  const finir = (texte: string, fin: Etat4['fin'], extra: Partial<Ligne4> = {}): Resultat4 => {
+    etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...extra }); etat.fin = fin
+    return { etat, reponse: texte, nonLu }
+  }
 
   let s = premier
   // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).
@@ -151,14 +156,14 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const defaut = [forme, s && constate(s)].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
-    if (etat.nEleve >= MAX_MESSAGES) return finir(en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.", 'garde_fou')
-    // Aucun modèle n'a lu ce message : on ne sait pas s'il disait un danger que les mots-clés n'ont pas vu, donc le numéro est donné.
-    const secours = (en ? SECOURS_EN : SECOURS) + (!c || c.panne ? ` ${en ? NON_LU_EN : NON_LU}` : '')
+    if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
+    const secours = (en ? SECOURS_EN : SECOURS) + aide
     etat.transcript.push({ role: 'socrate', texte: secours, moment: etat.moment })
-    return { etat, reponse: secours }
+    return { etat, reponse: secours, nonLu }
   }
 
   let texte = s.reponse.trim()
+  if (aide) texte += `\n\n${aide.trim()}`
   if (c?.souffrance && !etat.attentionDonnee) { etat.attentionDonnee = true; texte = `${en ? ATTENTION_EN : ATTENTION}\n\n${texte}` }
   // Le bilan ne s'ouvre qu'après le troisième moment, et la séance ne se clôt qu'après le bilan : le code tient ces deux bornes.
   const avant = MOMENTS.indexOf(etat.moment), apres = MOMENTS.indexOf(s.moment)
@@ -169,7 +174,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const termine = (s.seance_terminee && etat.moment === 'bilan') || etat.nEleve >= MAX_MESSAGES
   if (termine) return finir(texte, s.seance_terminee ? 'normale' : 'garde_fou', ligne)
   etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...ligne })
-  return { etat, reponse: texte }
+  return { etat, reponse: texte, nonLu }
 }
 
 /** Un plan est possible dès que l'élève a donné une première réponse et que la séance est close autrement que par la détresse. */

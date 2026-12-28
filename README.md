@@ -18,20 +18,21 @@ Les droits (dilemmes gratuits, un par jour, formule) sont décidés par les fonc
 npm run typecheck
 npm test              # filet de détresse, plan, jetons, règles d'accès des routes, paiement (faux Stripe) : ni clé ni coût
 npm run test:base     # migrations et règles d'accès sur un Postgres d'essai (PGHOST, PGUSER…)
+npm run test:site     # compile, puis joue le site entier dans Chrome : même Postgres d'essai, faux modèle (CHROMIUM=chemin si Chrome n'est pas installé)
 ```
-GitHub les lance avec la compilation sur chaque pull request (`.github/workflows/verifications.yml`).
+GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`).
 
 ## Variables d'environnement (Vercel)
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | clé API | — |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | — |
-| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : achat simulé, fermé en base depuis la migration 0008 (sur une copie locale : `grant execute on function activer_acces_demo(text) to authenticated`). Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
+| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : commandes fermées. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
 | `STRIPE_WEBHOOK_SECRET` | secret de signature du webhook `/api/paiement/webhook` (événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`) | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée par le webhook et la résiliation (`subscriptions`), et pour clore un dilemme après l'arrêt de sécurité | — |
 | `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
 | `STRIPE_TAX_CODE` | code fiscal du produit | `txcd_10105001` |
-| `SOCRATE_STATE_SECRET` | signe l'état de séance (recommandé ; sinon dérivé de la clé API) | — |
+| `SOCRATE_STATE_SECRET` | signe l'état de séance (à garder : le changer rend illisibles les conversations en cours ; absent, il est dérivé de la clé API, avec le même effet quand elle change) | — |
 | `DIALOGUE_MODEL`, `PLAN4_MODEL` | modèles du dialogue et du plan v4 | `claude-sonnet-5-5` |
 | `FREE_DILEMMAS` | dilemmes gratuits par adresse email ; plafonné aussi en base (`gratuites_max`, migration 0008) | `3` |
 | `SOCRATE_MODEL`, `SOCRATE_EFFORT` | v3 seulement : modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |
@@ -49,6 +50,9 @@ GitHub les lance avec la compilation sur chaque pull request (`.github/workflows
 ## Remboursements, litiges, dépense
 - Un remboursement, même partiel, ferme l'accès et arrête l'abonnement. Pour un geste commercial qui garde l'accès : dans Stripe, ajouter d'abord au paiement la métadonnée `garder_acces` = `1`, puis rembourser une partie.
 - Une contestation suspend l'accès et arrête l'abonnement ; gagnée, elle rouvre le pack. Une simple demande de renseignements (`warning_…`) ne ferme rien.
+- Incidents à regarder (paiement en double, abonnement sans compte, plafond atteint) : table `alertes`, une ligne par jour et par incident, gardée 12 mois.
+  Chaque matin, `.github/workflows/surveillance.yml` lit `/api/sante` (le nombre d'alertes des dernières 48 heures, sans détail) et échoue s'il y en a, ou si le site ou la base ne répond pas : GitHub prévient alors par email. Après 60 jours sans activité dans le dépôt, GitHub suspend cette tâche : la réactiver dans l'onglet Actions.
+- Avant la vente réelle : dans Stripe, Paramètres > Emails clients, activer l'envoi des reçus pour les paiements réussis (abonnements ; le pack le demande déjà dans le code).
 - Dépense par jour : table `depenses_ia` (en millionièmes de dollar).
 - Exempter une adresse de la règle « une offre gratuite par adresse » (comptes d'essai) : `insert into adresses_exemptees select empreinte_adresse('adresse') on conflict do nothing;`
 

@@ -1,5 +1,7 @@
 import type Stripe from 'stripe'
-import { abonnementDuPaiement, abonnementIntrouvable, admin, etatAbonnement, etatPaiement, finPack, stripe } from '@/lib/paiement-serveur'
+import { abonnementDuPaiement, abonnementIntrouvable, admin, etatAbonnement, etatPaiement, stripe } from '@/lib/paiement-serveur'
+import { alerter } from '@/lib/alertes'
+import { finPack } from '@/lib/offres'
 
 export const runtime = 'nodejs'
 
@@ -26,10 +28,12 @@ export async function POST(req: Request) {
       const user = session.client_reference_id, plan = session.metadata?.plan
       if (session.payment_status === 'unpaid' || !user || (plan !== 'mensuel' && plan !== 'pack')) return new Response('ignoré')
       const paiement = id(session.payment_intent)
+      // La fin du pack se compte depuis le paiement (l'événement, dont la date ne change pas s'il est rejoué) : une page de paiement ouverte
+      // le 15 juillet au soir et payée après minuit donnerait sinon un accès déjà terminé.
       // Pack : une contestation peut arriver avant la commande, et une commande déjà remboursée peut être rejouée. On relit le paiement.
       const ligne = plan === 'mensuel'
         ? { ...etatAbonnement(await s.subscriptions.retrieve(id(session.subscription)!)), stripe_subscription_id: id(session.subscription), stripe_payment_intent: null }
-        : { status: (paiement && await etatPaiement(s, paiement)) || 'active', current_period_end: finPack(new Date(session.created * 1000)), stripe_subscription_id: null, stripe_payment_intent: paiement }
+        : { status: (paiement && await etatPaiement(s, paiement)) || 'active', current_period_end: finPack(new Date(event.created * 1000)), stripe_subscription_id: null, stripe_payment_intent: paiement }
       // Une nouvelle commande remplace l'abonnement précédent (passage du mensuel au pack, ou nouvel abonnement après un
       // prélèvement échoué) : l'ancien s'arrête tout de suite, pour qu'il n'y ait jamais deux prélèvements.
       const { data: avant, error: lecture } = await db.from('subscriptions').select('plan, current_period_end, stripe_subscription_id, stripe_payment_intent, status').eq('user_id', user).maybeSingle()
@@ -41,17 +45,17 @@ export async function POST(req: Request) {
       // d'un ancien abonnement arrivé en retard. On garde le pack, on arrête l'abonnement, et le paiement en trop est signalé.
       if (autre && avant.plan === 'pack' && avant.status === 'active' && new Date(avant.current_period_end) > new Date()) {
         if (ligne.stripe_subscription_id) await arreter(ligne.stripe_subscription_id)
-        console.error('PAIEMENT À VÉRIFIER, peut-être à rembourser : commande reçue alors qu’un pack est en cours', session.id)
+        await alerter('PAIEMENT À VÉRIFIER, peut-être à rembourser : commande reçue alors qu’un pack est en cours', session.id)
         return new Response('pack conservé')
       }
       if (avant?.stripe_subscription_id && avant.stripe_subscription_id !== ligne.stripe_subscription_id && avant.status !== 'cancelled') {
         await arreter(avant.stripe_subscription_id)
-        if (plan === 'mensuel' && avant.status === 'active') console.error('PAIEMENT À VÉRIFIER, peut-être à rembourser : deux abonnements commandés à la suite', session.id)
+        if (plan === 'mensuel' && avant.status === 'active') await alerter('PAIEMENT À VÉRIFIER, peut-être à rembourser : deux abonnements commandés à la suite', session.id)
       }
       const { error } = await db.from('subscriptions').upsert({ user_id: user, plan, stripe_customer_id: id(session.customer), ...ligne })
       if (error?.code === '23503') { // compte supprimé pendant que la page de paiement était ouverte
         if (ligne.stripe_subscription_id) await arreter(ligne.stripe_subscription_id)
-        console.error('PAIEMENT À REMBOURSER : compte supprimé avant la fin de la commande', session.id)
+        await alerter('PAIEMENT À REMBOURSER : compte supprimé avant la fin de la commande', session.id)
         return new Response('compte supprimé')
       }
       if (error) throw error
@@ -69,7 +73,7 @@ export async function POST(req: Request) {
       // Compte effacé sans passer par la page Compte (tableau de bord Supabase, par exemple) : sans cela, la carte serait débitée chaque mois.
       if (etat.status !== 'cancelled' && sub.metadata?.user_id) {
         const { error: compte } = await db.auth.admin.getUserById(sub.metadata.user_id)
-        if (compte?.code === 'user_not_found') { await arreter(sub.id); console.error('ABONNEMENT SANS COMPTE : arrêté', sub.id) }
+        if (compte?.code === 'user_not_found') { await arreter(sub.id); await alerter('ABONNEMENT SANS COMPTE : arrêté', sub.id) }
         else if (compte) throw compte
         // Deux commandes traitées au même instant : la base n'en retient qu'une, l'autre abonnement serait débité sans que l'élève le voie.
         // Au moins une heure après sa création, pour ne pas arrêter un abonnement dont la commande est encore en route.
@@ -77,7 +81,7 @@ export async function POST(req: Request) {
           const { data: formule, error: lecture } = await db.from('subscriptions').select('stripe_subscription_id').eq('user_id', sub.metadata.user_id).maybeSingle()
           if (lecture) throw lecture
           if (formule?.stripe_subscription_id !== sub.id) {
-            console.error('PAIEMENT À VÉRIFIER, peut-être à rembourser : abonnement inconnu de la base', sub.id)
+            await alerter('PAIEMENT À VÉRIFIER, peut-être à rembourser : abonnement inconnu de la base', sub.id)
             if (formule) await arreter(sub.id) // sans aucune formule, c'est la commande elle-même qui n'est pas arrivée : à regarder, pas à arrêter
           }
         }

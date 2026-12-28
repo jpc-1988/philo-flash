@@ -7,8 +7,8 @@ export const runtime = 'nodejs'
 // { immediat: true } arrête tout de suite (utilisé avant la suppression du compte).
 // Sans abonnement Stripe, répond { simule: true } : le navigateur passe par le parcours simulé.
 export async function POST(req: Request) {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const { immediat } = (await req.json().catch(() => null)) ?? {}
   const { data, error: lecture } = await supabase.from('subscriptions').select('stripe_subscription_id, status').eq('user_id', user.id).maybeSingle()
   // Une lecture ratée ne doit pas passer pour « aucun abonnement » : le compte serait supprimé et l'abonnement encore prélevé.

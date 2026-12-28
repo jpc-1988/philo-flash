@@ -7,7 +7,7 @@ import { DETRESSE_EN } from '../lib/socrate4/anglais'
 import type { Etat4 } from '../lib/socrate4/types'
 
 Object.assign(process.env, { SOCRATE_STATE_SECRET: 'secret-de-test', ANTHROPIC_API_KEY: 'x' })
-let user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; mois: number } | null, notees: number[]
+let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, classifieurEnPanne: number, alertes: string[], payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; mois: number } | null, notees: number[]
 const table = (nom: string, service = '') => {
   const q: Record<string, unknown> = { then: (f: (x: unknown) => unknown) => Promise.resolve({ data: null, error: panneEcriture ? { message: 'panne' } : null }).then(f) }
   Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: nom === 'seances_jour' ? { terminee } : garde, error: panneLecture ? { message: 'panne' } : null }) })
@@ -15,15 +15,16 @@ const table = (nom: string, service = '') => {
   return q
 }
 const supabase = {
-  auth: { getUser: async () => ({ data: { user } }) }, from: (n: string) => table(n),
+  auth: { getUser: async () => ({ data: { user }, error: erreurAuth }) }, from: (n: string) => table(n),
   rpc: async (f: string, p: Record<string, unknown>) => (rpcs.push([f, p]), { error: f === 'enregistrer_seance' && panneEcriture ? { message: 'panne' } : null, data: f === 'ouvrir_seance' ? acces : f === 'consume_message' ? (Number(p.p_limit) > 60 ? quotaAide : quota) : f === 'etat_acces' ? { acces: payant, invite, gratuites_restantes: 0 } : (ecrits.push(f), 'id') }),
 }
 mock.module('../lib/supabase/server.ts', { namedExports: { createClient: async () => supabase } })
 mock.module('../lib/langue-serveur.ts', { namedExports: { langue: async () => 'fr' } })
-mock.module('../lib/paiement-serveur.ts', { namedExports: { admin: () => ({ from: (n: string) => table(n, 'service '), rpc: async (f: string, p: { p_micros: number }) => { if (f === 'noter_depense') notees.push(p.p_micros); return { data: depense, error: depense ? null : { message: 'panne' } } } }) } })
+mock.module('../lib/paiement-serveur.ts', { namedExports: { admin: () => ({ from: (n: string) => table(n, 'service '), rpc: async (f: string, p: { p_micros: number }) => { if (f === 'noter_depense') notees.push(p.p_micros); if (f === 'noter_alerte') alertes.push((p as unknown as { p_code: string }).p_code); return { data: depense, error: depense ? null : { message: 'panne' } } } }) } })
 mock.method(globalThis, 'fetch', async (_: unknown, init: { body: string }) => {
   appels++
   if (modeleEnPanne) return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 })
+  if (init.body.includes('etiquette') && classifieurEnPanne-- > 0) return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'refusal', usage: { input_tokens: 1, output_tokens: 0 }, content: [] })
   if (init.body.includes('phrase_eleve')) pendantLePlan()
   const partie = (nature: string) => ({ titre: 'T', nature, phrase_eleve: 'mentir détruit la confiance', formulation: 'F', origine: 'eleve_seul', role: 'R', auteur: '' })
   const sortie = init.body.includes('phrase_eleve') ? { problematique: 'Pourquoi la vérité peut-elle devenir une faute ?', parties: ['reponse_simple', 'limites', 'amelioration'].map(partie), auteurs: [], pensee_avant: 'A', pensee_apres: 'B', declic: '', point_fort: 'F', point_a_travailler: 'P' }
@@ -37,7 +38,7 @@ before(async () => { chat = (await import('../app/api/chat/route')).POST; plan =
 
 const etat: Etat4 = { v: 4, userId: 'u', dilemmeId: 101, transcript: [{ role: 'socrate', texte: 'À chaud ?' }], nEleve: 6, moment: 'difficulte', fin: null }
 const appel = (f: Route, message: string, e: Etat4 = etat, dilemmeId = 101) => f(new Request('http://x', { method: 'POST', body: JSON.stringify({ dilemmeId, message, jeton: signer(e) }) }))
-beforeEach(() => { invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, mois: 0 }; notees = [] })
+beforeEach(() => { classifieurEnPanne = 0; alertes = []; invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, mois: 0 }; notees = [] })
 
 test('un message ordinaire : Socrate répond, la séance est gardée', async () => {
   const r = await (await appel(chat, 'bonjour')).json()
@@ -45,7 +46,8 @@ test('un message ordinaire : Socrate répond, la séance est gardée', async () 
   assert.deepEqual(ecrits, ['upsert seances_en_cours'])
 })
 test('refus avant tout appel au modèle : sans connexion, séance finie, limite du jour, jeton d’un autre dilemme', async () => {
-  user = null; assert.equal((await appel(chat, 'bonjour')).status, 401); assert.equal((await appel(plan, '')).status, 401); user = { id: 'u' }
+  user = null; erreurAuth = { name: 'AuthRetryableFetchError' }; assert.equal((await appel(chat, 'bonjour')).status, 503) // Supabase en panne : pas « reconnecte-toi »
+  erreurAuth = null; assert.equal((await appel(chat, 'bonjour')).status, 401); assert.equal((await appel(plan, '')).status, 401); user = { id: 'u' }
   assert.equal((await appel(chat, 'bonjour', { ...etat, fin: 'normale' })).status, 409)
   assert.equal((await appel(chat, 'bonjour', etat, 102)).status, 400)
   acces = 'deja_fait'; assert.equal((await appel(chat, 'bonjour')).status, 429); acces = 'paiement'; assert.equal((await appel(chat, 'bonjour')).status, 402); acces = 'ok'
@@ -85,6 +87,20 @@ test('lectures de sécurité épuisées : les mots repérés par le code décide
 test('aucun modèle ne répond : la réponse de secours donne le numéro d’aide', async () => {
   modeleEnPanne = true
   assert.match((await (await appel(chat, 'bonjour')).json()).reponse, /3114/)
+})
+test('le classifieur seul en panne : Socrate répond, mais avec le numéro d’aide, et une alerte est notée', async () => {
+  classifieurEnPanne = 9
+  const r = await (await appel(chat, 'mon beau-père me touche la nuit')).json()
+  assert.match(r.reponse, /^Et si mentir sauvait une vie \?[^]*3114/); assert.equal(r.termine, false); assert.equal(alertes.length, 1)
+  assert.match((await (await appel(chat, 'hello', { ...etat, langue: 'en' })).json()).reponse, /findahelpline|988/)
+})
+test('le classifieur refuse une fois : il est relu, et son avis compte', async () => {
+  classifieurEnPanne = 1; detresseVue = true
+  assert.equal((await (await appel(chat, 'mon beau-père me touche la nuit')).json()).reponse, DETRESSE); assert.deepEqual(alertes, [])
+})
+test('conversation gardée illisible : l’élève l’apprend et l’incident est noté', async () => {
+  garde = { dilemme_id: 101, jeton: 'signé.autrement' }
+  const r = await (await ouvrir()).json(); assert.equal(r.perdue, true); assert.equal(alertes.length, 1)
 })
 test('ce qui est envoyé à la base : séance comptée, conversation gardée puis relue, panne signalée', async () => {
   const r = await (await appel(chat, 'bonjour')).json()
@@ -147,8 +163,7 @@ test('plan : enregistré et annoncé tel quel ; échec dit ; page rechargée pen
   const fini: Etat4 = { ...etat, fin: 'normale', transcript: [...etat.transcript, { role: 'eleve', texte: 'mentir détruit la confiance' }] }
   const r = await (await appel(plan, '', fini)).json(); assert.equal(r.sauvegarde, true)
   const envoi = rpcs.find(([n]) => n === 'enregistrer_seance')![1]; assert.equal(envoi.p_dilemme_id, 101); assert.deepEqual(envoi.p_plan, r.plan_dissertation)
-  assert.ok(ecrits.includes('delete seances_en_cours'))
-  panneEcriture = true; ecrits = []; assert.equal((await (await appel(plan, '', fini)).json()).sauvegarde, false); assert.ok(!ecrits.includes('delete seances_en_cours')) // conversation gardée pour réessayer
+  panneEcriture = true; ecrits = []; assert.equal((await (await appel(plan, '', fini)).json()).sauvegarde, false) // l'effacement de la conversation est dans la même transaction : tests/base/regles.sql
   panneEcriture = false; rpcs = []; pendantLePlan = () => { terminee = true }
   assert.equal(await (await appel(plan, '', fini)).text(), 'plan_fait'); assert.ok(!rpcs.some(([n]) => n === 'enregistrer_seance'))
 })

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-test-module-mocks --import tsx --test tests/*.test.ts",
     "test:base": "sh tests/base/lancer.sh",
+    "test:site": "NEXT_PUBLIC_SUPABASE_URL=http://localhost:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=essai npm run build && node --import tsx --test tests/site/*.test.ts",
     "sim": "tsx scripts/sim.ts"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "playwright-core": "^1.63.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.0"

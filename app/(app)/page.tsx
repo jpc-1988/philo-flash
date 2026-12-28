@@ -13,6 +13,7 @@ const graineInvite = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + 
 export default async function HomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('connexion illisible') // le middleware a déjà écarté les visiteurs : Supabase ne répond pas
   const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
   if (error) throw error // sinon la page proposerait un nouveau dilemme à un élève qui en a un en cours
   const etat = data as EtatAcces | null
@@ -28,8 +29,8 @@ export default async function HomePage() {
   const faits = etat?.faits ?? []
   const invite = !!etat?.invite && l === 'en'
   const traduitLibre = invite ? IDS_ANGLAIS.map(i => trouverDilemmeParId(i)).filter((x): x is NonNullable<typeof x> => !!x && !faits.includes(x.id)) : []
-  const pourInvite = traduitLibre.length ? traduitLibre[graineInvite(user?.id ?? '') % traduitLibre.length] : null
-  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || pourInvite || dilemmePour(user?.id ?? '', faits)
+  const pourInvite = traduitLibre.length ? traduitLibre[graineInvite(user.id) % traduitLibre.length] : null
+  const d = (etat?.aujourdhui && trouverDilemmeParId(etat.aujourdhui.dilemme_id)) || pourInvite || dilemmePour(user.id, faits)
   const en = invite && d ? dilemmeAnglais(d.id) : undefined
   const bloque = !!etat && !etat.acces && etat.gratuites_restantes === 0 && !etat.aujourdhui
 

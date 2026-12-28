@@ -1,7 +1,9 @@
+import { after } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import dilemmes from '@/data/dilemmes.json'
 import derniersRecours from '@/data/derniers-recours.json'
 import { createClient } from '@/lib/supabase/server'
+import { enPanne } from '@/lib/supabase/panne'
 import { configDepuisEnv } from '@/lib/socrate/llm'
 import type { DerniersRecoursJP } from '@/lib/socrate/engine'
 import type { LLM } from '@/lib/socrate/llm'
@@ -24,9 +26,10 @@ export function anthropic(budgetMs: number): LLM {
   return { messages: { create: async p => {
     const reste = fin - Date.now()
     if (reste < 1000) throw new Error('temps de la requête épuisé')
-    const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) })
-    await noterDepense(p.model, r)
-    return r
+    const appel = (async () => { const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) }); await noterDepense(p.model, r); return r })()
+    // Un arrêt de sécurité répond sans attendre Socrate : Vercel garde la fonction ouverte jusqu'à ce que cet appel soit compté.
+    try { after(() => appel.catch(() => {})) } catch { /* hors d'une requête : tests */ }
+    return appel
   } } }
 }
 export const config = () => configDepuisEnv()
@@ -36,8 +39,9 @@ export const trouverDilemme = (id: unknown): Dilemme | undefined => (dilemmes as
 
 export async function utilisateur() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  return { supabase, user }
+  const { data: { user }, error } = await supabase.auth.getUser()
+  // refus : la réponse à donner quand user est null.
+  return { supabase, user, refus: enPanne(error) ? new Response('Erreur du service', { status: 503 }) : new Response('Non connecté', { status: 401 }) }
 }
 
 /** Décompte quotidien (1 par message de l'élève). Renvoie une Response d'erreur ou null. */

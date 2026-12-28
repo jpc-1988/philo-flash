@@ -6,6 +6,7 @@ import { signer, verifier } from '@/lib/socrate/jeton'
 import { danger } from '@/lib/socrate/detresse'
 import { arreterSeance, detresseSeule, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
 import { PART_GRATUITS, plafondAtteint } from '@/lib/depenses'
+import { alerter } from '@/lib/alertes'
 import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
 import { GRATUITES } from '@/lib/offres'
@@ -13,8 +14,8 @@ import { GRATUITES } from '@/lib/offres'
 export const maxDuration = 120
 
 export async function POST(req: Request) {
-  const { supabase, user } = await utilisateur()
-  if (!user) return new Response('Non connecté', { status: 401 })
+  const { supabase, user, refus } = await utilisateur()
+  if (!user) return refus
   const body = await lireCorps(req)
   const dilemme = trouverDilemme(body?.dilemmeId)
   if (!dilemme) return new Response('Requête invalide', { status: 400 })
@@ -27,6 +28,9 @@ export async function POST(req: Request) {
     if (garde && repris && repris.dilemmeId === dilemme.id && repris.nEleve > 0) {
       return Response.json({ reponse: repris.transcript[repris.transcript.length - 1].texte, messages: messagesDe(repris), jeton: garde, termine: !!repris.fin, fin: repris.fin, plan: planAttendu(repris), reprise: true, ...(enAnglais(repris) ? { dilemme: dilemmeDe(repris, dilemme) } : {}) })
     }
+    // Conversation gardée mais illisible (clé de signature changée) : l'élève apprend qu'elle est perdue, et l'incident est noté.
+    const perdue = !!garde && !repris
+    if (perdue) await alerter('SÉANCE GARDÉE ILLISIBLE : SOCRATE_STATE_SECRET a-t-il changé ?')
     const ferme = await verifierAcces(supabase, dilemme.id, false)
     if (ferme) return ferme
     const { data: droits, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
@@ -36,7 +40,7 @@ export async function POST(req: Request) {
     // Séance en anglais : seulement pour un compte invité (lien remis à un recruteur) qui lit le site en anglais, sur un dilemme traduit.
     const anglais = !!droits?.invite && !!dilemmeAnglais(dilemme.id) && (await langue()) === 'en'
     const etat = ouvrirSeance(user.id, dilemme, anglais)
-    return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false, ...(enAnglais(etat) ? { dilemme: dilemmeDe(etat, dilemme) } : {}) })
+    return Response.json({ reponse: etat.transcript[0].texte, jeton: signer(etat), termine: false, plan: false, ...(perdue ? { perdue } : {}), ...(enAnglais(etat) ? { dilemme: dilemmeDe(etat, dilemme) } : {}) })
   }
 
   const etat = verifier(body.jeton, user.id)
@@ -47,12 +51,12 @@ export async function POST(req: Request) {
   // d'une séance déjà finie permettait de la reprendre au milieu, hors de la limite d'un dilemme par jour.
   const signal = danger(message)
   const ferme = await verifierAcces(supabase, dilemme.id, true)
-  const refus = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
-  const arret = refus ?? (signal === 'certain' ? null : await plafondAtteint())
+  const limite = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
+  const arret = limite ?? (signal === 'certain' ? null : await plafondAtteint())
   // Un élève en danger ne reçoit jamais « reviens demain ». Quelle que soit la limite atteinte, Socrate ne répond plus, mais le classifieur
   // de détresse (presque gratuit) lit encore le message. Au-delà de 40 lectures de plus dans la journée, les mots repérés par le code décident seuls.
   if (arret && signal !== 'certain') {
-    const lire = !refus || !(await consommer(supabase, DAILY_LIMIT + 40))
+    const lire = !limite || !(await consommer(supabase, DAILY_LIMIT + 40))
     if (!(lire ? await detresseSeule(etat, dilemme, message) : signal)) return arret
   }
 
