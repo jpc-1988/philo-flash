@@ -67,13 +67,15 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
 
   const { data: sessions, error } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
   if (error) throw error
+  // Sans plan mais avec une séance commencée : ne pas lui dire qu'il n'a rien fait.
+  const { data: gardee } = sessions?.length ? { data: null } : await supabase.from('seances_en_cours').select('dilemme_id').maybeSingle()
   // Plans rangés par notion (ordre alphabétique, sans l'article), puis du plus récent au plus ancien dans chaque notion.
   const parNotionMap = new Map<string, NonNullable<typeof sessions>>()
   for (const s of sessions ?? []) parNotionMap.set(s.notion, [...(parNotionMap.get(s.notion) ?? []), s])
   const notions = [...parNotionMap.entries()].sort((a, b) => parNotion(a[0], b[0]))
   return (
     <div>{header}
-      {!sessions?.length ? <p className="italic">{t('Tu n’as pas encore exploré de dilemme. Lance-toi !', 'You have not explored a dilemma yet. Go ahead!')}</p> : (
+      {gardee ? <p>{t('Ton premier plan apparaîtra ici quand tu auras terminé ton dilemme en cours.', 'Your first outline will appear here once you finish the dilemma you have started.')} <Link href={`/chat?id=${gardee.dilemme_id}`} className="underline">{t('Reprendre mon dilemme', 'Resume my dilemma')}</Link></p> : !sessions?.length ? <p className="italic">{t('Tu n’as pas encore exploré de dilemme. Lance-toi !', 'You have not explored a dilemma yet. Go ahead!')}</p> : (
         <div id="tous-les-plans" className="flex flex-col gap-8">
           <p className="imprime-seulement titre text-2xl">{t('Mes plans', 'My outlines')}</p>
           <BoutonImprimer cible="tous-les-plans">{t('Imprimer ou enregistrer en PDF tous mes plans', 'Print or save as PDF all my outlines')}</BoutonImprimer>

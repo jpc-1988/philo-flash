@@ -14,7 +14,8 @@ type Dilemme = { id: number; notion: string; texte: string }
 const MESSAGES: Record<string, string> = {
   paiement: 'Tu as utilisé tes dilemmes gratuits.',
   limite_jour: "Tu as un autre dilemme en cours. Termine-le d'abord : il t'attend sur la page d'accueil.",
-  deja_fait: "Tu as déjà fait ce dilemme, ou celui d'aujourd'hui. Tes plans sont dans tes archives.",
+  deja_fait: 'Tu as déjà fait ce dilemme. Ton plan est dans tes archives.',
+  jour_fait: "Tu as déjà fait ton dilemme d'aujourd'hui. Le prochain arrive demain.",
   complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
   plafond_jour: "Philo Flash a atteint son plafond d'utilisation pour aujourd'hui. Reviens demain : une séance commencée est gardée.",
@@ -26,7 +27,8 @@ const MESSAGES: Record<string, string> = {
 const MESSAGES_EN: Record<string, string> = {
   paiement: 'You have used your free dilemmas.',
   limite_jour: 'You have another dilemma in progress. Finish it first: it is waiting on the home page.',
-  deja_fait: 'You have already done this dilemma, or today’s. Your outlines are in your archive.',
+  deja_fait: 'You have already done this dilemma. Your outline is in your archive.',
+  jour_fait: 'You have already done today’s dilemma. The next one comes tomorrow.',
   complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
   limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
   plafond_jour: 'Philo Flash has reached its usage cap for today. Come back tomorrow: a session you have started is kept.',
@@ -158,7 +160,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
           {nonGardee && <p className="note" role="status">{t('Ta séance n’a pas pu être enregistrée. Garde cette page ouverte : si tu la fermes, tes derniers messages seront perdus.', 'Your session could not be saved. Keep this page open: if you close it, your last messages will be lost.')}</p>}
           {error && <p className="vert" role="alert">{error}</p>}
           {code === 'paiement' && <Link href="/tarifs" className={lienFort}>{t('Voir les formules', 'See the plans')}</Link>}
-          {(code === 'deja_fait' || code === 'plan_fait') && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}
+          {(code === 'deja_fait' || code === 'jour_fait' || code === 'plan_fait') && <Link href="/archives" className={lienFort}>{t('Voir mes archives', 'Open my archive')}</Link>}
           {code === 'Non connecté' && <Link href="/login" className={lienFort}>{t('Me reconnecter', 'Sign in again')}</Link>}
           {error && code !== 'plan_fait' && planAttendu && !plan && !planLoading && jeton && (
             <button onClick={() => generatePlan(jeton)} className={lienFort}>{t('Réessayer', 'Try again')}</button>

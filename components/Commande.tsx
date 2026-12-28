@@ -8,7 +8,7 @@ import { useLangue, useT } from '@/components/Langue'
 // Récapitulatif de commande, puis page de paiement Stripe (bac à sable tant que PAIEMENT_REEL vaut false). Sans clé Stripe, les commandes sont fermées.
 type Prix = Record<IdOffre, number>
 const FORMAT = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' } as const
-function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean; prix: Prix }) {
+function Paiement({ stripe, mensuel, actif, prix }: { stripe: boolean; mensuel: boolean; actif: boolean; prix: Prix }) {
   const router = useRouter()
   const offre = trouverOffre(useSearchParams().get('offre'))
   const [majeur, setMajeur] = useState(false)
@@ -17,6 +17,14 @@ function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean
   const [error, setError] = useState('')
   const t = useT(), l = useLangue()
   if (!offre) return <p>{t('Formule inconnue.', 'Unknown plan.')} <Link href="/tarifs" className="underline">{t('Voir les formules', 'See the plans')}</Link></p>
+  // Même règle que le serveur (api/paiement/session) : le seul changement permis avec une formule en cours est du mensuel au pack.
+  if (actif && !(mensuel && offre.id === 'pack')) return (
+    <div className="flex flex-col items-start gap-5">
+      <h1 className="titre text-3xl">{t('Ta commande', 'Your order')}</h1>
+      <p>{t('Tu as déjà une formule en cours : tu n’as rien à commander.', 'You already have a plan running: there is nothing to order.')}</p>
+      <Link href="/compte" className="bouton">{t('Voir ma formule', 'See my plan')}</Link>
+    </div>
+  )
   const x = textesOffre(offre, l)
   // Dit avant de payer : en juin ou en juillet, il ne reste que quelques jours d'accès.
   const jusquA = new Date(finPack()), jours = Math.ceil((jusquA.getTime() - Date.now()) / 86_400_000)
@@ -47,7 +55,7 @@ function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean
       <div className="bloc">
         <p className="titre text-2xl">{x.nom}</p>
         <p>{x.resume}</p>
-        <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {euros(prix[offre.id])} {t('TTC', 'incl. tax')} {x.periode}</p>
+        <p className="titre mt-3 text-xl">{t('Total :', 'Total:')} {euros(prix[offre.id], l)} {t('TTC', 'incl. tax')} {x.periode}</p>
         {offre.id === 'pack' && <p className="mt-1 text-sm">{l === 'en' ? `Access until ${jusquA.toLocaleDateString('en-GB', FORMAT)}, that is ${jours} day${jours > 1 ? 's' : ''} from today.` : `Accès jusqu’au ${jusquA.toLocaleDateString('fr-FR', FORMAT)} inclus, soit ${jours} jour${jours > 1 ? 's' : ''} à partir d’aujourd’hui.`}</p>}
         {offre.id === 'pack' && mensuel && <p className="mt-1 text-sm">{t('Ton abonnement mensuel s’arrête dès ce paiement : plus aucun prélèvement mensuel. Le mois en cours, déjà payé, n’est pas remboursé.', 'Your monthly subscription stops as soon as this payment is made: no further monthly charge. The current month, already paid, is not refunded.')}</p>}
         {offre.id === 'mensuel' && <p className="mt-1 text-sm">{t('Renouvelé chaque mois jusqu’à résiliation. Résiliation en un clic depuis la page Compte.', 'Renewed every month until cancelled. Cancel in one click from the Account page.')}</p>}
@@ -69,4 +77,4 @@ function Paiement({ stripe, mensuel, prix }: { stripe: boolean; mensuel: boolean
   )
 }
 
-export function Commande({ stripe, mensuel = false, prix }: { stripe: boolean; mensuel?: boolean; prix: Prix }) { return <Suspense><Paiement stripe={stripe} mensuel={mensuel} prix={prix} /></Suspense> }
+export function Commande({ stripe, mensuel = false, actif = false, prix }: { stripe: boolean; mensuel?: boolean; actif?: boolean; prix: Prix }) { return <Suspense><Paiement stripe={stripe} mensuel={mensuel} actif={actif} prix={prix} /></Suspense> }

@@ -5,7 +5,7 @@ import { Actualiser } from '@/components/Actualiser'
 import { LogoutButton } from '@/components/LogoutButton'
 import { BoutonReprendre, BoutonResilier, SupprimerCompte } from '@/components/ActionsCompte'
 import { paiementEnAttente, stripe } from '@/lib/paiement-serveur'
-import { GRATUITES, PAIEMENT_REEL, textesOffre, trouverOffre, type EtatAcces } from '@/lib/offres'
+import { euros, GRATUITES, PAIEMENT_REEL, textesOffre, trouverOffre, type EtatAcces } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,7 +54,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}
-            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${pack.en.nom}” (${pack.prix}, one payment)` : `Passer à la formule « ${pack.nom} » (${pack.prix} en une fois)`}</Link>}
+            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${pack.en.nom}” (${euros(pack.centimes, l)}, one payment)` : `Passer à la formule « ${pack.nom} » (${pack.prix} en une fois)`}</Link>}
           </>
         ) : f?.plan === 'mensuel' && f.status === 'impaye' ? (
           <>

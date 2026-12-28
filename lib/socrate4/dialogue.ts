@@ -80,6 +80,16 @@ export function constatDeChangement(texte: string): string | null {
     return CONSTATS.some(r => { const m = r.exec(q); return !!m && !/(?:^|[\s,;:])(?:si|if|whether|est-ce que)\s[^,;:]*$/.test(q.slice(0, m.index)) })
   })?.trim() ?? null
 }
+const TROISIEME_PERSONNE: RegExp[] = [
+  /(?<!\p{L})sa (?:thèse|réponse|position|idée|opinion|première (?:thèse|réponse|position|idée|opinion)) (?:de départ|du départ|du début|initiale|finale)(?!\p{L})/iu,
+  /\b(?:his|her|their) (?:first|initial|original|starting|final) (?:answer|thesis|position|view|idea)\b/i,
+]
+/** Repère un message où Socrate parle de l'élève au lieu de lui parler (« Sa thèse de départ a été mise à l'épreuve ») : une note de travail passée dans la réponse. */
+export function parleDeLui(texte: string): string | null {
+  const hors = texte.replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, '…')
+  for (const r of TROISIEME_PERSONNE) { const m = r.exec(hors); if (m) return m[0] }
+  return null
+}
 /** Contrôles légers de forme. Renvoie une remarque pour une unique réécriture, ou null. */
 function defautDeForme(s: Sortie): string | null {
   if (!s.reponse.trim()) return 'Ton message était vide.'
@@ -153,7 +163,9 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     return phrase ? `Ton message constate à la place de l'élève que sa réponse a changé (« ${phrase} »). C'est à lui de s'en rendre compte : retire ce constat, sans le remplacer par un autre commentaire sur son parcours, et garde le reste du message et la même question.` : null
   }
   const forme = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
-  const defaut = [forme, s && constate(s)].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
+  const note = s && parleDeLui(s.reponse)
+  const adresse = note ? `Ton message parle de l'élève à la troisième personne (« ${note} ») : c'est une note de travail, pas un message. Adresse-toi à lui, ne résume pas ce qu'il a trouvé, et ne pose qu'une question. Si tu parlais d'un philosophe ou d'un personnage, nomme-le.` : null
+  const defaut = [forme, s && constate(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
