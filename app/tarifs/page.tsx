@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { traduction } from '@/lib/langue-serveur'
-import { GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
+import { euros, GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, textesOffre } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic' // le prix dépend de la date : jamais de page figée à la construction
 
-export const metadata = { title: 'Formules — Philo Flash' }
+export const generateMetadata = async () => ({ title: `${(await traduction()).t('Formules', 'Plans')} — Philo Flash` })
 
 export default async function Tarifs() {
   const { l, t } = await traduction()
@@ -14,7 +14,7 @@ export default async function Tarifs() {
       <h1 className="titre text-4xl">{t('Formules', 'Plans')}</h1>
       {!PAIEMENT_REEL && (
         <p className="marge-grise note">
-          <b>{t('Mode test.', 'Test mode.')}</b> {t('Philo Flash n’est pas encore commercialisé : le parcours d’achat fonctionne de bout en bout, mais aucun paiement n’est demandé ni encaissé.', 'Philo Flash is not on sale yet: the purchase flow works end to end, but no payment is requested or collected.')}
+          <b>{t('Mode test.', 'Test mode.')}</b> {t('Philo Flash n’est pas encore commercialisé : le parcours d’achat fonctionne de bout en bout avec une carte de test, sans qu’aucune vraie carte ne soit débitée.', 'Philo Flash is not on sale yet: the purchase flow works end to end with a test card, and no real card is charged.')}
         </p>
       )}
       <div className="bloc">
@@ -25,7 +25,7 @@ export default async function Tarifs() {
         const x = textesOffre(o, l)
         return (
           <div key={o.id} className="bloc">
-            <p className="titre text-2xl">{x.nom} <span className="note block">{o.prix} {x.periode}</span></p>
+            <p className="titre text-2xl">{x.nom} <span className="note block">{euros(o.centimes, l)} {x.periode}</span></p>
             <p className="mt-1">{x.resume}</p>
             <ul className="mt-2 list-disc pl-5 text-sm">{x.details.map(d => <li key={d}>{d}</li>)}</ul>
             <Link href={`/paiement?offre=${o.id}`} className="bouton mt-5">{t('Choisir', 'Choose')} {x.nom}</Link>

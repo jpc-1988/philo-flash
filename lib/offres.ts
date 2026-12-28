@@ -33,8 +33,8 @@ export function centimesDe(id: IdOffre, maintenant = new Date()): number {
   const passes = PALIERS[id].filter(p => rang(p.du) <= jour).sort((a, b) => rang(a.du).localeCompare(rang(b.du)))
   return (passes.at(-1) ?? PALIERS[id][0]).centimes
 }
-/** « 4,99 € » */
-export const euros = (centimes: number) => `${(centimes / 100).toFixed(2).replace('.', ',')} €`
+/** « 4,99 € », ou « €4.99 » en anglais */
+export const euros = (centimes: number, l: Langue = 'fr') => l === 'en' ? `€${(centimes / 100).toFixed(2)}` : `${(centimes / 100).toFixed(2).replace('.', ',')} €`
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 /** Les paliers d'une formule en toutes lettres, pour les conditions de vente : « 24,99 € du 16 juillet au 31 janvier, puis … ». */
 export function paliersEnClair(id: IdOffre): string {

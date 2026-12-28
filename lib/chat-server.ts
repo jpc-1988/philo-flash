@@ -61,6 +61,12 @@ type Supa = Awaited<ReturnType<typeof createClient>>
 export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer: boolean): Promise<Response | null> {
   const { data, error } = await supabase.rpc('ouvrir_seance', { p_dilemme_id: dilemmeId, p_gratuites: GRATUITES, p_consommer: consommer })
   if (error) { console.error('ouvrir_seance', error); return new Response('Erreur du service', { status: 500 }) }
+  if (data === 'deja_fait') {
+    // La base répond la même chose pour ce dilemme-ci déjà terminé et pour un autre dilemme terminé aujourd'hui : on dit à l'élève lequel des deux.
+    const { data: etat } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+    const faits = (etat as EtatAcces | null)?.faits
+    if (faits && !faits.includes(dilemmeId)) return new Response('jour_fait', { status: 429 })
+  }
   return data === 'ok' ? null : new Response(String(data), { status: data === 'paiement' ? 402 : 429 })
 }
 

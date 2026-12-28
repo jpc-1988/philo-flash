@@ -13,5 +13,5 @@ export default async function PaiementPage() {
   const mensuel = !!etat?.acces && etat.formule?.plan === 'mensuel'
   // Le prix affiché vient du serveur, à l'heure du serveur : le formulaire le renvoie avec la commande, qui est refusée s'il a changé entre-temps.
   const prix = { mensuel: centimesDe('mensuel'), pack: centimesDe('pack') }
-  return <Commande stripe={Boolean(process.env.STRIPE_SECRET_KEY)} mensuel={mensuel} prix={prix} />
+  return <Commande stripe={Boolean(process.env.STRIPE_SECRET_KEY)} mensuel={mensuel} actif={!!etat?.acces && !etat.invite} prix={prix} />
 }

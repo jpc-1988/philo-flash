@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import dilemmes from '../data/dilemmes.json'
 import anglais from '../data/dilemmes-en.json'
 import { dilemmePour } from '../lib/getDilemmeduJour'
+import { euros } from '../lib/offres'
 
 test('données : identifiants uniques, traductions rattachées', () => {
   const ids = dilemmes.map(d => d.id)
@@ -26,4 +27,8 @@ test('le nombre de dilemmes annoncé aux acheteurs est le vrai', async () => {
   const { NB_DILEMMES } = await import('../lib/offres')
   const { readFileSync } = await import('node:fs')
   assert.equal(JSON.parse(readFileSync('data/dilemmes.json', 'utf8')).length, NB_DILEMMES)
+})
+
+test('prix écrits à la française ou à l’anglaise', () => {
+  assert.equal(euros(499), '4,99 €'); assert.equal(euros(2499, 'en'), '€24.99')
 })
