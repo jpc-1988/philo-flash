@@ -30,3 +30,41 @@ test('Socrate réécrit une fois ce message avant qu’il parte', async () => {
   assert.equal(r.reponse, 'Te souviens-tu de ta toute première réponse ?')
   assert.equal(envois.length, 2); assert.match(envois[1], /troisième personne/)
 })
+
+// 29 décembre 2026 : le seul « philosophe » de la séance était Eschyle.
+const ouvrirBilan = async (dejaVu: string, langue?: 'en', precedent = 'Un auteur a dit cela.') => {
+  const envois: string[] = []
+  const llm = { messages: { create: async (p: unknown) => {
+    const corps = JSON.stringify(p), classement = corps.includes('etiquette')
+    if (!classement) envois.push(corps)
+    const s = envois.length === 1 ? { reponse: 'Te souviens-tu de ta toute première réponse ?', moment: 'bilan', auteur: '' } : { reponse: 'Locke pensait que la mémoire fait la personne. Autrement dit, tu es ce dont tu te souviens. Qu’en gardes-tu ?', moment: 'reponse_finale', auteur: 'John Locke' }
+    const contenu = classement ? { etiquette: 'a_cote', extrait: 'x', detresse: false, souffrance: false } : { ...s, apport: 'aucun', seance_terminee: false }
+    return { stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify(contenu) }] }
+  } } } as unknown as LLM
+  const role = { model: 'x' } as never
+  const cfg = { dialogue: role, plan: role, v3: new Proxy({}, { get: () => role }) } as unknown as Config4
+  const etat: Etat4 = { v: 4, userId: 'u', dilemmeId: 110, transcript: [{ role: 'socrate', texte: precedent, auteur: dejaVu }], nEleve: 10, moment: 'reponse_finale', fin: null, ...(langue ? { langue } : {}) }
+  const r = await tour4(llm, cfg, { id: 110, notion: 'Le bonheur', texte: 'Le ferais-tu ?' } as never, etat, 'Non, je le garderais.')
+  return { r, envois }
+}
+
+test('un poète ou un auteur hors programme ne dispense pas de rencontrer un philosophe', async () => {
+  for (const nom of ['Eschyle', 'Camus', '']) {
+    const { r, envois } = await ouvrirBilan(nom)
+    assert.equal(envois.length, 2, nom)
+    assert.match(envois[0], /Aucun philosophe du programme/); assert.match(envois[1], /liste du programme/)
+    assert.equal(r.etat.moment, 'reponse_finale'); assert.equal(r.etat.transcript.at(-1)?.auteur, 'John Locke')
+  }
+})
+
+test('un philosophe du programme suffit, et en anglais tout auteur compte', async () => {
+  for (const nom of ['Locke', 'Karl Marx', 'saint Augustin', 'Kant et Mill', 'Platon (Socrate)']) assert.equal((await ouvrirBilan(nom)).envois.length, 1, nom)
+  assert.equal((await ouvrirBilan('Nozick', 'en')).envois.length, 1)
+  assert.equal((await ouvrirBilan('', 'en')).envois.length, 2)
+})
+
+test('le philosophe manquant est demandé même quand le message a un autre défaut', async () => {
+  const { r, envois } = await ouvrirBilan('Eschyle', undefined, 'Te souviens-tu de ta rupture ?')
+  assert.match(envois[1], /commence comme le précédent/); assert.match(envois[1], /liste du programme/)
+  assert.equal(r.etat.transcript.at(-1)?.auteur, 'John Locke')
+})
