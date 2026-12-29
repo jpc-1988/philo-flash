@@ -1,4 +1,5 @@
 // Un tour de dialogue de Socrate v4 : un appel au modèle guidé par les principes, plus la sécurité (détresse) tenue par le code.
+import { resoudreAuteur } from '../socrate/auteurs'
 import { danger } from '../socrate/detresse'
 import { classer, nouvelleSeance as nouvelleSeanceV3 } from '../socrate/engine'
 import { appelJSON, schemaStrict, type Config, type Journal, type LLM, type RoleConfig } from '../socrate/llm'
@@ -21,6 +22,10 @@ export function nouvelleSeance4(userId: string, dilemme: Dilemme, langue?: 'en')
 
 export const transcriptTexte = (lignes: Ligne4[]) => lignes.map(l => `${l.role === 'eleve' ? 'ÉLÈVE' : 'SOCRATE'} : ${l.texte}`).join('\n\n')
 
+/** Vrai si Socrate a déjà présenté un philosophe du programme. Un poète ou un auteur hors programme ne compte pas ; en anglais, pour des visiteurs qui ne passent pas le bac, tout auteur compte. */
+const compte = (nom: string | null | undefined, langue?: 'en') => !!nom?.trim() && (langue === 'en' || nom.split(/[,;/(]| et /).some(n => !!resoudreAuteur(n)))
+export const philosopheRencontre = (etat: Etat4) => etat.transcript.some(l => l.role === 'socrate' && compte(l.auteur, etat.langue))
+
 /** Repère d'allure donné à Socrate : où en est la séance, et quand apporter davantage. Une indication, pas une étape imposée. */
 export function repere(etat: Etat4): string {
   const n = etat.nEleve, m = etat.moment
@@ -29,7 +34,7 @@ export function repere(etat: Etat4): string {
   if (m === 'difficulte' && n >= 8) lignes.push("La séance est avancée : s'il ne trouve pas, apporte toi-même un cas ou l'objection, puis demande-lui ce qu'elle change à sa réponse.")
   if (m !== 'bilan' && n >= 12) lignes.push("Le quart d'heure est passé : conduis-le maintenant vers sa réponse finale, en apportant une piste à discuter si nécessaire.")
   if (m !== 'bilan' && n >= 18) lignes.push('La séance est longue : obtiens sa réponse finale dans ce message ou le suivant, puis passe au bilan.')
-  if (m !== 'bilan' && n >= 4 && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)) lignes.push("Aucun philosophe n'a encore été présenté dans cette séance : il en faut un avant le bilan. S'il en a cité un lui-même, discute celui-là ; sinon, présente celui qui prolonge ou contredit son idée.")
+  if (m !== 'bilan' && n >= 4 && !philosopheRencontre(etat)) lignes.push(`Aucun philosophe${etat.langue === 'en' ? '' : ' du programme'} n'a encore été présenté dans cette séance : il en faut un avant le bilan. S'il en a cité un lui-même${etat.langue === 'en' ? '' : ' et qu’il est dans la liste'}, discute celui-là ; sinon, présente celui qui prolonge ou contredit son idée.`)
   const dernier = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
   if (dernier && debut(dernier).length) lignes.push(`Ton message précédent commençait par « ${dernier.trim().split(/\s+/).slice(0, 3).join(' ')}… » : commence celui-ci autrement${debut(dernier)[0] === 'tu' ? ', pas par « Tu »' : debut(dernier)[0] === 'you' ? ', pas par « You »' : ''} (par le cas, par l'objection, par l'auteur, ou directement par la question).`)
   if (m === 'bilan') lignes.push('Tu es dans le bilan : continue dans l’ordre des trois questions, une par message, puis conclus.')
@@ -154,7 +159,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
 
   let s = premier
   // Chaque séance fait rencontrer au moins un philosophe : le bilan ne s'ouvre pas avant (une seule relance, pour ne pas boucler).
-  const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !x.auteur.trim() && !etat.transcript.some(l => l.role === 'socrate' && l.auteur)
+  const sansAuteur = (x: Sortie | null) => !!x && x.moment === 'bilan' && etat.moment !== 'bilan' && !compte(x.auteur, etat.langue) && !philosopheRencontre(etat)
   const precedent = [...etatIn.transcript].reverse().find(l => l.role === 'socrate')?.texte
   const repete = (x: Sortie) => memeOuverture(x.reponse, precedent) ? `Ton message commence comme le précédent (« ${x.reponse.trim().split(/\s+/).slice(0, 3).join(' ')}… »). Garde le même contenu et la même question, mais ouvre-le autrement${debut(x.reponse)[0] === 'tu' ? ', sans commencer par « Tu »' : debut(x.reponse)[0] === 'you' ? ', sans commencer par « You »' : ''} : entre par le cas, l'objection, l'auteur ou la question.` : null
   // C'est à l'élève de voir que sa réponse a changé : les questions du bilan servent à cela. Une fois le bilan ouvert, Socrate peut reprendre ce que l'élève en dit.
@@ -162,10 +167,11 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     const phrase = etat.moment === 'bilan' ? null : constatDeChangement(x.reponse)
     return phrase ? `Ton message constate à la place de l'élève que sa réponse a changé (« ${phrase} »). C'est à lui de s'en rendre compte : retire ce constat, sans le remplacer par un autre commentaire sur son parcours, et garde le reste du message et la même question.` : null
   }
-  const forme = s ? defautDeForme(s) ?? repete(s) ?? (sansAuteur(s) ? "Tu ouvres le bilan alors qu'aucun philosophe n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un auteur qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité, et demande-lui ce qu'il en garde. Remplis « auteur »." : null) : 'Ton message n’a pas pu être lu.'
+  const forme = s ? defautDeForme(s) ?? repete(s) : 'Ton message n’a pas pu être lu.'
+  const rencontre = s && sansAuteur(s) ? `Tu ouvres le bilan alors qu'aucun philosophe${en ? '' : ' du programme'} n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un philosophe${en ? '' : ' de la liste du programme'} qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité${en ? '' : ' s’il est dans cette liste'}, et demande-lui ce qu'il en garde. Remplis « auteur » et situe la séance à « reponse_finale ».` : null
   const note = s && parleDeLui(s.reponse)
   const adresse = note ? `Ton message parle de l'élève à la troisième personne (« ${note} ») : c'est une note de travail, pas un message. Adresse-toi à lui, ne résume pas ce qu'il a trouvé, et ne pose qu'une question. Si tu parlais d'un philosophe ou d'un personnage, nomme-le.` : null
-  const defaut = [forme, s && constate(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
+  const defaut = [forme, rencontre, s && constate(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
