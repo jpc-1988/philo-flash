@@ -57,8 +57,8 @@ export default async function CGV() {
       <H>10. Garanties légales</H>
       <p>Le client bénéficie de la garantie légale de conformité applicable aux contenus et services numériques, prévue par le code de la consommation, ainsi que de la garantie des vices cachés prévue par le code civil.</p>
 
-      <H>11. Réclamations et médiation</H>
-      <p>Toute réclamation s&apos;adresse d&apos;abord à <Contact />. À défaut d&apos;accord, le client peut saisir gratuitement le médiateur de la consommation&nbsp;: <A>[médiateur à désigner]</A>.</p>
+      <H>11. Réclamations</H>
+      <p>Pour toute question ou réclamation sur le service (accès, séances, plans, résiliation, rétractation), le client écrit à <Contact />.{MARCHAND && <> Pour une question sur un paiement, un reçu, une facture ou un remboursement, il peut aussi s&apos;adresser à Link, par l&apos;intermédiaire de qui la vente est conclue (article 6)&nbsp;: <a href="https://support.link.com/topics/sold-through-link" className="underline">support.link.com</a>. Le reçu envoyé par Link après le paiement indique comment le joindre.</>} Ces démarches sont gratuites et ne privent le client d&apos;aucun des recours prévus par la loi.</p>
 
       <H>12. Données personnelles</H>
       <p>Voir la page <Link href="/legal" className="underline">Mentions légales et confidentialité</Link>.</p>
