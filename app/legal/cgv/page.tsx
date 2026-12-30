@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
-import { GRATUITES, NB_DILEMMES, offres, paliersEnClair } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, paliersEnClair } from '@/lib/offres'
 
-export const metadata = { title: 'Conditions générales de vente (projet) — PhiloDilemme' }
+export const metadata = { title: `Conditions générales de vente${PAIEMENT_REEL ? '' : ' (projet)'} — PhiloDilemme` }
 
 const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
@@ -13,7 +13,7 @@ const TELEPHONE = process.env.NEXT_PUBLIC_VENDEUR_TELEPHONE?.trim()
 const MARCHAND = process.env.STRIPE_MANAGED_PAYMENTS === '1' // même variable que la commande (app/api/paiement/session)
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="titre mt-6 text-2xl">{children}</h2>
 
-// PROJET rédigé sans juriste : à faire relire par un avocat français avant toute vente réelle.
+// Rédigé sans juriste : à faire relire par un avocat français. Le bandeau « projet » disparaît en vente réelle (PAIEMENT_REEL).
 // Les passages surlignés sont à compléter par JP. Points à faire vérifier en priorité : articles 6, 7, 8 et 11.
 export default async function CGV() {
   const [mensuel, pack] = offres()
@@ -22,8 +22,8 @@ export default async function CGV() {
     <main lang="fr" className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/legal" className="lien note">← Mentions légales</Link>
       <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
-      {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
-      <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test&nbsp;: aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+      {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are published in French only.{!PAIEMENT_REEL && ' They are a draft and will apply only when the service goes on sale.'}</p>}
+      {!PAIEMENT_REEL && <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test&nbsp;: aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>}
 
       <H>1. Vendeur</H>
       <p>Jean-Philippe Chemineau, entrepreneur individuel, {ADRESSE || <A>[adresse postale]</A>}{ADRESSE ? '' : ', États-Unis'}. Contact&nbsp;: <Contact />, {TELEPHONE || <A>[téléphone]</A>}.</p>
