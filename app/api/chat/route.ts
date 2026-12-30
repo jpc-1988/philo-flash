@@ -1,11 +1,11 @@
 // Un tour de dialogue. Sans jeton : ouvre la séance (texte fixe, aucun appel au modèle) ou reprend celle du jour.
 // Avec jeton + message : un tour de Socrate (lib/seance-serveur.ts). Réponse JSON, sans streaming :
 // le code contrôle la réponse de Socrate avant de l'afficher.
-import { clorePourArret, consommer, DAILY_LIMIT, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
+import { clorePourArret, compteGratuit, consommer, DAILY_LIMIT, garderSeance, lireCorps, MAX_CHARS, oublierSeance, seanceGardee, trouverDilemme, utilisateur, verifierAcces } from '@/lib/chat-server'
 import { signer, verifier } from '@/lib/socrate/jeton'
 import { danger } from '@/lib/socrate/detresse'
 import { arreterSeance, detresseSeule, dilemmeDe, enAnglais, jouerTour, messagesDe, ouvrirSeance, planAttendu } from '@/lib/seance-serveur'
-import { PART_GRATUITS, plafondAtteint } from '@/lib/depenses'
+import { gratuitsEnPause } from '@/lib/depenses'
 import { alerter } from '@/lib/alertes'
 import { langue } from '@/lib/langue-serveur'
 import { dilemmeAnglais } from '@/lib/socrate4/anglais'
@@ -35,8 +35,9 @@ export async function POST(req: Request) {
     if (ferme) return ferme
     const { data: droits, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
     if (error) { console.error('etat_acces', error); return new Response('Erreur du service', { status: 500 }) }
-    const plafond = await plafondAtteint(droits?.acces && !droits.invite ? 1 : PART_GRATUITS)
-    if (plafond) return plafond
+    // Arrêt d'urgence : seulement ici, à l'ouverture. Un abonné n'est jamais bloqué, une séance commencée va jusqu'au bout.
+    const pause = droits?.acces && !droits.invite ? null : await gratuitsEnPause()
+    if (pause) return pause
     // Séance en anglais : seulement pour un compte invité (lien remis à un recruteur) qui lit le site en anglais, sur un dilemme traduit.
     const anglais = !!droits?.invite && !!dilemmeAnglais(dilemme.id) && (await langue()) === 'en'
     const etat = ouvrirSeance(user.id, dilemme, anglais)
@@ -51,17 +52,17 @@ export async function POST(req: Request) {
   // d'une séance déjà finie permettait de la reprendre au milieu, hors de la limite d'un dilemme par jour.
   const signal = danger(message)
   const ferme = await verifierAcces(supabase, dilemme.id, true)
-  const limite = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
-  const arret = limite ?? (signal === 'certain' ? null : await plafondAtteint())
+  const arret = ferme ?? (signal === 'certain' ? null : await consommer(supabase))
+  const gratuit = signal === 'certain' || await compteGratuit(supabase) // sans effet si le danger est certain : aucun appel au modèle
   // Un élève en danger ne reçoit jamais « reviens demain ». Quelle que soit la limite atteinte, Socrate ne répond plus, mais le classifieur
   // de détresse (presque gratuit) lit encore le message. Au-delà de 40 lectures de plus dans la journée, les mots repérés par le code décident seuls.
   if (arret && signal !== 'certain') {
-    const lire = !limite || !(await consommer(supabase, DAILY_LIMIT + 40))
-    if (!(lire ? await detresseSeule(etat, dilemme, message) : signal)) return arret
+    const lire = !(await consommer(supabase, DAILY_LIMIT + 40))
+    if (!(lire ? await detresseSeule(etat, dilemme, message, gratuit) : signal)) return arret
   }
 
   try {
-    const r = arret || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message)
+    const r = arret || signal === 'certain' ? arreterSeance(etat, message) : await jouerTour(etat, dilemme, message, gratuit)
     const jeton = signer(r.etat)
     if (ferme) return Response.json({ reponse: r.reponse, jeton, termine: true, fin: r.fin, plan: false }) // séance non ouverte : rien à clore
     // Gardée tant qu'elle n'est pas finie, ou tant que son plan reste à produire ; effacée sinon.

@@ -42,7 +42,10 @@ GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`)
 | `ECHO_MODEL`, `ECHO_EFFORT`, `COUT_LEVIERS`, `PLAN_RELECTURE` | v3 seulement : réglages (`lib/socrate/llm.ts`) | — |
 | `NEXT_PUBLIC_VENDEUR_ADRESSE`, `NEXT_PUBLIC_VENDEUR_TELEPHONE` | coordonnées du vendeur dans les CGV | — |
 | `NEXT_PUBLIC_REPRESENTANT_NOM`, `NEXT_PUBLIC_REPRESENTANT_EMAIL` | représentant dans l'UE, après signature du mandat | — |
-| `AI_DAILY_BUDGET_USD`, `AI_MONTHLY_BUDGET_USD` | dépense maximale chez Anthropic, tous comptes réunis, en dollars. À 80 %, un compte gratuit n'ouvre plus de dilemme ; à 100 %, seul le classifieur de détresse est encore appelé. `0` ferme Socrate | `5`, `50` |
+| `ALERTE_DEPENSE_USD` | un email à chaque palier de ce montant dépensé chez Anthropic dans la journée (15 $, 30 $…), tous comptes réunis. `0` : pas d'alerte | `15` |
+| `ARRET_GRATUITS_USD` | dépense du jour des comptes gratuits et invités à partir de laquelle ils ne commencent plus de nouveau dilemme, jusqu'à minuit (Paris). Les séances commencées et les abonnés ne sont jamais bloqués. `0` : aucun nouveau dilemme gratuit | `50` |
+| `RESEND_API_KEY` | clé Resend, pour envoyer ces emails (droit d'envoi seul). Absente : l'alerte est seulement notée dans la table `alertes` | — |
+| `ALERTE_EMAIL` | adresse qui reçoit les alertes | `NEXT_PUBLIC_CONTACT_EMAIL` |
 | `DAILY_MESSAGE_LIMIT` | messages élève par compte et par jour | `60` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | contact affiché dans les mentions légales | — |
 
@@ -51,10 +54,10 @@ GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`)
 ## Remboursements, litiges, dépense
 - Un remboursement, même partiel, ferme l'accès et arrête l'abonnement. Pour un geste commercial qui garde l'accès : dans Stripe, ajouter d'abord au paiement la métadonnée `garder_acces` = `1`, puis rembourser une partie.
 - Une contestation suspend l'accès et arrête l'abonnement ; gagnée, elle rouvre le pack. Une simple demande de renseignements (`warning_…`) ne ferme rien.
-- Incidents à regarder (paiement en double, abonnement sans compte, plafond atteint) : table `alertes`, une ligne par jour et par incident, gardée 12 mois.
+- Incidents à regarder (paiement en double, abonnement sans compte, palier de dépense) : table `alertes`, une ligne par jour et par incident, gardée 12 mois.
   Chaque matin, `.github/workflows/surveillance.yml` lit `/api/sante` (le nombre d'alertes des dernières 48 heures, sans détail) et échoue s'il y en a, ou si le site ou la base ne répond pas : GitHub prévient alors par email. Après 60 jours sans activité dans le dépôt, GitHub suspend cette tâche : la réactiver dans l'onglet Actions.
 - Avant la vente réelle : dans Stripe, Paramètres > Emails clients, activer l'envoi des reçus pour les paiements réussis (abonnements ; le pack le demande déjà dans le code).
-- Dépense par jour : table `depenses_ia` (en millionièmes de dollar).
+- Dépense par jour : table `depenses_ia` (en millionièmes de dollar ; `micros_gratuit` : part des comptes gratuits et invités, comprise dans `micros`). Le site n'a pas de limite mensuelle : c'est celle de la console Anthropic, qui arrête Socrate pour tout le monde.
 - Exempter une adresse de la règle « une offre gratuite par adresse » (comptes d'essai) : `insert into adresses_exemptees select empreinte_adresse('adresse') on conflict do nothing;`
 
 ## Réglages Supabase (hors du code)

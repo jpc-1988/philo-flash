@@ -40,20 +40,20 @@ const BUDGET_TOUR = 100_000, BUDGET_PLAN = 270_000
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
 const NON_LU = 'CLASSIFIEUR DE DÉTRESSE EN PANNE : message lu par les mots-clés seulement'
-export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string) {
+export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string, gratuit: boolean) {
   const r = etat.v === 4
-    ? await tour4(anthropic(BUDGET_TOUR), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
-    : await tour(anthropic(BUDGET_TOUR), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+    ? await tour4(anthropic(BUDGET_TOUR, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
+    : await tour(anthropic(BUDGET_TOUR, gratuit), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
   if ('nonLu' in r && r.nonLu) await alerter(NON_LU)
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
 
 /** Le classifieur de détresse seul (Haiku, environ 0,0003 $), quand Socrate ne peut pas répondre. Si le modèle ne répond pas, classer s'en remet aux mots repérés par le code. */
-export async function detresseSeule(etat: EtatSeance, dilemme: Dilemme, message: string): Promise<boolean> {
+export async function detresseSeule(etat: EtatSeance, dilemme: Dilemme, message: string, gratuit: boolean): Promise<boolean> {
   const seance = nouvelleSeance(etat.userId, dilemme)
   const derniere = [...etat.transcript].reverse().find(l => l.role === 'socrate')?.texte
   if (derniere) seance.transcript = [{ role: 'socrate', texte: derniere, etape: 'p1' }]
-  const c = await classer(anthropic(20_000), config(), dilemme, seance, message, () => {})
+  const c = await classer(anthropic(20_000, gratuit), config(), dilemme, seance, message, () => {})
   if (c.panne) await alerter(NON_LU)
   return c.detresse
 }
@@ -65,8 +65,8 @@ export function arreterSeance(etat: EtatSeance, message: string) {
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: true, fin: 'detresse' as const, plan: false }
 }
 
-export const planDe = (etat: EtatSeance, dilemme: Dilemme): Promise<PlanV3 | null> =>
-  etat.v === 4 ? genererPlan4(anthropic(BUDGET_PLAN), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(BUDGET_PLAN), config(), dilemme, etat)
+export const planDe = (etat: EtatSeance, dilemme: Dilemme, gratuit: boolean): Promise<PlanV3 | null> =>
+  etat.v === 4 ? genererPlan4(anthropic(BUDGET_PLAN, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(BUDGET_PLAN, gratuit), config(), dilemme, etat)
 
 /** Les messages à réafficher quand une séance est reprise. */
 export const messagesDe = (etat: EtatSeance) => etat.transcript.map(l => ({ role: l.role === 'eleve' ? 'user' as const : 'assistant' as const, content: l.texte }))

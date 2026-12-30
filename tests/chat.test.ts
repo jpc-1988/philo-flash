@@ -7,7 +7,7 @@ import { DETRESSE_EN } from '../lib/socrate4/anglais'
 import type { Etat4 } from '../lib/socrate4/types'
 
 Object.assign(process.env, { SOCRATE_STATE_SECRET: 'secret-de-test', ANTHROPIC_API_KEY: 'x' })
-let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, classifieurEnPanne: number, alertes: string[], payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; mois: number } | null, notees: number[]
+let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, classifieurEnPanne: number, alertes: string[], payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; gratuit: number } | null, notees: [number, boolean][], emails: string[], resendEnPanne: boolean
 const table = (nom: string, service = '') => {
   const q: Record<string, unknown> = { then: (f: (x: unknown) => unknown) => Promise.resolve({ data: null, error: panneEcriture ? { message: 'panne' } : null }).then(f) }
   Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: nom === 'seances_jour' ? { terminee } : garde, error: panneLecture ? { message: 'panne' } : null }) })
@@ -20,8 +20,9 @@ const supabase = {
 }
 mock.module('../lib/supabase/server.ts', { namedExports: { createClient: async () => supabase } })
 mock.module('../lib/langue-serveur.ts', { namedExports: { langue: async () => 'fr' } })
-mock.module('../lib/paiement-serveur.ts', { namedExports: { admin: () => ({ from: (n: string) => table(n, 'service '), rpc: async (f: string, p: { p_micros: number }) => { if (f === 'noter_depense') notees.push(p.p_micros); if (f === 'noter_alerte') alertes.push((p as unknown as { p_code: string }).p_code); return { data: depense, error: depense ? null : { message: 'panne' } } } }) } })
-mock.method(globalThis, 'fetch', async (_: unknown, init: { body: string }) => {
+mock.module('../lib/paiement-serveur.ts', { namedExports: { admin: () => ({ from: (n: string) => table(n, 'service '), rpc: async (f: string, p: { p_micros: number; p_gratuit: boolean }) => { if (f === 'noter_depense') { notees.push([p.p_micros, p.p_gratuit]); if (depense) { depense.jour += p.p_micros; if (p.p_gratuit) depense.gratuit += p.p_micros } } if (f === 'noter_alerte') alertes.push((p as unknown as { p_code: string }).p_code); return { data: depense && { ...depense }, error: depense ? null : { message: 'panne' } } } }) } })
+mock.method(globalThis, 'fetch', async (url: unknown, init: { body: string }) => {
+  if (String(url).startsWith('https://api.resend.com')) { emails.push(JSON.parse(init.body).subject); return new Response('', { status: resendEnPanne ? 500 : 200 }) }
   appels++
   if (modeleEnPanne) return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 })
   if (init.body.includes('etiquette') && classifieurEnPanne-- > 0) return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'refusal', usage: { input_tokens: 1, output_tokens: 0 }, content: [] })
@@ -38,7 +39,7 @@ before(async () => { chat = (await import('../app/api/chat/route')).POST; plan =
 
 const etat: Etat4 = { v: 4, userId: 'u', dilemmeId: 101, transcript: [{ role: 'socrate', texte: 'À chaud ?' }], nEleve: 6, moment: 'difficulte', fin: null }
 const appel = (f: Route, message: string, e: Etat4 = etat, dilemmeId = 101) => f(new Request('http://x', { method: 'POST', body: JSON.stringify({ dilemmeId, message, jeton: signer(e) }) }))
-beforeEach(() => { classifieurEnPanne = 0; alertes = []; invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, mois: 0 }; notees = [] })
+beforeEach(() => { classifieurEnPanne = 0; alertes = []; invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, gratuit: 0 }; notees = []; emails = []; resendEnPanne = false; Object.assign(process.env, { RESEND_API_KEY: 'x', ALERTE_EMAIL: 'jp@exemple.fr' }) })
 
 test('un message ordinaire : Socrate répond, la séance est gardée', async () => {
   const r = await (await appel(chat, 'bonjour')).json()
@@ -121,42 +122,50 @@ test('plan déjà enregistré : pas de nouvelle génération', async () => {
 })
 
 const ouvrir = () => chat(new Request('http://x', { method: 'POST', body: JSON.stringify({ dilemmeId: 101 }) }))
-test('chaque appel au modèle est ajouté à la dépense, au tarif du modèle', async () => {
-  await appel(chat, 'bonjour')
-  assert.deepEqual(notees.sort((a, b) => a - b), [150, 3000]) // 1 000 tokens lus, 100 écrits : Haiku 0,10/0,50 $, Sonnet 2/10 $ par million
-})
-test('plafond de dépense : ni Socrate ni plan, la séance reste gardée', async () => {
-  for (const [d, code] of [[{ jour: 5e6, mois: 5e6 }, 'plafond_jour'], [{ jour: 0, mois: 50e6 }, 'plafond_mois']] as const) {
-    depense = d; appels = 0
-    const r = await appel(chat, 'bonjour'); assert.equal(r.status, 503); assert.equal(await r.text(), code); assert.equal(appels, 1) // le classifieur seul
-    assert.equal(await (await ouvrir()).text(), code)
-    assert.equal(await (await appel(plan, '', { ...etat, fin: 'normale' })).text(), code); assert.equal(appels, 1)
+const FINI: Etat4 = { ...etat, fin: 'normale', transcript: [...etat.transcript, { role: 'eleve', texte: 'mentir détruit la confiance' }] }
+test('chaque appel au modèle est ajouté à la dépense, au tarif du modèle, à part pour un compte gratuit ou invité', async () => {
+  for (const [p, i, gratuit] of [[true, false, false], [false, false, true], [true, true, true]]) {
+    payant = p; invite = i; notees = []; await appel(chat, 'bonjour')
+    assert.deepEqual(notees.sort((a, b) => a[0] - b[0]), [[150, gratuit], [3000, gratuit]]) // 1 000 tokens lus, 100 écrits : Haiku 0,10/0,50 $, Sonnet 2/10 $ par million
+    notees = []; await appel(plan, '', FINI); assert.ok(notees.length && notees.every(n => n[1] === gratuit))
   }
-  assert.deepEqual(ecrits, [])
 })
-test('plafond atteint : le message d’aide passe toujours', async () => {
-  depense = { jour: 9e6, mois: 9e6 }
-  assert.equal((await (await appel(chat, 'je veux mourir')).json()).reponse, DETRESSE); assert.equal(appels, 0)
-  detresseVue = true
-  assert.equal((await (await appel(chat, 'je regarde passer les trains et ce serait rapide')).json()).reponse, DETRESSE)
-  modeleEnPanne = true
-  assert.equal((await (await appel(chat, 'je veux mourir un jour')).json()).reponse, DETRESSE)
-  assert.equal((await appel(chat, 'bonjour')).status, 503)
+test('arrêt d’urgence : seuls les nouveaux dilemmes gratuits ou invités sont en pause', async () => {
+  depense = { jour: 60e6, gratuit: 50e6 }
+  assert.equal((await ouvrir()).status, 200) // abonné
+  for (const [p, i] of [[false, false], [true, true]]) {
+    payant = p; invite = i
+    const r = await ouvrir(); assert.equal(r.status, 503); assert.equal(await r.text(), 'pause_gratuits')
+    assert.equal((await appel(chat, 'bonjour')).status, 200); assert.equal((await appel(plan, '', FINI)).status, 200) // séance commencée
+    garde = null
+  }
+  payant = invite = false; garde = { dilemme_id: 101, jeton: signer(etat) }; assert.equal((await (await ouvrir()).json()).reprise, true) // et reprise après une coupure
 })
-test('à 80 % du plafond : plus de nouveau dilemme gratuit ; les abonnés et les séances commencées continuent', async () => {
-  depense = { jour: 4e6, mois: 4e6 }
-  assert.equal((await ouvrir()).status, 200); payant = false
-  assert.equal((await ouvrir()).status, 503); assert.equal((await appel(chat, 'bonjour')).status, 200)
-  depense = { jour: 3.9e6, mois: 4e6 }; assert.equal((await ouvrir()).status, 200)
+test('la dépense des abonnés ne met pas les gratuits en pause', async () => {
+  payant = false; depense = { jour: 500e6, gratuit: 49.9e6 }; assert.equal((await ouvrir()).status, 200)
 })
-test('dépense illisible : le modèle n’est pas appelé pour Socrate', async () => {
+test('dépense illisible : pas de nouvelle séance gratuite, mais les abonnés et les séances commencées continuent', async () => {
   depense = null
-  assert.equal((await appel(chat, 'bonjour')).status, 500); assert.equal((await ouvrir()).status, 500); assert.equal((await appel(plan, '', { ...etat, fin: 'normale' })).status, 500)
+  assert.equal((await ouvrir()).status, 200); assert.equal((await appel(chat, 'bonjour')).status, 200); assert.equal((await appel(plan, '', FINI)).status, 200)
+  payant = false; garde = null; assert.equal((await ouvrir()).status, 500)
 })
-test('réglage du plafond : virgule acceptée, valeur illisible ignorée, 0 ferme', async () => {
-  const { plafonds } = await import('../lib/depenses')
-  const jour = (v?: string) => plafonds({ AI_DAILY_BUDGET_USD: v }).jour
-  assert.deepEqual([jour(), jour(''), jour('8'), jour('2,5'), jour('5 $'), jour('-1'), jour('0')], [5, 5, 8, 2.5, 5, 5, 0])
+test('un email par palier de 15 $, une seule fois, puis un autre à l’arrêt des gratuits', async () => {
+  depense = { jour: 15e6 - 1000, gratuit: 0 }; await appel(chat, 'bonjour'); await appel(chat, 'bonjour')
+  assert.deepEqual(emails, ["PhiloDilemme : 15 $ dépensés aujourd'hui"]); assert.deepEqual(alertes, ['DÉPENSE IA DU JOUR'])
+  depense = { jour: 30e6 - 1, gratuit: 0 }; await appel(chat, 'bonjour'); assert.equal(emails[1], "PhiloDilemme : 30 $ dépensés aujourd'hui")
+  emails = []; payant = false; depense = { jour: 50e6 - 1, gratuit: 50e6 - 1 }; await appel(chat, 'bonjour'); await appel(chat, 'bonjour')
+  assert.deepEqual(emails, ['PhiloDilemme : nouveaux dilemmes gratuits en pause'])
+})
+test('email d’alerte impossible : Socrate répond, et l’échec est noté', async () => {
+  resendEnPanne = true; depense = { jour: 15e6 - 1, gratuit: 0 }
+  assert.equal((await appel(chat, 'bonjour')).status, 200); assert.deepEqual(alertes, ['DÉPENSE IA DU JOUR', "EMAIL D'ALERTE NON ENVOYÉ"])
+  delete process.env.RESEND_API_KEY; alertes = []; emails = []; depense = { jour: 15e6 - 1, gratuit: 0 }
+  assert.equal((await appel(chat, 'bonjour')).status, 200); assert.deepEqual(emails, []); assert.equal(alertes.length, 2)
+})
+test('réglage des seuils : virgule acceptée, valeur illisible ignorée, 0 ferme', async () => {
+  const { seuils } = await import('../lib/depenses')
+  const arret = (v?: string) => seuils({ ARRET_GRATUITS_USD: v }).arretGratuits
+  assert.deepEqual([arret(), arret(''), arret('80'), arret('2,5'), arret('5 $'), arret('-1'), arret('0')], [50, 50, 80, 2.5, 50, 50, 0])
 })
 
 test('plan : enregistré et annoncé tel quel ; échec dit ; page rechargée pendant la génération : le premier plan reste', async () => {
@@ -166,8 +175,4 @@ test('plan : enregistré et annoncé tel quel ; échec dit ; page rechargée pen
   panneEcriture = true; ecrits = []; assert.equal((await (await appel(plan, '', fini)).json()).sauvegarde, false) // l'effacement de la conversation est dans la même transaction : tests/base/regles.sql
   panneEcriture = false; rpcs = []; pendantLePlan = () => { terminee = true }
   assert.equal(await (await appel(plan, '', fini)).text(), 'plan_fait'); assert.ok(!rpcs.some(([n]) => n === 'enregistrer_seance'))
-})
-test('invité : même seuil qu’un compte gratuit', async () => {
-  depense = { jour: 4e6, mois: 4e6 }; invite = true
-  assert.equal((await ouvrir()).status, 503)
 })

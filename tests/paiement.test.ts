@@ -266,5 +266,5 @@ test('ce qui est envoyé à Stripe : résiliation à l’échéance, reprise, co
   assert.equal(commandes[0].client_reference_id, 'u'); assert.deepEqual(commandes[0].metadata, { user_id: 'u', plan: 'mensuel' }); assert.deepEqual(commandes[0].subscription_data.metadata, commandes[0].metadata); assert.equal(commandes[0].mode, 'subscription'); assert.ok(Math.abs(commandes[0].expires_at - Date.now() / 1000 - 3600) < 5)
   anonyme = true; assert.equal((await acheter()).status, 403); anonyme = false
   etat = { data: { acces: false, invite: true }, error: null }; assert.equal((await acheter()).status, 403)
-  etat = { data: { acces: false, jour: 5e6, mois: 5e6 }, error: null }; assert.equal((await acheter()).status, 503); assert.equal(commandes.length, 1)
+  assert.equal(commandes.length, 1)
 })

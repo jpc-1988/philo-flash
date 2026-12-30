@@ -1,5 +1,4 @@
-import { consommer, lireCorps, planDejaFait, trouverDilemme, utilisateur } from '@/lib/chat-server'
-import { plafondAtteint } from '@/lib/depenses'
+import { compteGratuit, consommer, lireCorps, planDejaFait, trouverDilemme, utilisateur } from '@/lib/chat-server'
 import { dilemmeDe, planAttendu, planDe } from '@/lib/seance-serveur'
 import { verifier } from '@/lib/socrate/jeton'
 
@@ -13,10 +12,10 @@ export async function POST(req: Request) {
   const etat = verifier(body?.jeton, user.id)
   if (!dilemme || !etat || etat.dilemmeId !== dilemme.id || !planAttendu(etat)) return new Response('Requête invalide', { status: 400 })
   if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })
-  const limite = await plafondAtteint() ?? await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
+  const limite = await consommer(supabase) // le plan compte pour un message : évite les régénérations en boucle
   if (limite) return limite
   try {
-    const plan = await planDe(etat, dilemme)
+    const plan = await planDe(etat, dilemme, await compteGratuit(supabase))
     if (!plan) return new Response('Plan indisponible', { status: 502 })
     // Page rechargée pendant la génération : le premier plan est déjà enregistré, celui-ci ne le remplacera pas.
     if (await planDejaFait(supabase, dilemme.id)) return new Response('plan_fait', { status: 409 })

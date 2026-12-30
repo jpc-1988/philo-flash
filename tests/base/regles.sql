@@ -160,9 +160,10 @@ select pg_temp.verifier('messages comptés au jour de Paris', (select string_agg
 delete from auth.users where email is not null;
 
 -- Dépense : par jour et par mois de Paris, écrite par le serveur seul.
-set role service_role; select public.noter_depense(1500000); select public.noter_depense(500000); reset role;
+set role service_role; select public.noter_depense(1500000);
+select pg_temp.verifier('dépense gratuite comptée à part, totaux rendus après l''ajout', public.noter_depense(500000, true)::text, '{"jour": 2000000, "gratuit": 500000}'); reset role;
 insert into depenses_ia values (date_trunc('month', jour_paris())::date - 1, 9000000);
-set role service_role; select pg_temp.verifier('dépense du jour et du mois', public.depenses()::text, '{"jour": 2000000, "mois": 2000000}'); reset role;
+set role service_role; select pg_temp.verifier('dépense du jour et du mois', public.depenses()::text, '{"jour": 2000000, "mois": 2000000, "gratuit": 500000}'); reset role;
 insert into depenses_ia select jour_paris() + n, 1 from unnest(array[-1, 1]) n on conflict do nothing;
 select pg_temp.verifier('dépense du jour seul', public.depenses() ->> 'jour', '2000000');
 

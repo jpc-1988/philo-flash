@@ -18,15 +18,15 @@ export const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 60) // mess
 /**
  * Client du modèle, avec un temps total pour toute la requête (réessais compris). Il doit rester sous le maxDuration de la route :
  * au-delà, Vercel coupe la fonction et l'élève perd aussi ce qui était déjà écrit. Ici, l'appel échoue et le code garde sa première version.
- * Chaque réponse est ajoutée à la dépense du jour (lib/depenses.ts).
+ * Chaque réponse est ajoutée à la dépense du jour (lib/depenses.ts) ; gratuit : compte gratuit ou invité, compté à part.
  */
-export function anthropic(budgetMs: number): LLM {
+export function anthropic(budgetMs: number, gratuit: boolean): LLM {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
   const fin = Date.now() + budgetMs
   return { messages: { create: async p => {
     const reste = fin - Date.now()
     if (reste < 1000) throw new Error('temps de la requête épuisé')
-    const appel = (async () => { const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) }); await noterDepense(p.model, r); return r })()
+    const appel = (async () => { const r = await client.messages.create(p, { signal: AbortSignal.timeout(reste) }); await noterDepense(p.model, r, gratuit); return r })()
     // Un arrêt de sécurité répond sans attendre Socrate : Vercel garde la fonction ouverte jusqu'à ce que cet appel soit compté.
     try { after(() => appel.catch(() => {})) } catch { /* hors d'une requête : tests */ }
     return appel
@@ -68,6 +68,13 @@ export async function verifierAcces(supabase: Supa, dilemmeId: number, consommer
     if (faits && !faits.includes(dilemmeId)) return new Response('jour_fait', { status: 429 })
   }
   return data === 'ok' ? null : new Response(String(data), { status: data === 'paiement' ? 402 : 429 })
+}
+
+/** Compte sans formule payée : gratuit ou invité. Sert à ranger la dépense ; dans le doute, elle compte comme gratuite. */
+export async function compteGratuit(supabase: Supa): Promise<boolean> {
+  const { data, error } = await supabase.rpc('etat_acces', { p_gratuites: GRATUITES })
+  if (error) console.error('etat_acces', error)
+  return !data?.acces || !!data.invite
 }
 
 // ───────── Reprise d'une séance interrompue (table seances_en_cours, migration 0005) ─────────
