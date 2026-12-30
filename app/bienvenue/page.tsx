@@ -5,6 +5,7 @@ import { traduction } from '@/lib/langue-serveur'
 import { GRATUITES } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
+export const metadata = { alternates: { canonical: '/' } } // cette page est celle qu'on voit sur /
 
 // Page de présentation, affichée sur / aux visiteurs non connectés (voir middleware.ts).
 export default async function Bienvenue() {

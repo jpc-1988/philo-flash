@@ -14,4 +14,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: curl -sS --fail-with-body --retry 3 --retry-delay 20 https://philo-flash.vercel.app/api/sante
+      - run: curl -sS --fail-with-body --retry 3 --retry-delay 20 https://philodilemme.com/api/sante
