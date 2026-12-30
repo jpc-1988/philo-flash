@@ -36,7 +36,7 @@ export default async function HomePage() {
 
   if (!d) return (
     <div className="marge">
-      <p className="enseigne mb-5">Philo Flash</p>
+      <p className="enseigne mb-5">PhiloDilemme</p>
       <h1 className="titre text-[1.7rem]">{t('Tu as traité tous les dilemmes.', 'You have worked through every dilemma.')}</h1>
       <p className="mt-4">{t('Tes plans et tes fiches t’attendent dans tes archives.', 'Your outlines and author notes are waiting in your archive.')}</p>
       <Link href="/archives" className="bouton mt-4">{t('Ouvrir mes archives', 'Open my archive')}</Link>
@@ -45,7 +45,7 @@ export default async function HomePage() {
 
   return (
     <div className="marge">
-      <p className="enseigne mb-5">Philo Flash</p>
+      <p className="enseigne mb-5">PhiloDilemme</p>
       <div lang={en ? 'en' : 'fr'}><TitreDilemme texte={(en ?? d).texte} /></div>
       <div className="mt-6">
         {fait ? (

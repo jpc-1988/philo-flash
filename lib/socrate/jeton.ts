@@ -11,6 +11,7 @@ function cle(): Buffer {
   if (s) return Buffer.from(s)
   const k = process.env.ANTHROPIC_API_KEY
   if (!k) throw new Error('SOCRATE_STATE_SECRET ou ANTHROPIC_API_KEY requis pour signer la séance')
+  // « philo-flash » est l’ancien nom du site : à garder, le changer rendrait illisibles les conversations en cours.
   return createHash('sha256').update(`philo-flash:etat:${k}`).digest()
 }
 

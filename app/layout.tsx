@@ -9,7 +9,7 @@ const newsreader = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'],
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Philo Flash',
+    title: 'PhiloDilemme',
     description: (await langue()) === 'en'
       ? 'One philosophical dilemma a day, discussed with Socrate, to prepare the French baccalauréat philosophy essay.'
       : 'Un dilemme philosophique par jour, discuté avec Socrate, pour préparer le bac de philo.',

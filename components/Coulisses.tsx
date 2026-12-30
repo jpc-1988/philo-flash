@@ -6,7 +6,7 @@ type Contenu = { retour: string; titre: string; chapo: string; blocs: Bloc[]; ch
 
 const FR: Contenu = {
   retour: '← Retour', titre: 'Comment c’est construit',
-  chapo: 'Philo Flash est un tuteur socratique pour la dissertation de philosophie du baccalauréat. Cette page raconte comment il a été construit, y compris la première version, qui respectait toutes ses règles et n’aidait pas vraiment à penser.',
+  chapo: 'PhiloDilemme est un tuteur socratique pour la dissertation de philosophie du baccalauréat. Cette page raconte comment il a été construit, y compris la première version, qui respectait toutes ses règles et n’aidait pas vraiment à penser.',
   blocs: [
     { titre: 'L’objectif', texte: [
       'Faire vivre à l’élève, sur une question qui le concerne, le mouvement qu’une dissertation met en forme : tenir une position, rencontrer une objection qui lui résiste vraiment, en sortir avec une position transformée. Le plan en trois parties n’est pas le but de la séance, il en est la trace.' ] },
@@ -45,7 +45,7 @@ const FR: Contenu = {
 
 const EN: Contenu = {
   retour: '← Back', titre: 'How it is built',
-  chapo: 'Philo Flash is a Socratic tutor for the philosophy essay of the French baccalauréat. This page tells how it was built, including the first version, which obeyed all its rules and did not really help anyone think.',
+  chapo: 'PhiloDilemme is a Socratic tutor for the philosophy essay of the French baccalauréat. This page tells how it was built, including the first version, which obeyed all its rules and did not really help anyone think.',
   blocs: [
     { titre: 'The goal', texte: [
       'To have the student live, on a question that matters to them, the movement an essay puts into form: hold a position, meet an objection that truly resists it, and come out with a position that has been transformed. The three-part outline is not the aim of the session; it is its trace.' ] },

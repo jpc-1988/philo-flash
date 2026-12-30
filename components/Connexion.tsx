@@ -72,7 +72,7 @@ export function Connexion({ inscription = false, motif = null }: { inscription?:
   const input = 'champ'
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
-      <h1 className="titre text-[2.3rem]">Philo Flash</h1>
+      <h1 className="titre text-[2.3rem]">PhiloDilemme</h1>
       <form onSubmit={submit} className="marge flex w-full flex-col items-start gap-4">
         <input className={input} type="email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
         {mode === 'oubli'

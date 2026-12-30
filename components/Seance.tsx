@@ -18,8 +18,8 @@ const MESSAGES: Record<string, string> = {
   jour_fait: "Tu as déjà fait ton dilemme d'aujourd'hui. Le prochain arrive demain.",
   complet: "Les comptes de démonstration ont atteint leur plafond de séances pour aujourd'hui. Reviens demain.",
   limite_messages: "Tu as atteint la limite de messages d'aujourd'hui. Reviens demain !",
-  plafond_jour: "Philo Flash a atteint son plafond d'utilisation pour aujourd'hui. Reviens demain : une séance commencée est gardée.",
-  plafond_mois: "Philo Flash a atteint son plafond d'utilisation pour ce mois-ci. Reviens le mois prochain : une séance commencée est gardée.",
+  plafond_jour: "PhiloDilemme a atteint son plafond d'utilisation pour aujourd'hui. Reviens demain : une séance commencée est gardée.",
+  plafond_mois: "PhiloDilemme a atteint son plafond d'utilisation pour ce mois-ci. Reviens le mois prochain : une séance commencée est gardée.",
   plan_fait: 'Ton plan est déjà enregistré dans tes archives.',
   seance_terminee: "Cette séance est terminée. Retourne à l'accueil pour la suite.",
   'Non connecté': 'Ta connexion a expiré. Reconnecte-toi : ta séance est gardée.',
@@ -31,8 +31,8 @@ const MESSAGES_EN: Record<string, string> = {
   jour_fait: 'You have already done today’s dilemma. The next one comes tomorrow.',
   complet: 'Demonstration accounts have reached their session limit for today. Please come back tomorrow.',
   limite_messages: 'You have reached today’s message limit. Come back tomorrow!',
-  plafond_jour: 'Philo Flash has reached its usage cap for today. Come back tomorrow: a session you have started is kept.',
-  plafond_mois: 'Philo Flash has reached its usage cap for this month. Come back next month: a session you have started is kept.',
+  plafond_jour: 'PhiloDilemme has reached its usage cap for today. Come back tomorrow: a session you have started is kept.',
+  plafond_mois: 'PhiloDilemme has reached its usage cap for this month. Come back next month: a session you have started is kept.',
   plan_fait: 'Your outline is already saved in your archive.',
   seance_terminee: 'This session is over. Go back to the home page to continue.',
   'Non connecté': 'Your sign-in has expired. Sign in again: your session is kept.',
@@ -104,7 +104,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
       const p: Plan & { sauvegarde?: boolean } = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: j, dilemmeId: id }) }).then(lire)
       setPlan(p); setSauvegarde(p.sauvegarde !== false)
     } catch (e) {
-      console.error('[Philo Flash] plan', e)
+      console.error('[PhiloDilemme] plan', e)
       echec(e as Error, t("Je n'ai pas pu générer ton plan. Réessaie dans un instant.", 'Your outline could not be generated. Try again in a moment.'))
     } finally { setPlanLoading(false) }
   }
