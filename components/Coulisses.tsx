@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { insecables } from '@/lib/typographie'
 
 // Page « comment c'est construit », en français et en anglais. Les chiffres viennent de docs/specification-socrate-v3.md (§14).
 type Bloc = { titre: string; texte: string[] }
@@ -83,7 +84,7 @@ const EN: Contenu = {
 }
 
 export function Coulisses({ langue }: { langue: 'fr' | 'en' }) {
-  const c = langue === 'fr' ? FR : EN
+  const c = langue === 'fr' ? insecables(FR) : EN
   return (
     <main lang={langue} className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-10 leading-relaxed">
       <div className="flex justify-between text-sm" style={{ color: 'var(--gris)' }}>

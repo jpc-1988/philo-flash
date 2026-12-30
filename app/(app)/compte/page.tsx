@@ -54,7 +54,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             {f?.plan === 'pack' && <p>{t('Accès jusqu’au', 'Access until')} {jour(f.fin)}.</p>}
             {f?.plan === 'mensuel' && f.status === 'active' && <><p>{t('Prochain renouvellement le', 'Next renewal on')} {jour(f.fin)}.</p><BoutonResilier /></>}
             {f?.plan === 'mensuel' && f.status === 'cancelling' && <><p>{t('Abonnement résilié. Ton accès reste ouvert jusqu’au', 'Subscription cancelled. Your access stays open until')} {jour(f.fin)}.</p><BoutonReprendre /></>}
-            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${pack.en.nom}” (${euros(pack.centimes, l)}, one payment)` : `Passer à la formule « ${pack.nom} » (${pack.prix} en une fois)`}</Link>}
+            {f?.plan === 'mensuel' && <Link href="/paiement?offre=pack" className="lien self-start">{l === 'en' ? `Switch to “${pack.en.nom}” (${euros(pack.centimes, l)}, one payment)` : `Passer à la formule «\u00a0${pack.nom}\u00a0» (${pack.prix} en une fois)`}</Link>}
           </>
         ) : f?.plan === 'mensuel' && f.status === 'impaye' ? (
           <>
@@ -70,7 +70,7 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
             {etat?.adresse_deja_servie && <p>{t('Les dilemmes gratuits ont déjà été utilisés avec cette adresse, sur un autre compte.', 'The free dilemmas have already been used with this address, on another account.')}</p>}
             <p>{l === 'en'
               ? `Discovery: ${etat ? `${r} of ${GRATUITES} free dilemmas left` : `${GRATUITES} free dilemmas`}.`
-              : `Découverte : ${etat ? `${r} dilemme${r > 1 ? 's' : ''} gratuit${r > 1 ? 's' : ''} restant${r > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.`}</p>
+              : `Découverte\u00a0: ${etat ? `${r} dilemme${r > 1 ? 's' : ''} gratuit${r > 1 ? 's' : ''} restant${r > 1 ? 's' : ''} sur ${GRATUITES}` : `${GRATUITES} dilemmes gratuits`}.`}</p>
             <Link href="/tarifs" className="bouton self-start">{t('Voir les formules', 'See the plans')}</Link>
           </>
         )}
