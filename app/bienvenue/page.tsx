@@ -18,7 +18,7 @@ export default async function Bienvenue() {
   return (
     <main className="mx-auto flex max-w-[37rem] flex-col gap-12 px-6 py-8">
       <header className="marge">
-        <p className="enseigne mb-5">Philo Flash</p>
+        <p className="enseigne mb-5">PhiloDilemme</p>
         <div lang="fr"><TitreDilemme texte={d.texte} /></div>
         <p className="mt-7"><Link href="/login?inscription=1" className="bouton">{t('Créer un compte gratuit', 'Create a free account')}</Link></p>
         <p className="note mt-4">{t('Déjà un compte ?', 'Already have an account?')} <Link href="/login">{t('Me connecter', 'Sign in')}</Link></p>

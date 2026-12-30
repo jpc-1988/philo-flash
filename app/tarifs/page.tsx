@@ -4,7 +4,7 @@ import { euros, GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, textesOffre } fro
 
 export const dynamic = 'force-dynamic' // le prix dépend de la date : jamais de page figée à la construction
 
-export const generateMetadata = async () => ({ title: `${(await traduction()).t('Formules', 'Plans')} — Philo Flash` })
+export const generateMetadata = async () => ({ title: `${(await traduction()).t('Formules', 'Plans')} — PhiloDilemme` })
 
 export default async function Tarifs() {
   const { l, t } = await traduction()
@@ -14,7 +14,7 @@ export default async function Tarifs() {
       <h1 className="titre text-4xl">{t('Formules', 'Plans')}</h1>
       {!PAIEMENT_REEL && (
         <p className="marge-grise note">
-          <b>{t('Mode test.', 'Test mode.')}</b> {t('Philo Flash n’est pas encore commercialisé : le parcours d’achat fonctionne de bout en bout avec une carte de test, sans qu’aucune vraie carte ne soit débitée.', 'Philo Flash is not on sale yet: the purchase flow works end to end with a test card, and no real card is charged.')}
+          <b>{t('Mode test.', 'Test mode.')}</b> {t('PhiloDilemme n’est pas encore commercialisé : le parcours d’achat fonctionne de bout en bout avec une carte de test, sans qu’aucune vraie carte ne soit débitée.', 'PhiloDilemme is not on sale yet: the purchase flow works end to end with a test card, and no real card is charged.')}
         </p>
       )}
       <div className="bloc">
@@ -33,7 +33,7 @@ export default async function Tarifs() {
         )
       })}
       <p className="text-sm" style={{ color: 'var(--gris)' }}>
-        {l === 'en' ? `Philo Flash has ${NB_DILEMMES} different dilemmas, each offered once. ` : `Philo Flash compte ${NB_DILEMMES} dilemmes différents, chacun proposé une seule fois. `}
+        {l === 'en' ? `PhiloDilemme has ${NB_DILEMMES} different dilemmas, each offered once. ` : `PhiloDilemme compte ${NB_DILEMMES} dilemmes différents, chacun proposé une seule fois. `}
         {t('Prix TTC. Un dilemme par jour pour tout le monde : l’entraînement régulier compte plus que la quantité. L’abonnement mensuel se résilie en un clic depuis la page Compte et reste ouvert jusqu’à la fin du mois payé. Voir les', 'Prices include tax. One dilemma a day for everyone: regular practice matters more than quantity. The monthly subscription is cancelled in one click from the Account page and stays open until the end of the paid month. See the')}{' '}
         <Link href="/legal/cgv" className="underline">{t('conditions générales de vente', 'terms of sale (in French)')}</Link>.
       </p>

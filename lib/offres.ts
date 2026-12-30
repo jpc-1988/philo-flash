@@ -1,4 +1,4 @@
-// Offres de Philo Flash. Tout ce qui touche aux prix et aux limites est ici.
+// Offres de PhiloDilemme. Tout ce qui touche aux prix et aux limites est ici.
 // PAIEMENT_REEL = false : mode test, personne n'est débité. Le serveur refuse alors toute clé Stripe réelle (lib/paiement-serveur.ts).
 export const PAIEMENT_REEL = false
 export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par adresse email, au total

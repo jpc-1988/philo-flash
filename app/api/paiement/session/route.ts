@@ -50,7 +50,7 @@ export async function POST(req: Request) {
           currency: 'eur',
           unit_amount: offre.centimes,
           tax_behavior: 'inclusive', // prix affichés TTC
-          product_data: { name: `Philo Flash, ${offre.nom}`, tax_code: process.env.STRIPE_TAX_CODE || 'txcd_10105001' },
+          product_data: { name: `PhiloDilemme, ${offre.nom}`, tax_code: process.env.STRIPE_TAX_CODE || 'txcd_10105001' },
           ...(abonnement ? { recurring: { interval: 'month' as const } } : {}),
         },
       }],

@@ -1,4 +1,4 @@
-# Philo Flash
+# PhiloDilemme
 Tuteur socratique IA pour la préparation de l'épreuve de philosophie du bac (terminale).
 
 Stack : Next.js (App Router) + Supabase + API Anthropic, déployé sur Vercel.
