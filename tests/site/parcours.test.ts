@@ -116,6 +116,20 @@ test('invité : séance en anglais, sans français à l’écran', async () => {
   assert.deepEqual(erreurs, [])
 })
 
+test('arrêt d’urgence : un nouveau compte gratuit lit la pause, une séance commencée continue, un abonné ouvre la sienne', async () => {
+  await eleve('commencee@exemple.fr')
+  await page.getByRole('link', { name: 'Donner ma première réponse' }).click(); await dire('Je crois que mentir détruit la confiance.', OBJECTION)
+  await sql(base, 'update depenses_ia set micros = micros + 50000000, micros_gratuit = micros_gratuit + 50000000 where jour = jour_paris();')
+  try {
+    await page.reload(); await voir(OBJECTION); await dire('Alors il faut peut-être mentir.', /Kant répond que non/); await contexte.close()
+    const { id } = await eleve('nouveau@exemple.fr')
+    await page.getByRole('link', { name: 'Donner ma première réponse' }).click(); await voir('Les nouveaux dilemmes gratuits sont en pause'); await insecable()
+    await sql(base, `insert into subscriptions (user_id, status, plan, current_period_end) values ('${id}', 'active', 'mensuel', now() + interval '1 month') on conflict (user_id) do update set status = 'active', plan = 'mensuel', current_period_end = excluded.current_period_end;`)
+    await page.reload(); await dire('Je crois que mentir détruit la confiance.', OBJECTION)
+    assert.deepEqual(erreurs, [])
+  } finally { await sql(base, 'update depenses_ia set micros = micros - 50000000, micros_gratuit = micros_gratuit - 50000000 where jour = jour_paris();') }
+})
+
 test('mot de passe oublié : ouvrir le lien ne le consomme pas ; il sert une fois', async () => {
   const c = await supa.creer('oubli@exemple.fr', MDP); supa.jetons.set('jeton-essai', c)
   const lien = `${SITE}/auth/confirm?token_hash=jeton-essai&type=recovery`

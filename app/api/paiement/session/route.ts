@@ -1,6 +1,5 @@
 import { utilisateur } from '@/lib/chat-server'
 import { GRATUITES, trouverOffre, type EtatAcces } from '@/lib/offres'
-import { plafondAtteint } from '@/lib/depenses'
 import { paiementEnAttente, stripe } from '@/lib/paiement-serveur'
 
 export const runtime = 'nodejs'
@@ -27,9 +26,6 @@ export async function POST(req: Request) {
   // Seul changement permis avec une formule en cours : passer du mensuel au pack (le webhook arrête alors l'abonnement).
   const versPack = offre.id === 'pack' && etat.formule?.plan === 'mensuel' && !etat.invite
   if (etat.acces && !versPack) return new Response('Tu as déjà une formule en cours.', { status: 409 })
-  // On ne vend pas un service fermé : au plafond de dépense, l'élève paierait pour lire « reviens demain ».
-  const plafond = await plafondAtteint()
-  if (plafond) return plafond
 
   const origine = new URL(req.url).origin
   const MARCHAND = process.env.STRIPE_MANAGED_PAYMENTS === '1'

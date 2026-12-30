@@ -42,7 +42,6 @@ function Paiement({ stripe, mensuel, actif, prix }: { stripe: boolean; mensuel: 
     if (motif === 'prix') { router.refresh(); return echec(t('Le prix de cette formule vient de changer. Le nouveau prix est affiché ci-dessus : vérifie-le, puis valide à nouveau.', 'The price of this plan has just changed. The new price is shown above: check it, then confirm again.')) }
     if (r.status === 409) return echec(t('Tu as déjà une formule en cours : regarde ta page Compte.', 'You already have a plan running: see your Account page.'))
     if (r.status === 403) return echec(t('Un compte de démonstration ne peut pas commander. Crée un compte avec ton adresse email.', 'A demonstration account cannot place an order. Create an account with your email address.'))
-    if (r.status === 503) return echec(t('PhiloDilemme a atteint son plafond d’utilisation : la commande est fermée pour le moment. Rien n’a été débité.', 'PhiloDilemme has reached its usage cap: orders are closed for now. Nothing was charged.'))
     if (!r.ok) return echec(t('La page de paiement n’a pas pu être ouverte. Réessaie.', 'The payment page could not be opened. Try again.'))
     window.location.href = (await r.json()).url
   }
