@@ -7,7 +7,7 @@ import { DETRESSE_EN } from '../lib/socrate4/anglais'
 import type { Etat4 } from '../lib/socrate4/types'
 
 Object.assign(process.env, { SOCRATE_STATE_SECRET: 'secret-de-test', ANTHROPIC_API_KEY: 'x' })
-let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, classifieurEnPanne: number, alertes: string[], payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; gratuit: number } | null, notees: [number, boolean][], emails: string[], resendEnPanne: boolean
+let erreurAuth: { name: string } | null = null, user: { id: string } | null, acces: string, quota: boolean, quotaAide: boolean, rpcs: [string, Record<string, unknown>][], garde: Record<string, unknown> | null, panneEcriture: boolean, panneLecture: boolean, terminee: boolean, ecrits: string[], appels: number, detresseVue: boolean, modeleEnPanne: boolean, classifieurEnPanne: number, alertes: string[], payant: boolean, invite: boolean, pendantLePlan: () => void, depense: { jour: number; gratuit: number } | null, notees: [number, boolean][], emails: string[], destinataires: string[][], resendEnPanne: boolean
 const table = (nom: string, service = '') => {
   const q: Record<string, unknown> = { then: (f: (x: unknown) => unknown) => Promise.resolve({ data: null, error: panneEcriture ? { message: 'panne' } : null }).then(f) }
   Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: nom === 'seances_jour' ? { terminee } : garde, error: panneLecture ? { message: 'panne' } : null }) })
@@ -22,7 +22,7 @@ mock.module('../lib/supabase/server.ts', { namedExports: { createClient: async (
 mock.module('../lib/langue-serveur.ts', { namedExports: { langue: async () => 'fr' } })
 mock.module('../lib/paiement-serveur.ts', { namedExports: { admin: () => ({ from: (n: string) => table(n, 'service '), rpc: async (f: string, p: { p_micros: number; p_gratuit: boolean }) => { if (f === 'noter_depense') { notees.push([p.p_micros, p.p_gratuit]); if (depense) { depense.jour += p.p_micros; if (p.p_gratuit) depense.gratuit += p.p_micros } } if (f === 'noter_alerte') alertes.push((p as unknown as { p_code: string }).p_code); return { data: depense && { ...depense }, error: depense ? null : { message: 'panne' } } } }) } })
 mock.method(globalThis, 'fetch', async (url: unknown, init: { body: string }) => {
-  if (String(url).startsWith('https://api.resend.com')) { emails.push(JSON.parse(init.body).subject); return new Response('', { status: resendEnPanne ? 500 : 200 }) }
+  if (String(url).startsWith('https://api.resend.com')) { emails.push(JSON.parse(init.body).subject); destinataires.push(JSON.parse(init.body).to); return new Response('', { status: resendEnPanne ? 500 : 200 }) }
   appels++
   if (modeleEnPanne) return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 })
   if (init.body.includes('etiquette') && classifieurEnPanne-- > 0) return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'refusal', usage: { input_tokens: 1, output_tokens: 0 }, content: [] })
@@ -39,7 +39,7 @@ before(async () => { chat = (await import('../app/api/chat/route')).POST; plan =
 
 const etat: Etat4 = { v: 4, userId: 'u', dilemmeId: 101, transcript: [{ role: 'socrate', texte: 'À chaud ?' }], nEleve: 6, moment: 'difficulte', fin: null }
 const appel = (f: Route, message: string, e: Etat4 = etat, dilemmeId = 101) => f(new Request('http://x', { method: 'POST', body: JSON.stringify({ dilemmeId, message, jeton: signer(e) }) }))
-beforeEach(() => { classifieurEnPanne = 0; alertes = []; invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, gratuit: 0 }; notees = []; emails = []; resendEnPanne = false; Object.assign(process.env, { RESEND_API_KEY: 'x', ALERTE_EMAIL: 'jp@exemple.fr' }) })
+beforeEach(() => { classifieurEnPanne = 0; alertes = []; invite = false; pendantLePlan = () => {}; quotaAide = true; rpcs = []; garde = null; panneEcriture = panneLecture = false; user = { id: 'u' }; acces = 'ok'; quota = true; terminee = false; ecrits = []; appels = 0; detresseVue = modeleEnPanne = false; payant = true; depense = { jour: 0, gratuit: 0 }; notees = []; emails = []; destinataires = []; resendEnPanne = false; Object.assign(process.env, { RESEND_API_KEY: 'x', ALERTE_EMAIL: 'jp@exemple.fr' }) })
 
 test('un message ordinaire : Socrate répond, la séance est gardée', async () => {
   const r = await (await appel(chat, 'bonjour')).json()
@@ -161,6 +161,18 @@ test('email d’alerte impossible : Socrate répond, et l’échec est noté', a
   assert.equal((await appel(chat, 'bonjour')).status, 200); assert.deepEqual(alertes, ['DÉPENSE IA DU JOUR', "EMAIL D'ALERTE NON ENVOYÉ"])
   delete process.env.RESEND_API_KEY; alertes = []; emails = []; depense = { jour: 15e6 - 1, gratuit: 0 }
   assert.equal((await appel(chat, 'bonjour')).status, 200); assert.deepEqual(emails, []); assert.equal(alertes.length, 2)
+})
+test('email d’essai : fermé sans secret, refusé avec un mauvais, à la seule adresse des alertes, sans rien noter', async () => {
+  const { POST } = await import('../app/api/essai-alerte/route'), bon = 'x'.repeat(32)
+  const essayer = (s?: string) => POST(new Request('http://x', { method: 'POST', headers: s === undefined ? {} : { authorization: `Bearer ${s}` }, body: JSON.stringify({ to: 'autre@exemple.fr' }) }))
+  for (const [secret, donne] of [[undefined, ''], [undefined, 'undefined'], ['', ''], ['court', 'court'], [bon, undefined], [bon, 'y'.repeat(32)], [bon, bon + 'x']] as const) {
+    if (secret === undefined) delete process.env.ESSAI_ALERTE_SECRET; else process.env.ESSAI_ALERTE_SECRET = secret
+    assert.equal((await essayer(donne)).status, 404)
+  }
+  assert.deepEqual(emails, [])
+  assert.equal((await essayer(bon)).status, 200); assert.equal(emails.length, 1); assert.deepEqual(destinataires, [['jp@exemple.fr']])
+  resendEnPanne = true; const r = await essayer(bon); assert.equal(r.status, 502); assert.match(await r.text(), /Resend 500/)
+  delete process.env.ESSAI_ALERTE_SECRET; assert.deepEqual([alertes, notees, appels], [[], [], 0])
 })
 test('réglage des seuils : virgule acceptée, valeur illisible ignorée, 0 ferme', async () => {
   const { seuils } = await import('../lib/depenses')

@@ -10,16 +10,19 @@ export async function alerter(code: string, ref = '') {
   } catch (e) { console.error('noter_alerte', e) }
 }
 
-/** Email à JP, par l'API de Resend. Ne lève jamais d'erreur. Sans clé, ou si l'envoi échoue, il reste l'alerte notée et la surveillance du matin. Aucune donnée d'élève. */
-export async function prevenir(sujet: string, texte: string) {
+/** Un email à l'adresse des alertes, la seule possible, par l'API de Resend. Lève une erreur si l'envoi échoue. Aucune donnée d'élève. */
+export async function envoyer(sujet: string, texte: string) {
   const cle = process.env.RESEND_API_KEY, a = process.env.ALERTE_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL
-  try {
-    if (!cle || !a) throw new Error('RESEND_API_KEY ou adresse absente')
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', signal: AbortSignal.timeout(5000),
-      headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: 'PhiloDilemme <compte@philodilemme.com>', to: [a], subject: sujet, text: texte }),
-    })
-    if (!r.ok) throw new Error(`Resend ${r.status}`)
-  } catch (e) { console.error('prevenir', e); await alerter("EMAIL D'ALERTE NON ENVOYÉ") }
+  if (!cle || !a) throw new Error('RESEND_API_KEY ou adresse absente')
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', signal: AbortSignal.timeout(5000),
+    headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'PhiloDilemme <compte@philodilemme.com>', to: [a], subject: sujet, text: texte }),
+  })
+  if (!r.ok) throw new Error(`Resend ${r.status}`)
+}
+
+/** Le même, sans jamais lever d'erreur : si l'envoi échoue, il reste l'alerte notée et la surveillance du matin. */
+export async function prevenir(sujet: string, texte: string) {
+  try { await envoyer(sujet, texte) } catch (e) { console.error('prevenir', e); await alerter("EMAIL D'ALERTE NON ENVOYÉ") }
 }
