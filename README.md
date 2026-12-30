@@ -46,6 +46,7 @@ GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`)
 | `ARRET_GRATUITS_USD` | dépense du jour des comptes gratuits et invités à partir de laquelle ils ne commencent plus de nouveau dilemme, jusqu'à minuit (Paris). Les séances commencées et les abonnés ne sont jamais bloqués. `0` : aucun nouveau dilemme gratuit | `50` |
 | `RESEND_API_KEY` | clé Resend, pour envoyer ces emails (droit d'envoi seul). Absente : l'alerte est seulement notée dans la table `alertes` | — |
 | `ALERTE_EMAIL` | adresse qui reçoit les alertes | `NEXT_PUBLIC_CONTACT_EMAIL` |
+| `ESSAI_ALERTE_SECRET` | 32 caractères au moins, le temps d'un essai : `curl -X POST -H "Authorization: Bearer …" https://philodilemme.com/api/essai-alerte` envoie un email d'essai à l'adresse des alertes, sans rien noter. À retirer ensuite | absente : route fermée |
 | `DAILY_MESSAGE_LIMIT` | messages élève par compte et par jour | `60` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | contact affiché dans les mentions légales | — |
 
