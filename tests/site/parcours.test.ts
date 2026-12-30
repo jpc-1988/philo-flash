@@ -53,7 +53,8 @@ test('visiteur : présentation, puis connexion demandée ; les pages publiques s
   await visiteur()
   await page.goto(SITE); await voir('Ta première réponse'); await insecable()
   await page.goto(`${SITE}/compte`); assert.match(page.url(), /\/login\?acces=1/)
-  for (const p of ['/tarifs', '/legal', '/legal/cgv', '/coulisses']) { assert.equal((await page.goto(SITE + p))!.status(), 200); await insecable() }
+  for (const p of ['/tarifs', '/legal', '/legal/cgv']) { assert.equal((await page.goto(SITE + p))!.status(), 200); await insecable() }
+  for (const p of ['/coulisses', '/behind-the-scenes']) { await page.goto(SITE + p); assert.equal(page.url(), `${SITE}/`) } // page retirée : l'ancien lien mène à l'accueil
   assert.deepEqual(await (await fetch(`${SITE}/api/sante`)).json(), { alertes: 0 })
   assert.deepEqual(erreurs, [])
 })

@@ -2,9 +2,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { enPanne } from '@/lib/supabase/panne'
 
-// Pages publiques : connexion, pages légales, tarifs, coulisses. Tout le reste exige une connexion.
+// Pages publiques : connexion, pages légales, tarifs. Tout le reste exige une connexion.
 // Un visiteur non connecté qui arrive sur / voit la page de présentation (/bienvenue).
-const PUBLIC = ['/login', '/auth', '/legal', '/tarifs', '/coulisses', '/behind-the-scenes', '/bienvenue', '/invitation', '/api/paiement/webhook', '/api/sante']
+const PUBLIC = ['/login', '/auth', '/legal', '/tarifs', '/bienvenue', '/invitation', '/api/paiement/webhook', '/api/sante']
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(

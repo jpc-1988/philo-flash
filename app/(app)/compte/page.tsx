@@ -87,7 +87,6 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: 'var(--gris)' }}>
         <Link href="/legal" className="underline">{t('Mentions légales et confidentialité', 'Legal notice and privacy')}</Link>
         <Link href="/legal/cgv" className="underline">{t('Conditions générales de vente', 'Terms of sale')}</Link>
-        <Link href={l === 'en' ? '/behind-the-scenes' : '/coulisses'} className="underline">{t('Comment c’est construit', 'How it is built')}</Link>
       </div>
     </div>
   )

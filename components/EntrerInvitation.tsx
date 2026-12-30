@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -38,7 +37,6 @@ export function EntrerInvitation({ code }: { code: string }) {
     <div className="flex flex-col gap-3">
       <button onClick={entrer} disabled={busy} className="bouton self-start" style={{ opacity: busy ? .5 : 1 }}>Open the demonstration</button>
       {echec && <p role="alert" className="text-sm" style={{ color: 'var(--vert)' }}>{MESSAGES[echec] ?? MESSAGES.erreur}</p>}
-      <Link href="/behind-the-scenes" className="lien note self-start">How it is built</Link>
     </div>
   )
 }
