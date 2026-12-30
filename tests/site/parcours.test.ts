@@ -40,15 +40,20 @@ async function eleve(email: string) {
   return c
 }
 const voir = (texte: string | RegExp) => page.getByText(texte).first().waitFor()
+/** Typographie française : aucun « ? », « : » ou guillemet précédé d'une espace ordinaire, qui pourrait passer seul à la ligne. */
+async function insecable() {
+  const texte = await page.locator('body').innerText()
+  assert.deepEqual(texte.match(/.{0,30}(?: [?!:;»]|« ).{0,10}/g) ?? [], [], page.url())
+}
 async function dire(texte: string, reponse: string | RegExp) {
   await page.getByLabel('Ta réponse').fill(texte); await page.getByRole('button', { name: 'Envoyer' }).click(); await voir(reponse)
 }
 
 test('visiteur : présentation, puis connexion demandée ; les pages publiques s’ouvrent', async () => {
   await visiteur()
-  await page.goto(SITE); await voir('Ta première réponse')
+  await page.goto(SITE); await voir('Ta première réponse'); await insecable()
   await page.goto(`${SITE}/compte`); assert.match(page.url(), /\/login\?acces=1/)
-  for (const p of ['/tarifs', '/legal', '/legal/cgv', '/coulisses']) assert.equal((await page.goto(SITE + p))!.status(), 200)
+  for (const p of ['/tarifs', '/legal', '/legal/cgv', '/coulisses']) { assert.equal((await page.goto(SITE + p))!.status(), 200); await insecable() }
   assert.deepEqual(await (await fetch(`${SITE}/api/sante`)).json(), { alertes: 0 })
   assert.deepEqual(erreurs, [])
 })
@@ -61,15 +66,18 @@ test('une séance entière : reprise après rechargement, plan, archives, un seu
   await voir(OBJECTION); await page.reload(); await voir(OBJECTION); await voir('Je crois que mentir détruit la confiance.')
   await dire('Alors il faut peut-être mentir.', /Kant répond que non/); await dire('Non, pas toujours.', BILAN)
   await dire('Que mentir est mal.', FIN); await voir('Pourquoi la vérité peut-elle devenir une faute ?')
-  await voir('Ton plan et tes fiches sont enregistrés dans tes archives.')
+  await voir('Ton plan et tes fiches sont enregistrés dans tes archives.'); await insecable()
   assert.equal(await page.getByLabel('Ta réponse').count(), 0)
   assert.equal(await sql(base, `select count(*) from seances_en_cours where user_id = '${id}';`), '0') // la conversation est effacée, comme promis
   await page.getByRole('button', { name: 'Terminer' }).click(); await voir('Tu as fait ton dilemme du jour')
   const fait = Number(await sql(base, `select dilemme_id from seances_jour where user_id = '${id}';`)), autre = fait === 101 ? 102 : 101
   await page.goto(`${SITE}/chat?id=${fait}`); await voir('Tu as déjà fait ce dilemme.')
   await page.goto(`${SITE}/chat?id=${autre}`); await voir("Tu as déjà fait ton dilemme d'aujourd'hui.")
-  await page.goto(`${SITE}/archives?vue=philosophes`); await voir(/Kant/)
-  await page.goto(`${SITE}/compte`); await voir(/2 dilemmes gratuits restants sur 3/)
+  await page.goto(`${SITE}/archives`); await page.locator('summary').click(); await voir(/Problématique/); await insecable()
+  await page.setViewportSize({ width: 375, height: 800 }); await page.goto(`${SITE}/archives?vue=philosophes`); await voir(/Kant/); await insecable()
+  const onglet = (await page.getByRole('link', { name: 'Mes philosophes' }).boundingBox())!
+  assert.ok(onglet.x + onglet.width <= 375 - 24, `l'onglet touche le bord : ${onglet.x + onglet.width}`) // la marge de la page
+  await page.goto(`${SITE}/compte`); await voir(/2 dilemmes gratuits restants sur 3/); await insecable()
   await page.getByRole('button', { name: 'Supprimer mon compte' }).click(); await page.getByLabel('Tape SUPPRIMER').fill('SUPPRIMER')
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click(); await voir('Ta première réponse')
   assert.equal(await sql(base, `select (select count(*) from auth.users where id = '${id}') + (select count(*) from sessions where user_id = '${id}');`), '0')

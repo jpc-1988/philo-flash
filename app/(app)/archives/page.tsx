@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { traduction } from '@/lib/langue-serveur'
 import { BoutonSupprimerPlan } from '@/components/ActionsCompte'
 import { BoutonImprimer } from '@/components/BoutonImprimer'
+import { insecables } from '@/lib/typographie'
 import { nomDeFamille as surname, nomsCanoniques } from '@/lib/auteurs-archives'
 
 // v2 : { titre, argument, auteur } ; v3 : phrase de l'élève + exemple de formulation (lib/socrate/plan.ts)
@@ -19,23 +20,27 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient()
   const philosophes = vue === 'philosophes'
   const { l, t } = await traduction()
-  const deuxPoints = l === 'en' ? ':' : ' :'
+  const deuxPoints = l === 'en' ? ':' : '\u00a0:'
   const P = (i: number) => `${t('Partie', 'Part')} ${i + 1}`
 
   const tab = (href: string, label: string, active: boolean) => (
     <Link href={href} style={{ color: active ? 'var(--vert)' : 'var(--gris)', textDecoration: active ? 'underline' : 'none', textDecorationThickness: '1.5px', textUnderlineOffset: '.22em' }}>{label}</Link>
   )
   const header = (
-    <div className="mb-6 flex items-baseline gap-5">
+    <div className="mb-6 flex flex-wrap items-baseline gap-x-5 gap-y-2">
       <h1 className="titre text-3xl">{t('Archives', 'Archive')}</h1>
-      {tab('/archives', t('Mes dilemmes', 'My dilemmas'), !philosophes)}
-      {tab('/archives?vue=philosophes', t('Mes philosophes', 'My philosophers'), philosophes)}
+      {/* Ensemble : sur un téléphone, les deux onglets passent sous le titre au lieu de toucher le bord. */}
+      <div className="flex gap-5 whitespace-nowrap">
+        {tab('/archives', t('Mes dilemmes', 'My dilemmas'), !philosophes)}
+        {tab('/archives?vue=philosophes', t('Mes philosophes', 'My philosophers'), philosophes)}
+      </div>
     </div>
   )
 
   if (philosophes) {
-    const { data: fiches, error } = await supabase.from('fiches_philosophes').select('*').order('nom', { ascending: true })
+    const { data, error } = await supabase.from('fiches_philosophes').select('*').order('nom', { ascending: true })
     if (error) throw error // une panne ne doit pas s'afficher comme des archives vides
+    const fiches = insecables(data)
     const byNom = new Map<string, NonNullable<typeof fiches>>()
     const canon = nomsCanoniques((fiches ?? []).map(f => f.nom)) // « Kant » et « Emmanuel Kant » : une seule entrée
     for (const f of fiches ?? []) { const nom = canon.get(f.nom) ?? f.nom; byNom.set(nom, [...(byNom.get(nom) ?? []), f]) }
@@ -65,8 +70,9 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const { data: sessions, error } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('sessions').select('*').order('created_at', { ascending: false })
   if (error) throw error
+  const sessions = insecables(data)
   // Sans plan mais avec une séance commencée : ne pas lui dire qu'il n'a rien fait.
   const { data: gardee } = sessions?.length ? { data: null } : await supabase.from('seances_en_cours').select('dilemme_id').maybeSingle()
   // Plans rangés par notion (ordre alphabétique, sans l'article), puis du plus récent au plus ancien dans chaque notion.
@@ -96,7 +102,7 @@ export default async function ArchivesPage({ searchParams }: { searchParams: Pro
                         {plan?.parties?.map((p, i) => 'phrase_eleve' in p
                           // La phrase brute de l'élève n'est montrée qu'en partie 3 (sa réponse finale), ou quand il n'existe pas de version rédigée.
           ? <p key={i}><b>{P(i)}{p.titre ? ` — ${p.titre}` : ''}{deuxPoints}</b> {p.phrase_eleve
-              ? <>{p.exemple ?? <>« {p.phrase_eleve} »</>}{p.proposee ? t(' (proposée)', ' (suggested)') : ''}{p.exemple && i === 2 && !p.citation_inexacte && <><br /><i>{t('Ce que tu as dit :', 'What you said:')}</i> « {p.phrase_eleve} »</>}</>
+              ? <>{p.exemple ?? <>«&nbsp;{p.phrase_eleve}&nbsp;»</>}{p.proposee ? t(' (proposée)', ' (suggested)') : ''}{p.exemple && i === 2 && !p.citation_inexacte && <><br /><i>{t('Ce que tu as dit :', 'What you said:')}</i> «&nbsp;{p.phrase_eleve}&nbsp;»</>}</>
               : <i>{t('à toi de la formuler', 'yours to write')}</i>}{p.auteur && p.auteur !== '—' && <> <i>({p.auteur})</i></>}</p>
                           : <p key={i}><b>{P(i)} — {p.titre}{deuxPoints}</b> {p.argument} <i>({p.auteur})</i></p>)}
                         {s.exigence_bac && <p><b>{t('Attente du correcteur :', 'What the examiner expects:')}</b> {s.exigence_bac}</p>}

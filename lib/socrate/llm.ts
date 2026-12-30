@@ -92,12 +92,31 @@ export async function appelTexte(llm: LLM, role: Appel['role'], cfg: RoleConfig,
   return { texte: r.stop_reason === 'refusal' ? '' : texteDe(r), stop: r.stop_reason ?? null }
 }
 
+/** Tous les noms de champs d'un schéma, à toutes les profondeurs. */
+const champs = (s: unknown): string[] => !s || typeof s !== 'object' ? []
+  : Object.entries(s).flatMap(([k, v]) => k === 'properties' && v ? [...Object.keys(v), ...Object.values(v).flatMap(champs)] : champs(v))
+
+/** Le modèle a-t-il écrit la suite de sa sortie À L'INTÉRIEUR d'un texte (« …n'agit.]]}, {"nom":"Hume","these":… ») ? Le JSON reste valide,
+ *  mais l'élève lirait du code et les champs avalés manquent ailleurs. Repéré par un nom de champ du schéma, entre guillemets, après « { » ou « , ». */
+export function structureAvalee(x: unknown, schema: object): boolean {
+  const cles = new RegExp(`[{,]\\s*\\\\?"(?:${champs(schema).join('|')})\\\\?"\\s*:`)
+  const voir = (v: unknown): boolean => typeof v === 'string' ? cles.test(v) : !!v && typeof v === 'object' && Object.values(v).some(voir)
+  return voir(x)
+}
+
 export async function appelJSON<T>(llm: LLM, role: Appel['role'], cfg: RoleConfig, system: string, contenu: string, schema: object, journal?: Journal): Promise<T | null> {
-  const t0 = Date.now()
-  const r = await llm.messages.create(params(cfg, system, [{ role: 'user', content: contenu }], schema))
-  journal?.(trace(role, cfg.model, r, t0))
-  if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') return null
-  try { return JSON.parse(texteDe(r)) as T } catch { return null }
+  // Plan dont la structure a été avalée par un texte : redemandé une fois. Encore avalée, il est refusé (l'élève peut réessayer) plutôt qu'enregistré abîmé.
+  for (let essai = 1; ; essai++) {
+    const t0 = Date.now()
+    const r = await llm.messages.create(params(cfg, system, [{ role: 'user', content: contenu }], schema))
+    journal?.(trace(role, cfg.model, r, t0))
+    if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') return null
+    let x: T
+    try { x = JSON.parse(texteDe(r)) as T } catch { return null }
+    if (role !== 'plan' || !structureAvalee(x, schema)) return x
+    console.warn(`plan : structure avalée par un texte (essai ${essai})`) // sans le détail : il cite l'élève
+    if (essai === 2) return null
+  }
 }
 
 /** Schéma strict pour les sorties structurées : additionalProperties false et tous les champs requis. */

@@ -7,6 +7,7 @@ import { BoutonImprimer } from '@/components/BoutonImprimer'
 import { PlanView, type Plan } from '@/components/PlanView'
 import { TitreDilemme } from '@/components/TitreDilemme'
 import { useLangue, useT } from '@/components/Langue'
+import { insecables } from '@/lib/typographie'
 import { danger, DETRESSE_EN } from '@/lib/socrate/detresse'
 import { DETRESSE } from '@/lib/socrate/textes'
 
@@ -44,7 +45,7 @@ type Msg = { role: 'user' | 'assistant'; content: string }
 /** Les numéros d'aide s'appellent d'un geste sur un téléphone. Le 15 et le 112 ne sont des numéros que dans le message d'aide. */
 function Texte({ children: texte }: { children: string }) {
   const numeros = texte === DETRESSE ? /(3114|\b15\b|\b112\b)/ : texte === DETRESSE_EN ? /(\b988\b|116 123)/ : /(\b3114\b|0 800 235 236)/
-  return <>{texte.split(numeros).map((m, i) => i % 2 ? <a key={i} href={`tel:${m.replace(/ /g, '')}`} className="underline">{m}</a> : m)}</>
+  return <>{texte.split(numeros).map((m, i) => i % 2 ? <a key={i} href={`tel:${m.replace(/ /g, '')}`} className="underline">{m}</a> : insecables(m))}</>
 }
 
 export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemme: Dilemme; anglaisPossible?: boolean }) {
@@ -95,7 +96,7 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
 
   function echec(e: Error, defaut: string) {
     const c = e.message
-    if (MESSAGES[c]) { setCode(c); setError((l === 'en' && MESSAGES_EN[c]) || MESSAGES[c]) } else setError(defaut)
+    if (MESSAGES[c]) { setCode(c); setError((l === 'en' && MESSAGES_EN[c]) || insecables(MESSAGES[c])) } else setError(defaut)
   }
 
   async function generatePlan(j: string) {
@@ -144,12 +145,12 @@ export function Seance({ dilemme: dilemmeFr, anglaisPossible = false }: { dilemm
       <div className="flex-1 overflow-y-auto px-6 py-5">
         <div lang={en ? 'en' : 'fr'} role="log" aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.role === 'user' ? m.content : <Texte>{m.content}</Texte>}</p>
+          <p key={i} className={m.role === 'user' ? 'replique replique-eleve' : 'replique'}>{m.role === 'user' ? insecables(m.content) : <Texte>{m.content}</Texte>}</p>
         ))}
         </div>
         {loading && <p role="status" className="note italic">{t('Socrate réfléchit…', 'Socrate is thinking…')}</p>}
         {planLoading && <p role="status" className="note italic">{t('Socrate prépare ton plan de dissertation et tes fiches. Cela prend environ vingt secondes.', 'Socrate is preparing your essay outline and your author notes. This takes about twenty seconds.')}</p>}
-        {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {dilemme.texte}</p><PlanView plan={plan} /><BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer></div>}
+        {plan && <div data-imprimable><p className="imprime-seulement note">{dilemme.notion}. {insecables(dilemme.texte)}</p><PlanView plan={plan} /><BoutonImprimer>{t('Imprimer ou enregistrer ce plan en PDF', 'Print or save this outline as PDF')}</BoutonImprimer></div>}
         <div className="mt-5 flex flex-col items-start gap-2">
           {plan && <p className="note">{sauvegarde ? t('Ton plan et tes fiches sont enregistrés dans tes archives.', 'Your outline and author notes are saved in your archive.') : t("Ton plan n'a pas pu être enregistré : garde cette page ouverte ou copie-le.", 'Your outline could not be saved: keep this page open or copy it.')}</p>}
           {termine && !planLoading && (plan || !planAttendu) && (

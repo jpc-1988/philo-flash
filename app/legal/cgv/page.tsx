@@ -22,16 +22,16 @@ export default async function CGV() {
       <Link href="/legal" className="lien note">← Mentions légales</Link>
       <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
       {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
-      <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test : aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+      <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test&nbsp;: aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
 
       <H>1. Vendeur</H>
-      <p>Jean-Philippe Chemineau, entrepreneur individuel, {ADRESSE || <A>[adresse postale]</A>}{ADRESSE ? '' : ', États-Unis'}. Contact : <Contact />, {TELEPHONE || <A>[téléphone]</A>}.</p>
+      <p>Jean-Philippe Chemineau, entrepreneur individuel, {ADRESSE || <A>[adresse postale]</A>}{ADRESSE ? '' : ', États-Unis'}. Contact&nbsp;: <Contact />, {TELEPHONE || <A>[téléphone]</A>}.</p>
 
       <H>2. Objet</H>
-      <p>PhiloDilemme est un service en ligne d&apos;entraînement à la dissertation de philosophie : un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
+      <p>PhiloDilemme est un service en ligne d&apos;entraînement à la dissertation de philosophie&nbsp;: un dilemme par jour, discuté avec un tuteur fondé sur une intelligence artificielle, puis un plan et des fiches enregistrés dans le compte de l&apos;élève. Les présentes conditions s&apos;appliquent à toute commande passée sur le site par un consommateur.</p>
 
       <H>3. Formules et prix</H>
-      <p>Découverte : {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom} : {paliersEnClair('mensuel')} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation ; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom} : {paliersEnClair('pack')} (heure de Paris), TTC, {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Le prix applicable est celui affiché sur le récapitulatif au moment de la commande ; un changement de prix ne modifie pas un abonnement mensuel déjà en cours. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour. Le service propose {NB_DILEMMES} dilemmes différents, et chacun n&apos;est proposé qu&apos;une fois.</p>
+      <p>Découverte&nbsp;: {GRATUITES} dilemmes gratuits par adresse email. {mensuel.nom}&nbsp;: {paliersEnClair('mensuel')} TTC {mensuel.periode}, renouvelé chaque mois jusqu&apos;à résiliation&nbsp;; si un prélèvement de renouvellement échoue, l&apos;accès payant est suspendu jusqu&apos;à ce que le paiement aboutisse. {pack.nom}&nbsp;: {paliersEnClair('pack')} (heure de Paris), TTC, {pack.periode}, accès jusqu&apos;au 15 juillet suivant la commande, sans renouvellement. Le prix applicable est celui affiché sur le récapitulatif au moment de la commande&nbsp;; un changement de prix ne modifie pas un abonnement mensuel déjà en cours. Les prix sont indiqués en euros, toutes taxes comprises. Toutes les formules sont limitées à un dilemme par jour. Le service propose {NB_DILEMMES} dilemmes différents, et chacun n&apos;est proposé qu&apos;une fois.</p>
 
       <H>4. Commande</H>
       <p>La commande se passe en ligne, depuis un compte. Avant de valider, le client voit le récapitulatif de la formule, son prix total et sa durée, et accepte les présentes conditions. Une confirmation est envoyée par email.</p>
@@ -40,24 +40,24 @@ export default async function CGV() {
       <p>Le service s&apos;adresse à des lycéens de plus de 15 ans. Un élève mineur ne peut commander qu&apos;avec l&apos;accord de son parent ou responsable légal, qui passe la commande avec lui et en assure le paiement.</p>
 
       <H>6. Paiement</H>
-      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. PhiloDilemme ne reçoit ni ne conserve aucun numéro de carte. Si un paiement est contesté auprès de la banque, l&apos;accès payant est suspendu jusqu&apos;à la décision et l&apos;abonnement mensuel est arrêté ; si la contestation est rejetée, l&apos;accès au pack est rétabli.</p>
+      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. PhiloDilemme ne reçoit ni ne conserve aucun numéro de carte. Si un paiement est contesté auprès de la banque, l&apos;accès payant est suspendu jusqu&apos;à la décision et l&apos;abonnement mensuel est arrêté&nbsp;; si la contestation est rejetée, l&apos;accès au pack est rétabli.</p>
 
       <H>7. Droit de rétractation</H>
-      <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande ; il met fin à l&apos;accès payant.</p>
-      <p className="mt-2 text-sm italic">Formulaire de rétractation : « Je vous notifie par la présente ma rétractation du contrat portant sur la formule [nom], commandée le [date]. Nom, adresse email du compte, date. »</p>
+      <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande&nbsp;; il met fin à l&apos;accès payant.</p>
+      <p className="mt-2 text-sm italic">Formulaire de rétractation&nbsp;: «&nbsp;Je vous notifie par la présente ma rétractation du contrat portant sur la formule [nom], commandée le [date]. Nom, adresse email du compte, date.&nbsp;»</p>
 
       <H>8. Durée et résiliation</H>
-      <p>L&apos;abonnement mensuel est sans engagement. Il se résilie à tout moment, en un clic, depuis la page Compte : l&apos;accès reste ouvert jusqu&apos;à la fin du mois payé, puis aucun prélèvement n&apos;a plus lieu. Le pack prend fin de lui-même à sa date d&apos;échéance.</p>
-      <p className="mt-2">Un abonné mensuel peut passer au pack à tout moment depuis la page Compte. L&apos;abonnement mensuel est alors résilié dès le paiement du pack et plus aucun prélèvement mensuel n&apos;a lieu. Le mois en cours, déjà payé, n&apos;est ni remboursé ni déduit du prix du pack ; le client en est informé avant de valider la commande.</p>
+      <p>L&apos;abonnement mensuel est sans engagement. Il se résilie à tout moment, en un clic, depuis la page Compte&nbsp;: l&apos;accès reste ouvert jusqu&apos;à la fin du mois payé, puis aucun prélèvement n&apos;a plus lieu. Le pack prend fin de lui-même à sa date d&apos;échéance.</p>
+      <p className="mt-2">Un abonné mensuel peut passer au pack à tout moment depuis la page Compte. L&apos;abonnement mensuel est alors résilié dès le paiement du pack et plus aucun prélèvement mensuel n&apos;a lieu. Le mois en cours, déjà payé, n&apos;est ni remboursé ni déduit du prix du pack&nbsp;; le client en est informé avant de valider la commande.</p>
 
       <H>9. Disponibilité et nature du service</H>
-      <p>Les réponses sont générées par une intelligence artificielle. Elles peuvent contenir des erreurs et ne remplacent ni un professeur ni un cours. PhiloDilemme ne garantit aucun résultat à l&apos;examen. Le service peut être interrompu pour maintenance ; une interruption prolongée ouvre droit à un remboursement au prorata.</p>
+      <p>Les réponses sont générées par une intelligence artificielle. Elles peuvent contenir des erreurs et ne remplacent ni un professeur ni un cours. PhiloDilemme ne garantit aucun résultat à l&apos;examen. Le service peut être interrompu pour maintenance&nbsp;; une interruption prolongée ouvre droit à un remboursement au prorata.</p>
 
       <H>10. Garanties légales</H>
       <p>Le client bénéficie de la garantie légale de conformité applicable aux contenus et services numériques, prévue par le code de la consommation, ainsi que de la garantie des vices cachés prévue par le code civil.</p>
 
       <H>11. Réclamations et médiation</H>
-      <p>Toute réclamation s&apos;adresse d&apos;abord à <Contact />. À défaut d&apos;accord, le client peut saisir gratuitement le médiateur de la consommation : <A>[médiateur à désigner]</A>.</p>
+      <p>Toute réclamation s&apos;adresse d&apos;abord à <Contact />. À défaut d&apos;accord, le client peut saisir gratuitement le médiateur de la consommation&nbsp;: <A>[médiateur à désigner]</A>.</p>
 
       <H>12. Données personnelles</H>
       <p>Voir la page <Link href="/legal" className="underline">Mentions légales et confidentialité</Link>.</p>

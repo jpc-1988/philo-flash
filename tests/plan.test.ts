@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { LLM } from '../lib/socrate/llm'
+import { structureAvalee, type LLM } from '../lib/socrate/llm'
 import { genererPlan4, net } from '../lib/socrate4/plan'
 import { config4 } from '../lib/seance-serveur'
+import { insecables } from '../lib/typographie'
 import type { Etat4 } from '../lib/socrate4/types'
 
 const dilemme = { id: 101, notion: 'La vérité', texte: 'Faut-il toujours dire la vérité ?' }
@@ -60,4 +61,36 @@ test('citation : un seul message, dans l’ordre, jamais des mots recollés', as
     const p = await genererPlan4(scripte(sortie(p3), sortie(p3)).llm, config4(), dilemme, etat)
     assert.equal(!p!.plan_dissertation.parties[2].citation_inexacte, exacte, p3)
   }
+})
+
+// La fin d'une fiche telle que le modèle l'a rendue le 30 décembre 2026 (dilemme 123) : les fiches suivantes et le bilan écrits dans son texte.
+const AVALEE = `si chacun invoque le nombre des autres, personne n'agit.]]}, {"nom":"Hume","these":"Notre pitié est plus forte pour ce qui est proche.","comment_utiliser":"En deuxième partie."}],"pensee_avant":"Au début","point_a_travailler":"Qu'est-ce qui pourrait le réduire ?"`
+const fiche = (nom: string, comment_utiliser: string) => ({ nom, these: 'T', contextualisation: 'C', raisonnement: 'R', comment_utiliser })
+const P3 = 'Il faut dire la vérité sauf quand elle met en danger'
+
+test('suite du JSON avalée par une fiche : le plan est redemandé, toutes les fiches sont là', async t => {
+  muet(t)
+  const m = scripte({ ...sortie(P3), auteurs: [fiche('Peter Singer', AVALEE)], point_fort: '' }, { ...sortie(P3), auteurs: [fiche('Peter Singer', 'En partie 3.'), fiche('Hume', 'En partie 2.')] })
+  const p = await genererPlan4(m.llm, config4(), dilemme, etat)
+  assert.equal(m.appels(), 2)
+  assert.equal(p!.fiches_philosophes.length, 2); assert.equal(p!.point_fort, 'F')
+  assert.doesNotMatch(JSON.stringify(p!.fiches_philosophes.map(f => f.comment_utiliser)), /[{}]/)
+})
+
+test('avalée deux fois : pas de plan plutôt qu’un plan abîmé ; avalée à la réécriture : la première version est gardée', async t => {
+  muet(t)
+  const abime = { ...sortie(P3), auteurs: [fiche('Peter Singer', AVALEE)] }
+  assert.equal(await genererPlan4(scripte(abime, abime).llm, config4(), dilemme, etat), null)
+  const p = await genererPlan4(scripte(sortie('La vérité est un devoir conditionnel'), abime, abime).llm, config4(), dilemme, etat)
+  assert.equal(p!.plan_dissertation.parties.length, 3); assert.equal(p!.fiches_philosophes.length, 0)
+})
+
+test('un élève qui écrit des guillemets, des accolades ou un deux-points ne fait pas refuser son plan', () => {
+  const schema = { properties: { nom: { type: 'string' }, auteurs: { items: { properties: { these: {} } } } } }
+  for (const x of ['il dit, "Kant" : non', 'le "nom": un mot', 'content :} {bref}', 'une coupe […], […] ici']) assert.equal(structureAvalee({ a: [x] }, schema), false, x)
+  assert.equal(structureAvalee({ a: [{ b: 'fin.","these":"suite' }] }, schema), true)
+})
+
+test('typographie : espaces insécables dans tous les textes d’un plan, le reste intact', () => {
+  assert.deepEqual(insecables({ a: ['Pourquoi ? « Oui » : non !'], n: 3, v: null, r: 'ligne\nsuivante, Why?' }), { a: ['Pourquoi\u00a0? «\u00a0Oui\u00a0»\u00a0: non\u00a0!'], n: 3, v: null, r: 'ligne\nsuivante, Why?' })
 })
