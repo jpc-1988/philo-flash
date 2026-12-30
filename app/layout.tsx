@@ -9,6 +9,9 @@ const newsreader = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'],
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
+    // L'ancienne adresse (philo-flash.vercel.app) répond toujours : chaque page désigne la nouvelle comme la bonne, pour les moteurs de recherche.
+    metadataBase: new URL('https://philodilemme.com'),
+    alternates: { canonical: './' },
     title: 'PhiloDilemme',
     description: (await langue()) === 'en'
       ? 'One philosophical dilemma a day, discussed with Socrate, to prepare the French baccalauréat philosophy essay.'
