@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
+import { PAIEMENT_REEL } from '@/lib/offres'
 
 export const metadata = { title: 'Mentions légales — PhiloDilemme' }
 
@@ -18,10 +19,10 @@ export default async function LegalPage() {
       <Link href="/" className="lien note">← Retour</Link>
       <h1 className="titre mt-4 text-3xl">Mentions légales et confidentialité</h1>
       <p className="mt-2 text-sm italic">Dernière mise à jour&nbsp;: décembre 2026.</p>
-      {en && <p lang="en" className="marge-grise note mt-4">This legal notice is published in French only, the language of the service and of its users. In short: the site is run by an individual based in the United States; it is not on sale (the purchase flow is in test mode); your messages are sent to Anthropic to generate the replies; data is stored in the United States with Supabase and Vercel; from the Account page you can download everything and delete your account. Accounts with no activity for two years are deleted automatically, and demonstration accounts 30 days after their access ends. One thing is kept after deletion: a code calculated from your email address, with the number of free dilemmas started and the date of the last one, for 12 months, so that the free offer is used once per address. If a payment goes wrong, its Stripe reference is also kept for 12 months, so that it can be refunded. Our providers keep their own copies for a time: Anthropic normally deletes messages after 30 days (longer if they are flagged under its usage policy), and Stripe keeps payment records.</p>}
+      {en && <p lang="en" className="marge-grise note mt-4">This legal notice is published in French only, the language of the service and of its users. In short: the site is run by an individual based in the United States; {PAIEMENT_REEL ? 'paid plans are sold under the terms of sale linked below' : 'it is not on sale (the purchase flow is in test mode)'}; your messages are sent to Anthropic to generate the replies; data is stored in the United States with Supabase and Vercel; from the Account page you can download everything and delete your account. Accounts with no activity for two years are deleted automatically, and demonstration accounts 30 days after their access ends. One thing is kept after deletion: a code calculated from your email address, with the number of free dilemmas started and the date of the last one, for 12 months, so that the free offer is used once per address. If a payment goes wrong, its Stripe reference is also kept for 12 months, so that it can be refunded. Our providers keep their own copies for a time: Anthropic normally deletes messages after 30 days (longer if they are flagged under its usage policy), and Stripe keeps payment records.</p>}
 
       <h2 className="titre mt-6 text-2xl">Éditeur</h2>
-      <p>PhiloDilemme est proposé par Jean-Philippe Chemineau, personne physique résidant aux États-Unis. Le service n&apos;est pas commercialisé à ce jour&nbsp;: le parcours d&apos;achat fonctionne en mode test et aucune somme réelle n&apos;est demandée ni encaissée. Directeur de la publication&nbsp;: Jean-Philippe Chemineau. Contact&nbsp;: <Contact />.</p>
+      <p>PhiloDilemme est proposé par Jean-Philippe Chemineau, personne physique résidant aux États-Unis. {!PAIEMENT_REEL && <>Le service n&apos;est pas commercialisé à ce jour&nbsp;: le parcours d&apos;achat fonctionne en mode test et aucune somme réelle n&apos;est demandée ni encaissée. </>} Directeur de la publication&nbsp;: Jean-Philippe Chemineau. Contact&nbsp;: <Contact />.</p>
 
       <h2 className="titre mt-6 text-2xl">Hébergement</h2>
       <p>Site hébergé par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. Base de données et authentification&nbsp;: Supabase Inc.</p>
@@ -47,7 +48,9 @@ export default async function LegalPage() {
       <p className="mt-2">Si tu vas mal&nbsp;: PhiloDilemme n&apos;est pas un service d&apos;écoute. Un message qui évoque un danger pour toi interrompt la séance et affiche des numéros d&apos;aide (3114, gratuit, jour et nuit). PhiloDilemme ne garde pas ce message et ne le signale à personne. S&apos;il a été lu par l&apos;intelligence artificielle, Anthropic peut en garder une copie, comme pour les autres messages (voir plus haut).</p>
 
       <h2 className="titre mt-6 text-2xl">Vente</h2>
-      <p>Les <Link href="/legal/cgv" className="underline">conditions générales de vente</Link> sont publiées à l&apos;état de projet. Elles ne s&apos;appliqueront qu&apos;à l&apos;ouverture de la vente.</p>
+      {PAIEMENT_REEL
+        ? <p>Les formules payantes sont vendues aux <Link href="/legal/cgv" className="underline">conditions générales de vente</Link>, en vigueur depuis le 30 décembre 2026.</p>
+        : <p>Les <Link href="/legal/cgv" className="underline">conditions générales de vente</Link> sont publiées à l&apos;état de projet. Elles ne s&apos;appliqueront qu&apos;à l&apos;ouverture de la vente.</p>}
 
       <h2 className="titre mt-6 text-2xl">Cookies</h2>
       <p>Seuls des cookies strictement nécessaires sont utilisés&nbsp;: ceux de ta connexion et, si tu changes de langue, celui qui retient ton choix. Aucun cookie publicitaire ou de mesure d&apos;audience.</p>

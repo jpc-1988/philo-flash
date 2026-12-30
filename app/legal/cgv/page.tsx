@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
-import { GRATUITES, NB_DILEMMES, offres, paliersEnClair } from '@/lib/offres'
+import { GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, paliersEnClair } from '@/lib/offres'
 
-export const metadata = { title: 'Conditions générales de vente (projet) — PhiloDilemme' }
+// Tant que la vente réelle n'est pas ouverte (lib/offres.ts), le texte s'annonce comme un projet. Ouverte le 30 décembre 2026.
+export const metadata = { title: `Conditions générales de vente${PAIEMENT_REEL ? '' : ' (projet)'} — PhiloDilemme` }
 
 const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
@@ -22,8 +23,13 @@ export default async function CGV() {
     <main lang="fr" className="mx-auto max-w-2xl px-5 py-10 text-[15px] leading-relaxed">
       <Link href="/legal" className="lien note">← Mentions légales</Link>
       <h1 className="titre mt-4 text-3xl">Conditions générales de vente</h1>
-      {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
-      <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test&nbsp;: aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+      {PAIEMENT_REEL ? <>
+        <p className="mt-2 text-sm italic">En vigueur depuis le 30 décembre 2026.</p>
+        {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are published in French only, the language of the service and of its users. They apply to every order placed on this site.</p>}
+      </> : <>
+        {en && <p lang="en" className="marge-grise note mt-4">These terms of sale are a draft, published in French only. They will apply only when the service goes on sale.</p>}
+        <p className="marge-grise note mt-3"><b>Projet, non applicable à ce jour.</b> PhiloDilemme fonctionne en mode test&nbsp;: aucune somme réelle n&apos;est demandée ni encaissée. Ce texte décrit les règles prévues pour l&apos;ouverture de la vente. Il n&apos;a pas encore été relu par un juriste.</p>
+      </>}
 
       <H>1. Vendeur</H>
       <p>Jean-Philippe Chemineau, entrepreneur individuel, {ADRESSE || <A>[adresse postale]</A>}{ADRESSE ? '' : ', États-Unis'}. Contact&nbsp;: <Contact />, {TELEPHONE || <A>[téléphone]</A>}.</p>
