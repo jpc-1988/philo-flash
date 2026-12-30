@@ -6,14 +6,12 @@ import { useT } from '@/components/Langue'
 
 const contour = 'lien'
 
-// Résilie l'abonnement : par Stripe s'il existe, sinon par le parcours simulé (fonction resilier_demo).
+// Résilie l'abonnement chez Stripe. Sans abonnement Stripe ({ simule: true }), il n'y a rien à arrêter : seul l'arrêt immédiat réussit.
 async function resilier(immediat = false): Promise<boolean> {
   const r = await fetch('/api/paiement/resilier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ immediat }) }).catch(() => null)
   if (!r?.ok) return false
   const rep = await r.json()
-  if (!rep.simule) return true
-  if (immediat) return true // rien à arrêter chez le prestataire
-  return !(await createClient().rpc('resilier_demo')).error
+  return !rep.simule || immediat
 }
 
 /** Résiliation en ligne de l'abonnement mensuel. */

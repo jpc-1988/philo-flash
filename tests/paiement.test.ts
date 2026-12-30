@@ -156,8 +156,11 @@ test('paliers de prix : bascule à minuit heure de Paris ; un prix affiché pér
   assert.equal((await session(new Request('http://x', { method: 'POST', body: JSON.stringify({ offre: 'pack' }) }))).status, 409) // page ouverte avant que le prix soit envoyé
   assert.equal((await avec(centimesDe('pack'))).status, 200); assert.equal(commandes.length, n + 1)
 })
-test('une clé Stripe réelle est refusée tant que le paiement réel est fermé', () => {
+test('la clé Stripe doit correspondre au mode annoncé : réelle refusée en mode test, de test refusée en vente réelle', () => {
   process.env.STRIPE_SECRET_KEY = 'sk_live_x'; assert.throws(() => reel.stripe(), /PAIEMENT_REEL/); delete process.env.STRIPE_SECRET_KEY
+  assert.match(reel.refusDeCle('sk_live_x', false)!, /réelle refusée/); assert.match(reel.refusDeCle('rk_live_x', false)!, /réelle refusée/)
+  assert.match(reel.refusDeCle('sk_test_x', true)!, /de test refusée/)
+  assert.equal(reel.refusDeCle('sk_test_x', false), null); assert.equal(reel.refusDeCle('sk_live_x', true), null); assert.equal(reel.refusDeCle('rk_live_x', true), null)
 })
 
 const PACK = { user_id: 'u', plan: 'pack', status: 'active', stripe_subscription_id: null, stripe_payment_intent: 'pi_pack' }

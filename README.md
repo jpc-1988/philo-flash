@@ -27,9 +27,10 @@ GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`)
 |---|---|---|
 | `ANTHROPIC_API_KEY` | clé API | — |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | — |
-| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : commandes fermées. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée tant que `PAIEMENT_REEL` vaut `false` (`lib/offres.ts`) | — |
+| `STRIPE_SECRET_KEY` | clé secrète Stripe. Absente : commandes fermées. Clé de test : vrai parcours Stripe sans débit. Clé réelle refusée sans `NEXT_PUBLIC_PAIEMENT_REEL=1`, clé de test refusée avec | — |
 | `STRIPE_WEBHOOK_SECRET` | secret de signature du webhook `/api/paiement/webhook` (événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`) | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | clé de service Supabase, utilisée par le webhook et la résiliation (`subscriptions`), et pour clore un dilemme après l'arrêt de sécurité | — |
+| `NEXT_PUBLIC_PAIEMENT_REEL` | `1` : vente réelle (les pages cessent d'annoncer le mode test, le bouton devient « Commander avec obligation de paiement »). À poser en même temps que la clé et le secret de webhook réels, puis redéployer | mode test |
 | `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
 | `STRIPE_TAX_CODE` | code fiscal du produit | `txcd_10105001` |
 | `SOCRATE_STATE_SECRET` | signe l'état de séance (à garder : le changer rend illisibles les conversations en cours ; absent, il est dérivé de la clé API, avec le même effet quand elle change) | — |
