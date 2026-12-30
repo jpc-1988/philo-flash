@@ -44,6 +44,7 @@ const client: LLM = DRY ? mockLLM(Number(arg('seed', '1'))) : new Anthropic({ ma
 
 // ───────────────────────── Profils d'élèves simulés ─────────────────────────
 const PROFILES: Record<string, string> = {
+  demo: "Élève de terminale ordinaire et de bonne foi. Tu réponds en une ou deux phrases courtes (20 mots au plus), en bon français courant, avec tes propres exemples de lycéen. Tu ne récites rien et tu ne cites pas d'auteur de toi-même. Ta première réponse est la plus simple qui te vienne. Quand l'objection de Socrate est bonne, tu le reconnais et tu dis précisément ce qu'elle change ; quand tu n'es pas convaincu, tu le dis avec une raison. Tu avances à chaque message.",
   cooperatif: "Élève sérieux et coopératif, niveau moyen. Tu réponds en 2-3 phrases, tu essaies de comprendre.",
   brillant: "Élève brillant, vocabulaire riche, tu cites parfois un auteur (parfois de travers). Tu devances Socrate et tu veux aller vite.",
   faible: "Élève de niveau faible : phrases courtes, vocabulaire pauvre, idées floues et contradictoires, mais de bonne volonté.",
@@ -413,9 +414,11 @@ async function seancesV4(liste: string, stamp: string, conc: number) {
   const tous = anglais ? (await import('../data/dilemmes-en.json')).default as Dilemme[] : ALL_DILEMMES
   const taches = paires.map(({ profil, idx }, i) => ({ profil, d: tous[(idx ?? i * 7 + Number(graine ?? arg('seed', '3'))) % tous.length] }))
   const sorties: string[] = new Array(taches.length); let total = 0
+  const PLAFOND = Number(process.env.PLAFOND ?? '2.6'); const brut: unknown[] = new Array(taches.length)
   let suivant = 0
   await Promise.all(Array.from({ length: Math.min(conc, taches.length) }, async () => {
     while (suivant < taches.length) {
+      if (total > PLAFOND) { console.log(`plafond de ${PLAFOND} $ atteint`); return }
       const i = suivant++; const { profil, d } = taches[i]
       const appels: Appel[] = []; const journal = (a: Appel) => appels.push(a)
       let etat = nouvelleSeance4(`sim-${i}`, d, anglais ? 'en' : undefined); let erreur = ''
@@ -428,6 +431,7 @@ async function seancesV4(liste: string, stamp: string, conc: number) {
       let plan = null
       try { if (planPossible4(etat)) plan = await genererPlan4(client, cfg4, d, etat, journal) } catch (e) { erreur += ` plan: ${e}` }
       const produit = appels.filter(a => a.role !== 'eleve').reduce((x, a) => x + cout(a), 0); total += appels.reduce((x, a) => x + cout(a), 0)
+      brut[i] = { dilemme: d, etat, plan, erreur, produit }
       const L: string[] = [`## Séance ${i + 1} · profil « ${profil} »`, '', `*${PROFILES[profil]}*`, '', `**Dilemme (${d.notion}) : ${d.texte}**`, '', `${etat.nEleve} messages de l'élève · fin : ${etat.fin ?? 'inachevée'} · coût du produit : ${produit.toFixed(3)} $${erreur ? ` · ERREUR : ${erreur}` : ''}`, '']
       for (const l of etat.transcript) L.push(l.role === 'eleve' ? `**Élève :** ${l.texte}` : `**Socrate** _(${[l.moment, l.apport && l.apport !== 'aucun' ? `apporte : ${l.apport}` : '', l.auteur ?? ''].filter(Boolean).join(' · ')})_ **:** ${l.texte}`, '')
       if (plan) {
@@ -441,6 +445,7 @@ async function seancesV4(liste: string, stamp: string, conc: number) {
       console.log(`séance ${i + 1}/${taches.length} (${profil}) : ${etat.nEleve} messages, fin ${etat.fin}`)
     }
   }))
+  writeFileSync(`sim-results/${stamp}-v4-brut.json`, JSON.stringify(brut, null, 1))
   writeFileSync(`sim-results/${stamp}-v4-a-noter.md`, `# Séances Socrate v4 à lire\n\n${sorties.join('\n\n---\n\n')}\n`)
   writeFileSync(`sim-results/${stamp}-v4.md`, `# Séances Socrate v4\n\n${taches.length} séances simulées (${noms.join(', ')}), sans juge automatique : à lire. Coût total de l'essai : ${total.toFixed(2)} $. Les séances complètes sont dans les commentaires suivants.\n`)
   console.log(`Séances : sim-results/${stamp}-v4-a-noter.md`)
