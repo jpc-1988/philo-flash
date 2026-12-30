@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parleDeLui, tour4, type Config4 } from '../lib/socrate4/dialogue'
+import { constatDeChangement, parleDeLui, tour4, type Config4 } from '../lib/socrate4/dialogue'
 import type { LLM } from '../lib/socrate/llm'
 import type { Etat4 } from '../lib/socrate4/types'
 
@@ -11,6 +11,26 @@ test('un message qui parle de l’élève au lieu de lui parler est repéré', (
   assert.equal(parleDeLui(FUITE), 'Sa thèse de départ')
   assert.equal(parleDeLui('Their original answer has been tested. What did you think?'), 'Their original answer')
   for (const ok of ['Ta thèse de départ, tu t’en souviens ?', 'Aristote pensait que sa thèse valait pour tous. Et toi ?', 'Tu dis « sa réponse finale » : de qui parles-tu ?', 'Your first answer: do you remember it?', 'Le juge change d’avis : sa première décision était-elle injuste ?']) assert.equal(parleDeLui(ok), null, ok)
+})
+
+// Première phrase : message réel du 30 décembre 2026.
+test('« même réponse, autre raison » est un constat à laisser à l’élève', () => {
+  for (const constat of [
+    'Même réponse qu’au départ, mais avec une autre raison : tu refuses parce que tu perdrais une façon de voir le monde à travers quelqu’un d’autre, plus parce que tu t’ennuierais.',
+    'Tu donnes la même réponse qu’au tout début.',
+    'Tu refuses toujours, mais pour une raison différente.',
+    'Tu dis non parce que l’art te relie aux autres, et non plus parce que tu t’ennuierais.',
+    'Same answer as at the start, but for a different reason.',
+    'You refuse again, but for another reason.',
+  ]) assert.equal(constatDeChangement(`${constat} Et si une machine chantait ?`), constat.replace(/’/g, "'"))
+  for (const ok of [
+    'Gardes-tu la même réponse qu’au départ ?',
+    'Refuses-tu toujours, mais pour une autre raison ?',
+    'Ton ami refuse aussi, mais pour une autre raison.',
+    'Tu dis que l’art est utile parce qu’il console.',
+    'Imagine que tu écoutes cette chanson plusieurs fois, parce que tu l’aimes.',
+    'Do you keep the same answer as at the start?',
+  ]) assert.equal(constatDeChangement(ok), null, ok)
 })
 
 test('Socrate réécrit une fois ce message avant qu’il parte', async () => {

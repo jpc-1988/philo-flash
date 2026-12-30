@@ -66,6 +66,11 @@ const CONSTATS: RegExp[] = [
   /\bplus(?! loin)(?: \S+){0,6} (?:du|au|qu'au|que celle du|que ton) (?:tout )?(?:début|départ)(?!\p{L})/u,
   /\btu (?:partais|es partie?|as commencé|avais commencé)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
   /\bau (?:tout )?(?:début|départ),? tu (?:disais|pensais)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
+  // Même réponse, autre raison (séance du 30 décembre) : « Même réponse qu'au départ, mais avec une autre raison : tu refuses parce que…, plus parce que… ».
+  // Une vraie question (« Gardes-tu la même réponse qu'au départ ? ») reste permise.
+  /\bmême (?:réponse|idée|position|choix|avis) qu'(?:au|à ton) (?:tout )?(?:premier |point de )?(?:début|départ)(?!\p{L})(?!.*\?$)/u,
+  /\b(?:même (?:réponse|idée|position|choix|avis)|tu (?:réponds|dis|refuses|acceptes|gardes|maintiens|choisis))(?!\p{L}).* mais (?:avec|pour) (?:une (?:tout )?autre raison|d'autres raisons|une (?:nouvelle|meilleure) raison|une raison (?:différente|nouvelle))(?!\p{L})(?!.*\?$)/u,
+  /\btu .*(?:,| et| mais) (?:non |pas )?plus parce qu.*(?<!\?)$/u,
   // Anglais : "your answer has moved", "quite different from where you started", "you began with… and now…".
   /\byour (?:\S+ ){0,2}(?:answer|idea|view|position|thinking|thesis)(?:'s| has| is)(?: \S+){0,3} (?:moved|changed|shifted|evolved|come a long way|come far)\b/,
   /\b(?:different|far|further|a long way|sharper|more precise)(?: \S+){0,2} (?:from|than) (?:where|what|how|when) you (?:first |originally )?(?:started|began|said|thought)\b/,
@@ -73,6 +78,8 @@ const CONSTATS: RegExp[] = [
   /\byou(?:'ve| have)?(?: just| clearly| really)? (?:moved (?:from|away|a long way)|shifted (?:from|your)|changed your (?:answer|mind|view|position)|come a long way)\b/,
   /\b(?:something has|a real|a clear) (?:shifted|shift|change)\b.*\byou (?:started|began)\b/,
   /\byou (?:first |originally )?(?:started|began)\b.*\bnow\b/,
+  /\bsame (?:answer|idea|view|position|choice) as (?:at|in) the (?:very )?(?:start|beginning)\b(?!.*\?$)/,
+  /\b(?:same (?:answer|idea|view|position|choice)|you (?:say|answer|refuse|accept|keep|choose))\b.* but (?:for|with) (?:a (?:different|new|better)|another) reason\b(?!.*\?$)/,
 ]
 /**
  * Repère une phrase où Socrate constate à la place de l'élève que sa réponse a changé, et la renvoie (sinon null).
