@@ -55,7 +55,6 @@ export default async function Bienvenue() {
       </section>
 
       <footer className="bloc note flex flex-wrap gap-x-5 gap-y-2">
-        <Link href={l === 'en' ? '/behind-the-scenes' : '/coulisses'}>{t('Comment c’est construit', 'How it is built')}</Link>
         <Link href="/tarifs">{t('Formules', 'Plans')}</Link>
         <Link href="/legal">{t('Mentions légales et confidentialité', 'Legal notice and privacy')}</Link>
       </footer>

@@ -12,6 +12,8 @@ const CSP = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Page retirée (« Comment c'est construit ») : un ancien lien mène à l'accueil.
+  redirects: async () => ['/coulisses', '/behind-the-scenes'].map(source => ({ source, destination: '/', permanent: true })),
   headers: async () => [{
     source: '/:path*',
     headers: [
