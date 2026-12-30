@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { insecables } from '@/lib/typographie'
+import { PAIEMENT_REEL } from '@/lib/offres'
 
 // Page « comment c'est construit », en français et en anglais. Les chiffres viennent de docs/specification-socrate-v3.md (§14).
 type Bloc = { titre: string; texte: string[] }
@@ -39,7 +40,7 @@ const FR: Contenu = {
     'Aucun lycéen réel ne l’a encore utilisée.',
     'Le jeu de test de la détresse a été écrit et réglé par la même équipe : son résultat est optimiste. Le dispositif n’a pas été relu par un professionnel de santé.',
     'Un modèle plus libre peut se tromper sur un auteur ou trop aider : c’est le prix d’un vrai dialogue, et c’est surveillé par la lecture.',
-    'Le paiement fonctionne en mode test : le service n’est pas commercialisé.',
+    ...(PAIEMENT_REEL ? [] : ['Le paiement fonctionne en mode test : le service n’est pas commercialisé.']),
   ],
   autre: ['/behind-the-scenes', 'Read this page in English'], essayer: 'Créer un compte gratuit pour essayer',
 }
@@ -78,7 +79,7 @@ const EN: Contenu = {
     'No real student has used it yet.',
     'The distress test set was written and tuned by the same team, so its result is optimistic. The mechanism has not been reviewed by a health professional.',
     'A freer model can get a philosopher wrong or help too much: that is the price of a real dialogue, and it is watched by reading.',
-    'Payment runs in test mode: the service is not sold.',
+    ...(PAIEMENT_REEL ? [] : ['Payment runs in test mode: the service is not sold.']),
   ],
   autre: ['/coulisses', 'Lire cette page en français'], essayer: 'Create a free account to try it (in French)',
 }

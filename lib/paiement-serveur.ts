@@ -1,17 +1,26 @@
 // Paiement par Stripe (Checkout hébergé). Trois états, selon les variables d'environnement :
 //   1. STRIPE_SECRET_KEY absente      → commandes fermées.
 //   2. clé de test (sk_test_…)        → vrai parcours Stripe dans son bac à sable, carte de test 4242…, rien n'est débité.
-//   3. clé réelle                     → refusée tant que PAIEMENT_REEL vaut false dans lib/offres.ts.
+//   3. clé réelle                     → refusée sans NEXT_PUBLIC_PAIEMENT_REEL=1 ; et avec cette variable, c'est la clé de test qui est refusée.
 // La table subscriptions n'est écrite que par le serveur (clé de service Supabase) : le webhook, et par avance la résiliation et la reprise.
 import Stripe from 'stripe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { PAIEMENT_REEL } from './offres'
 
+/** La clé doit correspondre au mode annoncé par les pages : jamais de débit réel sous « mode test », jamais de faux achat sous « commande avec obligation de paiement ». */
+export function refusDeCle(cle: string, reel: boolean): string | null {
+  const test = /^(sk|rk)_test_/.test(cle)
+  if (!reel && !test) return 'Clé Stripe réelle refusée : NEXT_PUBLIC_PAIEMENT_REEL ne vaut pas 1.'
+  if (reel && test) return 'Clé Stripe de test refusée : NEXT_PUBLIC_PAIEMENT_REEL vaut 1.'
+  return null
+}
+
 export function stripe(): Stripe | null {
   const cle = process.env.STRIPE_SECRET_KEY?.trim() // un espace ou un retour à la ligne collé avec la clé la rend inutilisable
   if (!cle) return null
   if (!/^[\x21-\x7e]+$/.test(cle)) throw new Error('STRIPE_SECRET_KEY contient un caractère invalide (clé copiée masquée ou incomplète ?).')
-  if (!PAIEMENT_REEL && !/^(sk|rk)_test_/.test(cle)) throw new Error('Clé Stripe réelle refusée : PAIEMENT_REEL vaut false.')
+  const refus = refusDeCle(cle, PAIEMENT_REEL)
+  if (refus) throw new Error(refus)
   return new Stripe(cle)
 }
 

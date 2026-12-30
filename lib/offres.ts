@@ -1,6 +1,8 @@
 // Offres de PhiloDilemme. Tout ce qui touche aux prix et aux limites est ici.
-// PAIEMENT_REEL = false : mode test, personne n'est débité. Le serveur refuse alors toute clé Stripe réelle (lib/paiement-serveur.ts).
-export const PAIEMENT_REEL = false
+// Vente réelle : variable NEXT_PUBLIC_PAIEMENT_REEL=1 dans Vercel, puis redéploiement (la valeur est figée à la construction).
+// Absente : mode test, personne n'est débité. Le serveur refuse la clé Stripe qui ne correspond pas au mode (lib/paiement-serveur.ts) :
+// ce que les pages annoncent et ce que Stripe fait ne peuvent pas diverger.
+export const PAIEMENT_REEL = process.env.NEXT_PUBLIC_PAIEMENT_REEL === '1'
 export const GRATUITES = Number(process.env.FREE_DILEMMAS || 3) // dilemmes gratuits par adresse email, au total
 export const NB_DILEMMES = 100 // dit aux acheteurs ; vérifié contre data/dilemmes.json (tests/dilemmes.test.ts)
 

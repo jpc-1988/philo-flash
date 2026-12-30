@@ -48,6 +48,7 @@ select pg_temp.verifier('quatrième dilemme gratuit', public.ouvrir_seance(103, 
 select pg_temp.verifier('quatrième dilemme, limite annoncée à 9999', public.ouvrir_seance(103, 9999, true), 'paiement');
 select pg_temp.verifier('affichage : même plafond', public.etat_acces(9999) ->> 'gratuites_restantes', '0');
 select pg_temp.refuse('s''offrir le pack sans payer', $$select public.activer_acces_demo('pack')$$);
+select pg_temp.refuse('résilier sans passer par Stripe', $$select public.resilier_demo()$$);
 select pg_temp.refuse('insérer un plan directement dans la table', $$insert into sessions (user_id, date, dilemme) values (auth.uid(), current_date, 'x')$$);
 select pg_temp.refuse('ancienne fonction upsert_session', $$select public.upsert_session(auth.uid(), 'n', 'd', current_date, '{}', '')$$);
 select pg_temp.refuse('créer son abonnement', $$insert into subscriptions (user_id, status) values (auth.uid(), 'active')$$);
@@ -150,10 +151,6 @@ do $$ declare c record; begin for c in select * from (values ('active', 23, true
   update subscriptions set status = c.s, current_period_end = now() - make_interval(hours => c.h) where user_id = '00000000-0000-0000-0000-000000000021';
   perform pg_temp.verifier('fin dépassée de ' || c.h || ' h, ' || c.s, acces_actif()::text, c.attendu::text);
 end loop; end $$;
-update subscriptions set status = 'active', stripe_subscription_id = 's'; select public.resilier_demo();
-select pg_temp.verifier('vrai abonnement : resilier_demo sans effet', (select status from subscriptions where user_id = '00000000-0000-0000-0000-000000000021'), 'active');
-update subscriptions set stripe_subscription_id = null; select public.resilier_demo();
-select pg_temp.verifier('formule simulée : résiliée', (select status from subscriptions where user_id = '00000000-0000-0000-0000-000000000021'), 'cancelling');
 update subscriptions set status = 'cancelled' where user_id = '00000000-0000-0000-0000-000000000021';
 select pg_temp.verifier('après l''abonnement : l''offre gratuite est intacte', (public.etat_acces(3) ->> 'gratuites_restantes') || ' ' || (public.etat_acces(3) ->> 'adresse_deja_servie') || ' ' || public.ouvrir_seance(105, 3, true), '3 false ok');
 select pg_temp.verifier('et ce dilemme-là compte', public.etat_acces(3) ->> 'gratuites_restantes', '2');

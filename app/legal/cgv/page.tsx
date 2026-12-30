@@ -10,6 +10,7 @@ const Contact = () => EMAIL ? <a href={`mailto:${EMAIL}`} className="underline">
 // Coordonnées du vendeur : réglées dans Vercel, pour ne pas les écrire dans le code.
 const ADRESSE = process.env.NEXT_PUBLIC_VENDEUR_ADRESSE?.trim()
 const TELEPHONE = process.env.NEXT_PUBLIC_VENDEUR_TELEPHONE?.trim()
+const MARCHAND = process.env.STRIPE_MANAGED_PAYMENTS === '1' // même variable que la commande (app/api/paiement/session)
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="titre mt-6 text-2xl">{children}</h2>
 
 // PROJET rédigé sans juriste : à faire relire par un avocat français avant toute vente réelle.
@@ -40,7 +41,7 @@ export default async function CGV() {
       <p>Le service s&apos;adresse à des lycéens de plus de 15 ans. Un élève mineur ne peut commander qu&apos;avec l&apos;accord de son parent ou responsable légal, qui passe la commande avec lui et en assure le paiement.</p>
 
       <H>6. Paiement</H>
-      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. PhiloDilemme ne reçoit ni ne conserve aucun numéro de carte. Si un paiement est contesté auprès de la banque, l&apos;accès payant est suspendu jusqu&apos;à la décision et l&apos;abonnement mensuel est arrêté&nbsp;; si la contestation est rejetée, l&apos;accès au pack est rétabli.</p>
+      <p>Le paiement s&apos;effectue par carte bancaire auprès de Stripe. PhiloDilemme ne reçoit ni ne conserve aucun numéro de carte.{MARCHAND && ' La vente est conclue par l’intermédiaire de Link, service de Stripe, qui agit comme revendeur officiel de PhiloDilemme : c’est Link qui encaisse le paiement, applique et reverse la TVA, envoie le reçu et la facture, et dont le nom figure sur le relevé bancaire. Le service lui-même est fourni par le vendeur désigné à l’article 1, qui reste l’interlocuteur pour toute question sur le service, la résiliation ou la rétractation.'} Si un paiement est contesté auprès de la banque, l&apos;accès payant est suspendu jusqu&apos;à la décision et l&apos;abonnement mensuel est arrêté&nbsp;; si la contestation est rejetée, l&apos;accès au pack est rétabli.</p>
 
       <H>7. Droit de rétractation</H>
       <p>Le client dispose de 14 jours à compter de la commande pour se rétracter, sans donner de motif, en écrivant à <Contact /> ou au moyen du formulaire ci-dessous. S&apos;il a demandé à utiliser le service avant la fin de ce délai, il doit payer la part du service fournie jusqu&apos;à sa rétractation, calculée au prorata. Le remboursement est effectué sous 14 jours, par le moyen de paiement utilisé pour la commande&nbsp;; il met fin à l&apos;accès payant.</p>
