@@ -34,6 +34,7 @@ GitHub les lance sur chaque pull request (`.github/workflows/verifications.yml`)
 | `STRIPE_MANAGED_PAYMENTS` | `1` : Stripe vend comme marchand officiel (à activer d'abord dans son tableau de bord) | désactivé |
 | `STRIPE_TAX_CODE` | code fiscal du produit | `txcd_10105001` |
 | `SOCRATE_STATE_SECRET` | signe l'état de séance (à garder : le changer rend illisibles les conversations en cours ; absent, il est dérivé de la clé API, avec le même effet quand elle change) | — |
+| `RELECTURE_MODEL` | modèle qui relit chaque thèse prêtée à un philosophe | `claude-opus-5-6` |
 | `DIALOGUE_MODEL`, `PLAN4_MODEL` | modèles du dialogue et du plan v4 | `claude-sonnet-5-5` |
 | `FREE_DILEMMAS` | dilemmes gratuits par adresse email ; plafonné aussi en base (`gratuites_max`, migration 0008) | `3` |
 | `SOCRATE_MODEL`, `SOCRATE_EFFORT` | v3 seulement : modèle et effort de Socrate | `claude-haiku-5-5`, `medium` |

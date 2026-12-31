@@ -19,6 +19,8 @@ export function config4(): Config4 {
   return {
     dialogue: { model: e.DIALOGUE_MODEL || 'claude-sonnet-5-5', effort: 'medium', maxTokens: 6000 },
     plan: { model: e.PLAN4_MODEL || e.DIALOGUE_MODEL || 'claude-sonnet-5-5', effort: 'medium', maxTokens: 12000 },
+    // Relit chaque thèse prêtée à un philosophe : un autre modèle que celui qui l'a écrite, et le plus sûr sur les textes.
+    relecture: { model: e.RELECTURE_MODEL || 'claude-opus-5-6', effort: 'medium', maxTokens: 6000 },
     v3: config(),
   }
 }

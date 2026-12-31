@@ -9,6 +9,7 @@ import type { Dilemme } from '../socrate/types'
 import { transcriptTexte, type Config4 } from './dialogue'
 import { controlerProblematiqueEn, EXIGENCE_BAC_EN, LABELS_EN, PLAN_ANGLAIS } from './anglais'
 import { rendreExemples } from './attribution'
+import { relireTheses, remarque, type Relecture } from './theses'
 import type { Etat4 } from './types'
 
 const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
@@ -111,14 +112,29 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     return d
   }
   const rediger = async (note?: string) => { const x = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(note), SCHEMA, journal); return x && nettoyer(x) }
+  // Les fiches restent dans les archives et servent en copie : chaque thèse est relue, et une fiche encore fausse après réécriture est retirée.
+  const theses = async (x: Sortie): Promise<(Relecture | null)[]> => {
+    const r = await relireTheses(llm, cfg.relecture, dilemme.texte, x.auteurs.map(a => ({ auteur: a.nom, texte: [a.these, a.raisonnement, a.comment_utiliser].join('\n') })), journal)
+    return x.auteurs.map((_, i) => r?.[i] && r[i].verdict !== 'exacte' ? r[i] : null)
+  }
+  const reelles = (t: (Relecture | null)[]) => t.filter((x): x is Relecture => !!x)
   let s = await rediger()
-  let restants = s ? defauts(s) : []
-  if (s && restants.length) {
+  let restants = s ? defauts(s) : [], fausses = s ? await theses(s) : []
+  if (s && (restants.length || reelles(fausses).length)) {
     // Une réécriture qui échoue (délai, panne) ne doit pas faire perdre la première version.
-    const r = await rediger(restants.join(' ')).catch(e => { console.error('plan4, réécriture', e); return null })
-    if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
+    const r = await rediger([...restants, ...reelles(fausses).map(x => `Fiche : ${remarque(x)} Corrige la fiche, et la partie où tu places cet auteur si elle ne lui convient plus.`)].join(' ')).catch(e => { console.error('plan4, réécriture', e); return null })
+    if (r) {
+      const t = await theses(r)
+      if (defauts(r).length + reelles(t).length <= restants.length + reelles(fausses).length) { s = r; restants = defauts(r); fausses = t }
+    }
   }
   if (!s || s.parties.length < 3) return null
+  const retires = s.auteurs.filter((_, i) => fausses[i]?.verdict === 'fausse').map(a => resoudreAuteur(a.nom) ?? a.nom.trim())
+  if (retires.length) {
+    console.warn(`plan4 : ${retires.length} fiche(s) retirée(s), thèse fausse après réécriture`)
+    s.auteurs = s.auteurs.filter((_, i) => fausses[i]?.verdict !== 'fausse')
+    for (const p of s.parties) if (retires.includes(resoudreAuteur(p.auteur) ?? p.auteur.trim())) p.auteur = ''
+  }
   if (restants.length) console.warn(`plan4 : ${restants.length} défaut(s) restant(s) après réécriture`) // sans le détail : il cite l'élève
 
   const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {

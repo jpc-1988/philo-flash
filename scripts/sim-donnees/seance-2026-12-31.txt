@@ -1,0 +1,36 @@
+# Séance du faux élève, 31 décembre 2026, 21 h (dilemme 147).
+S|À chaud, tu répondrais quoi ? Donne-moi ta première idée, et ce qui te fait pencher de ce côté.
+E|euh non, c'est vrai que j'ai ouvert le cahier
+S|Je comprends tout à fait qu'on le pense : chaque mot de ta phrase est exact, tu as bien ouvert ce cahier. Alors imagine la suite : tes parents entendent ta réponse et se disent « parfait, il a révisé ». Que voulais-tu qu'ils comprennent, quand tu as dit ça ?
+E|bah qu'ils me laissent tranquille. qu'ils croient que j'ai bossé je crois
+S|Tu viens de dire : tu voulais qu'ils te laissent tranquille, et qu'ils croient que tu as bossé. Ta phrase, elle, dit seulement que tu as ouvert ton cahier. Alors, quand tu leur réponds ça, qu'est-ce que ça change pour ta première idée, « non, je ne leur ai pas menti » ?
+E|je sais pas... c'est un peu mentir mais j'ai rien dit de faux
+S|« C'est un peu mentir, mais je n'ai rien dit de faux » : voilà deux choses qui ont l'air de s'opposer, et tu les gardes toutes les deux. Prends un cas proche : un ami te demande si tu as pris sa place dans la file, tu réponds « j'étais là il y a dix minutes », alors que tu es parti aussitôt. Tout est exact aussi. Qu'est-ce qui fait que, dans ce cas, on a l'impression d'être trompé ?
+E|euh la file j'ai pas trop compris. il le dit pour que l'autre croie un truc faux ?
+S|Oui, c'est exactement ça : on dit des choses exactes pour que l'autre croie un truc faux. Mon exemple de file d'attente était confus, laisse-le de côté. Reprends plutôt ta réponse sur le cahier : tu voulais que tes parents croient que tu avais bossé. Ce qu'ils ont cru à cause de ta phrase, est-ce vrai ou faux ? Et qu'est-ce que ça change pour ton « j'ai rien dit de faux » ?
+E|c'est faux. donc en fait je leur ai menti quand meme
+S|Pour Kant, mentir, c'est tromper quelqu'un volontairement, même sans dire une seule phrase fausse : ce qui compte, c'est l'intention de lui faire croire autre chose que ce qu'on sait. Autrement dit : tu peux mentir avec des mots exacts, si tu les choisis pour que l'autre se trompe. Comme ta phrase sur le cahier, dite pour que tes parents croient que tu as bossé. Mais si tes parents s'étaient trompés tout seuls, sans que tu le veuilles, est-ce que ce serait aussi un mensonge ?
+E|non la c'est eux qui se trompent, moi j'ai pas voulu
+S|Voilà : si tes parents se trompent sans que tu l'aies voulu, tu n'as pas menti. Tout se joue donc sur ce que tu voulais, toi, en répondant. Reprends ta réponse sur le cahier, avec ce que tu m'as dit : « qu'ils croient que j'ai bossé ». À ton avis, as-tu menti à tes parents, oui ou non, et pourquoi ?
+E|oui parce que je voulais qu'ils croient un truc faux, meme si ma phrase est vraie
+S|Quand tu dis « je voulais qu'ils croient un truc faux », tu donnes ta raison, et elle est claire. Avant d'aller plus loin : et si tes parents n'avaient pas du tout cru que tu avais bossé, parce qu'ils te connaissent bien ? Ta phrase aurait-elle quand même été un mensonge ?
+E|euh... oui je crois. j'ai essayé meme si ca a pas marché
+S|Alors pour toi, le mensonge se joue dans ce que tu essaies de faire, pas dans ce que les parents croient au final. Voilà un cas qui pousse plus loin : tu dis « j'ai ouvert mon cahier », en pensant que tes parents savent très bien que tu ne révises jamais, et que donc ils comprendront « il n'a rien fait ». Tu veux qu'ils croient vrai, avec une phrase qui sonne comme un mensonge. Est-ce que tu leur as menti ?
+E|pff c'est compliqué. non je pense, vu que je veux pas les tromper
+S|Tu dis : « je ne veux pas les tromper », donc pas de mensonge. Ce critère de l'intention, on peut le pousser. Imagine que tu dises « j'ai ouvert mon cahier » en pensant « ils vont croire que j'ai bossé, mais je ne veux pas vraiment les tromper, c'est juste pour avoir la paix ». Là aussi, pas de mensonge ? Qu'est-ce qui fait la différence avec le cas où tu veux qu'ils comprennent la vérité ?
+E|si la c'est mentir, il sait qu'ils vont croire un truc faux et il laisse faire
+S|« Il sait qu'ils vont croire un truc faux et il laisse faire » : voilà ce qui rend la phrase mensongère, même sans vouloir vraiment les tromper. Reprends maintenant ton idée du début, « j'ai rien dit de faux, donc pas de mensonge ». Qu'est-ce qui compte pour savoir si on a menti : ce que disent les mots, ou autre chose ?
+E|autre chose. ce qu'on veut faire croire a l'autre, pas juste les mots
+S|Quand tu dis « ce qu'on veut faire croire à l'autre », tu parles de ton but. Mais regarde le cas que tu viens de décrire : quelqu'un sait que l'autre va croire un truc faux, et il laisse faire, sans le vouloir vraiment. Qu'est-ce qui, selon toi, compte comme mentir : ce qu'on veut faire croire, ou aussi ce qu'on sait que l'autre va croire ?
+E|les deux je crois. si tu sais qu'il va se tromper et que tu dis rien c'est pareil
+S|Si tu sais qu'il va se tromper et que tu te tais, tu mets sur le même plan ce que tu veux et ce que tu sais. Alors un cas : ta mère te demande si tu as rangé ta chambre, tu réponds « j'ai posé mes livres sur l'étagère », en sachant qu'elle va croire que tout est rangé. Elle te demande ensuite si c'était un mensonge : tu lui réponds quoi, et pourquoi ?
+E|je dis oui c'était un mensonge, je savais qu'elle allait croire que c'était rangé
+S|Ce que tu viens de dire sépare deux choses : les mots exacts, et ce que tu sais que l'autre va croire. Tu as vu que ta phrase peut être vraie sans que tu sois innocent. Alors reprends la question du départ : tes parents, le cahier ouvert deux minutes. Leur as-tu menti, et qu'est-ce qui te permet de répondre ?
+E|oui j'ai menti. ma phrase est vraie mais je savais qu'ils allaient croire que j'avais révisé et je le voulais
+S|Revenons au tout début de cette discussion, avant les cas et les exemples. Quand je t'ai demandé ce que tu répondrais à chaud, qu'est-ce que tu pensais de ce dilemme ?
+E|je pensais que c'était pas mentir parce que j'avais ouvert le cahier pour de vrai
+S|Et maintenant, en une phrase : quelle est ta réponse finale à la question « leur as-tu menti ? »
+E|oui, parce que mentir c'est vouloir que l'autre croie un truc faux, meme avec une phrase vraie
+S|Entre ta première idée, « j'ai rien dit de faux, donc pas de mensonge », et ta réponse d'aujourd'hui, qu'est-ce qui t'a aidé, ou permis, de passer de l'une à l'autre ?
+E|quand tu m'as demandé si ce que mes parents ont cru c'etait vrai ou faux. et le truc de la chambre
+S|Tu as repéré deux moments précis : quand tu as regardé ce que tes parents avaient fini par croire, puis le cas de la chambre, où tu as reconnu qu'une phrase exacte peut quand même être un mensonge. Dans cette séance, tu as défendu une idée, tu l'as éprouvée sur des cas, et tu l'as reformulée avec tes mots : mentir, c'est vouloir que l'autre croie un truc faux, même avec une phrase vraie. Ton plan de dissertation arrive.

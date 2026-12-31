@@ -22,10 +22,15 @@ const sortie = (p3: string) => ({
   parties: [partie('reponse_simple', 'mentir détruit la confiance'), partie('limites', "on peut mentir pour protéger quelqu'un"), partie('amelioration', p3)],
   auteurs: [], pensee_avant: 'A', pensee_apres: 'B', declic: '', point_fort: 'F', point_a_travailler: 'P',
 })
+/** Le relecteur des thèses : fausse quand la fiche contient « THÈSE FAUSSE ». */
+const relecture = (p: unknown) => {
+  const textes = String((p as { messages: { content: string }[] }).messages[0].content).split(/TEXTE \d+, /).slice(1)
+  return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ relectures: textes.map(t => ({ auteur: 'A', verdict: t.includes('THÈSE FAUSSE') ? 'fausse' : 'exacte', erreur: 'E', these_exacte: 'X' })) }) }] }
+}
 /** Un faux modèle qui rend ces réponses dans l'ordre (une erreur est lancée). */
 const scripte = (...r: (object | Error)[]) => {
   let n = 0
-  return { appels: () => n, llm: { messages: { create: async () => { const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
+  return { appels: () => n, llm: { messages: { create: async (p: unknown) => { if (JSON.stringify(p).includes('relectures')) return relecture(p); const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
 }
 const muet = (t: { mock: { method: Function } }) => { t.mock.method(console, 'warn', () => {}); t.mock.method(console, 'error', () => {}) }
 
@@ -117,4 +122,14 @@ test('« sans aide » est retiré à une partie dont Socrate a donné la piste, 
   assert.deepEqual(p!.plan_dissertation.parties.map(x => x.origine), ['eleve_seul', 'eleve_seul', 'avec_aide'])
   assert.deepEqual(p!.bilan.aide, ['Partie 3 · ta réponse finale'])
   assert.equal(p!.point_fort, "Tu as bien vu, par l'exemple du chien, la limite.")
+})
+
+test('fiche fausse : corrigée à la réécriture, sinon retirée avec son auteur', async t => {
+  muet(t)
+  const avec = (these: string) => { const s = sortie(P3); s.parties[1].auteur = 'Kant'; return { ...s, auteurs: [{ ...fiche('Kant', 'En partie 2.'), these }, fiche('Hume', 'En partie 3.')] } }
+  const m = scripte(avec('THÈSE FAUSSE'), avec('T'))
+  const p = await genererPlan4(m.llm, config4(), dilemme, etat)
+  assert.equal(m.appels(), 2); assert.deepEqual(p!.fiches_philosophes.map(f => f.nom), ['Kant', 'Hume']); assert.equal(p!.fiches_philosophes[0].these_dans_discussion, 'T')
+  const q = await genererPlan4(scripte(avec('THÈSE FAUSSE'), avec('THÈSE FAUSSE')).llm, config4(), dilemme, etat)
+  assert.deepEqual(q!.fiches_philosophes.map(f => f.nom), ['Hume']); assert.equal(q!.plan_dissertation.parties[1].auteur, '—')
 })

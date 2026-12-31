@@ -8,6 +8,7 @@ import type { Dilemme } from '../socrate/types'
 import { CONSIGNE_SORTIE, PRINCIPES } from './principes'
 import { ATTENTION_EN, DETRESSE_EN, GARDE_FOU_EN, MODE_ANGLAIS, NON_LU_EN, SECOURS_EN, ouvertureEn } from './anglais'
 import { exemplePrete, rendreExemples } from './attribution'
+import { auteursDe, relireTheses, remarque, type Relecture } from './theses'
 import type { Apport, Etat4, Ligne4, Moment } from './types'
 
 export const MAX_MESSAGES = 40 // garde-fou technique, pas une limite pédagogique
@@ -15,7 +16,7 @@ const MOMENTS: Moment[] = ['premiere_reponse', 'difficulte', 'reponse_finale', '
 const APPORTS: Apport[] = ['aucun', 'cas_concret', 'objection', 'piste_de_reponse', 'auteur']
 const NOMS: Record<Moment, string> = { premiere_reponse: 'premier moment (sa première réponse)', difficulte: 'deuxième moment (ce qui la met en difficulté)', reponse_finale: 'troisième moment (sa réponse après la difficulté)', bilan: 'bilan' }
 
-export type Config4 = { dialogue: RoleConfig; plan: RoleConfig; v3: Config }
+export type Config4 = { dialogue: RoleConfig; plan: RoleConfig; relecture: RoleConfig; v3: Config }
 
 export function nouvelleSeance4(userId: string, dilemme: Dilemme, langue?: 'en'): Etat4 {
   return { v: 4, userId, dilemmeId: dilemme.id, transcript: [{ role: 'socrate', texte: langue === 'en' ? ouvertureEn(dilemme.id) : ouverture(dilemme.id), moment: 'premiere_reponse' }], nEleve: 0, moment: 'premiere_reponse', fin: null, ...(langue === 'en' ? { langue } : {}) }
@@ -96,8 +97,11 @@ export function constatDeChangement(texte: string): string | null {
 const CONCLUSIONS: RegExp[] = [
   // « Dans ce cas, ton émotion n'est ni vraie ni fausse : elle vient de toi », « ce sont donc tes souvenirs », « Donc le ressenti ne suffit pas ».
   /^donc(?!\p{L})/u,
-  /(?<!\p{L})(?:c'est|ce sont|n'est|est|sont|vient|viennent|dépend|dépendent|reste|suffit) donc(?!\p{L})/u,
+  /(?<!\p{L})(?:c'est|ce sont|n'est|est|sont|vient|viennent|dépend|dépendent|reste|suffit|se joue|repose|compte|suppose|montre|prouve|signifie|veut dire) donc(?!\p{L})/u,
   /^(?:dans ce cas|en ce sens|du coup|alors|ainsi),? (?:ton|ta|tes) \S+ (?:n'est|ne sont|est|sont|vient|viennent|ne vient|dépend|ne dépend|reste)(?!\p{L})/u,
+  // 31 décembre, 21 h : « … : voilà ce qui rend la phrase mensongère », « Tu as vu que ta phrase peut être vraie sans que tu sois innocent ».
+  /(?<!\p{L})voilà (?:donc )?(?:pourquoi|ce qui (?:rend|fait|compte|explique|montre|prouve|distingue|change))(?!\p{L})/u,
+  /(?<!\p{L})tu (?:as|viens de) (?:bien |donc )?(?:vu|voir|compris|comprendre|montré|montrer|reconnu|reconnaître|découvert|découvrir) qu(?:e(?!\p{L})|')/u,
   /^(?:so|then|therefore|in that case),? your \S+ (?:is|isn't|was|wasn't|comes|depends)\b/,
 ]
 /** Repère les phrases où Socrate tire la conclusion à la place de l'élève (sinon null). Les citations et les questions sont ignorées. */
@@ -199,8 +203,22 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   }
   const note = s && parleDeLui(s.reponse)
   const adresse = note ? `Ton message parle de l'élève à la troisième personne (« ${note} ») : c'est une note de travail, pas un message. Adresse-toi à lui, ne résume pas ce qu'il a trouvé, et ne pose qu'une question. Si tu parlais d'un philosophe ou d'un personnage, nomme-le.` : null
-  const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
-  if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
+  // Une thèse fausse ne part pas : une réécriture avec la correction, puis, si l'erreur reste, un message sans philosophe.
+  const relire = async (x: Sortie): Promise<Relecture | null> => {
+    const auteur = auteursDe(x.reponse, x.auteur)
+    const r = auteur ? await relireTheses(llm, cfg.relecture, dilemme.texte, [{ auteur, texte: x.reponse }], journal) : null
+    return r?.[0] && r[0].verdict !== 'exacte' ? r[0] : null
+  }
+  const these = s && await relire(s)
+  const infidele = these ? `${remarque(these)} Réécris ce message : présente sa vraie thèse, même si elle va contre ce que l'élève vient de dire, ou choisis un autre philosophe${en ? '' : ' de la liste du programme'} qui soutient vraiment ce que tu veux faire entendre. N'en parle pas comme d'une correction : l'élève n'a pas lu ta première version.` : null
+  const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse, infidele].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
+  if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r
+    const encore = !s ? null : s === premier ? these : await relire(s)
+    if (encore?.verdict === 'fausse') {
+      const t = await appeler(`${remarque(encore)} Écris ce message sans présenter ni nommer de philosophe : dis l'idée en ton nom, ou avance par un cas, et laisse « auteur » vide.`)
+      s = t && t.reponse.trim() && (await relire(t))?.verdict !== 'fausse' ? t : null
+    }
+  }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
     const secours = (en ? SECOURS_EN : SECOURS) + aide
