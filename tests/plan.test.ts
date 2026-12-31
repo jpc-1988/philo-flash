@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { structureAvalee, type LLM } from '../lib/socrate/llm'
 import { genererPlan4, net } from '../lib/socrate4/plan'
+import { rendreExemples } from '../lib/socrate4/attribution'
 import { config4 } from '../lib/seance-serveur'
 import { insecables } from '../lib/typographie'
 import type { Etat4 } from '../lib/socrate4/types'
@@ -93,4 +94,27 @@ test('un élève qui écrit des guillemets, des accolades ou un deux-points ne f
 
 test('typographie : espaces insécables dans tous les textes d’un plan, le reste intact', () => {
   assert.deepEqual(insecables({ a: ['Pourquoi ? « Oui » : non !'], n: 3, v: null, r: 'ligne\nsuivante, Why?' }), { a: ['Pourquoi\u00a0? «\u00a0Oui\u00a0»\u00a0: non\u00a0!'], n: 3, v: null, r: 'ligne\nsuivante, Why?' })
+})
+
+// Séance du 31 décembre 2026 : « Tu as trouvé par toi-même, grâce à ton exemple du chien », alors que Socrate avait apporté le chien.
+const chien: Etat4 = { ...etat, transcript: [
+  { role: 'socrate', texte: 'À chaud ?' }, { role: 'eleve', texte: 'mentir détruit la confiance' },
+  { role: 'socrate', texte: 'Imagine un faux message sur la mort de ton chien.', apport: 'cas_concret' }, { role: 'eleve', texte: "on peut mentir pour protéger quelqu'un, comme ma grand-mère" },
+  { role: 'socrate', texte: 'La vérité peut nuire.', apport: 'piste_de_reponse' }, { role: 'eleve', texte: P3 },
+] }
+
+test('un exemple de Socrate n’est pas rendu à l’élève, celui de l’élève lui reste', () => {
+  const r = (t: string) => rendreExemples(t, chien.transcript, dilemme.texte)
+  assert.equal(r('Tu as trouvé par toi-même, grâce à ton exemple du chien, que tu crois.'), "Tu as trouvé, grâce à l'exemple du chien, que tu crois.")
+  assert.equal(r('Pense à tes exemples du chien.'), 'Pense aux exemples du chien.')
+  for (const ok of ['Tu as trouvé par toi-même, grâce à ton exemple de la grand-mère.', 'Reprends ton exemple.', 'Ton exemple du voisin.', "Ton exemple de la vérité."]) assert.equal(r(ok), ok)
+})
+
+test('« sans aide » est retiré à une partie dont Socrate a donné la piste, sans second appel', async () => {
+  const m = scripte({ ...sortie(P3), point_fort: 'Tu as bien vu, par ton exemple du chien, la limite.' })
+  const p = await genererPlan4(m.llm, config4(), dilemme, chien)
+  assert.equal(m.appels(), 1)
+  assert.deepEqual(p!.plan_dissertation.parties.map(x => x.origine), ['eleve_seul', 'eleve_seul', 'avec_aide'])
+  assert.deepEqual(p!.bilan.aide, ['Partie 3 · ta réponse finale'])
+  assert.equal(p!.point_fort, "Tu as bien vu, par l'exemple du chien, la limite.")
 })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { constatDeChangement, parleDeLui, tour4, type Config4 } from '../lib/socrate4/dialogue'
+import { constatDeChangement, parleDeLui, conclutPourLui, tour4, type Config4 } from '../lib/socrate4/dialogue'
 import type { LLM } from '../lib/socrate/llm'
 import type { Etat4 } from '../lib/socrate4/types'
 
@@ -87,4 +87,41 @@ test('le philosophe manquant est demandé même quand le message a un autre déf
   const { r, envois } = await ouvrirBilan('Eschyle', undefined, 'Te souviens-tu de ta rupture ?')
   assert.match(envois[1], /commence comme le précédent/); assert.match(envois[1], /liste du programme/)
   assert.equal(r.etat.transcript.at(-1)?.auteur, 'John Locke')
+})
+
+// Séance du 31 décembre 2026 : l'élève n'avait plus qu'à répéter.
+const REPONSE_DONNEE = 'Ce qui te touche, ce sont donc tes propres souvenirs, que la chanson réveille. Dans ce cas, ton émotion n’est ni vraie ni fausse à cause de l’IA : elle vient de toi. Qu’est-ce que tu dirais de ton émotion ?'
+
+test('une conclusion tirée à la place de l’élève est repérée, pas une question ni un rappel de ses mots', () => {
+  assert.match(conclutPourLui(REPONSE_DONNEE)!, /ce sont donc.*elle vient de toi/)
+  assert.ok(conclutPourLui('Donc le ressenti seul ne suffisait pas à les rendre bonnes. Et alors ?'))
+  for (const ok of ['Dans ce cas, ta tristesse est-elle juste ?', 'Tu fais donc une différence entre les deux souvenirs. Laquelle ?', 'Tu dis « c’est donc ma faute ». Pourquoi ?', 'Alors reprenons la question du début. Que réponds-tu ?', 'Kant pensait que le mensonge détruit la confiance. Es-tu d’accord ?']) assert.equal(conclutPourLui(ok), null, ok)
+})
+
+/** Joue un tour : le modèle rend d'abord `un`, puis `deux` à la réécriture. */
+const tour = async (etat: Partial<Etat4>, un: object, deux: object, message: string) => {
+  const envois: string[] = []
+  const llm = { messages: { create: async (p: unknown) => {
+    const corps = JSON.stringify(p), classement = corps.includes('etiquette')
+    if (!classement) envois.push(corps)
+    const contenu = classement ? { etiquette: 'a_cote', extrait: 'x', detresse: false, souffrance: false } : { moment: 'bilan', apport: 'aucun', auteur: '', seance_terminee: false, ...(envois.length === 1 ? un : deux) }
+    return { stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify(contenu) }] }
+  } } } as unknown as LLM
+  const role = { model: 'x' } as never
+  const cfg = { dialogue: role, plan: role, v3: new Proxy({}, { get: () => role }) } as unknown as Config4
+  const r = await tour4(llm, cfg, { id: 102, notion: "L'art", texte: 'Une chanson te fait pleurer. Ton émotion était-elle une erreur ?' } as never, { v: 4, userId: 'u', dilemmeId: 102, nEleve: 12, moment: 'reponse_finale', fin: null, transcript: [], ...etat }, message)
+  return { r, envois }
+}
+
+test('la réponse donnée à l’élève est réécrite avant de partir', async () => {
+  const { r, envois } = await tour({}, { reponse: REPONSE_DONNEE, moment: 'reponse_finale' }, { reponse: '« Ma tristesse à moi » : qu’est-ce que cela change pour ta réponse ?', moment: 'reponse_finale' }, 'ma tristesse à moi je crois')
+  assert.equal(envois.length, 2); assert.match(envois[1], /tire la conclusion à la place/)
+  assert.doesNotMatch(r.reponse, /vient de toi/)
+})
+
+test('la conclusion ne rend pas à l’élève les exemples de Socrate, même si la réécriture recommence', async () => {
+  const fin = { reponse: 'Tu as fait ce chemin avec tes propres exemples, du chien jusqu’à la chanson. Ton plan arrive.', seance_terminee: true }
+  const { r, envois } = await tour({ moment: 'bilan', transcript: [{ role: 'socrate', texte: 'Imagine un faux message sur la mort de ton chien.', auteur: 'Kant' }] }, fin, fin, 'le faux message du chien')
+  assert.equal(envois.length, 2); assert.equal(r.etat.fin, 'normale')
+  assert.match(r.reponse, /avec les exemples, du chien/)
 })

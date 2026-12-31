@@ -8,6 +8,7 @@ import { EXIGENCE_BAC } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { transcriptTexte, type Config4 } from './dialogue'
 import { controlerProblematiqueEn, EXIGENCE_BAC_EN, LABELS_EN, PLAN_ANGLAIS } from './anglais'
+import { rendreExemples } from './attribution'
 import type { Etat4 } from './types'
 
 const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
@@ -24,6 +25,7 @@ ORIGINE de chaque partie, honnêtement :
 - eleve_seul : l'idée vient de lui sans que Socrate l'ait formulée.
 - avec_aide : Socrate a apporté un cas ou une question qui l'a mis sur la voie, et l'élève a formulé l'idée.
 - apportee_par_socrate : Socrate a formulé l'objection ou la piste, et l'élève l'a reprise ou discutée.
+En cas de doute entre eleve_seul et avec_aide, choisis avec_aide. Un exemple appartient à celui qui l'a introduit le premier dans la séance : si c'est Socrate, écris « l'exemple du chien », jamais « ton exemple du chien » ni « tu as trouvé par toi-même », dans aucun champ.
 
 TRADUCTION EN PLAN DE BAC :
 - titre : le titre de la partie comme dans un plan de copie (court, sous forme d'affirmation).
@@ -69,22 +71,35 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   const labels = en ? LABELS_EN : LABELS
   const eleve = etat.transcript.filter(l => l.role === 'eleve').map(l => plat(l.texte))
   const rencontres = [...new Set(etat.transcript.map(l => l.auteur).filter((a): a is string => !!a))]
+  const NOMS_APPORTS = { cas_concret: 'un cas', objection: "l'objection", piste_de_reponse: 'une piste de réponse', auteur: 'un auteur' } as const
+  const apports = etat.transcript.flatMap(l => l.role === 'socrate' && l.apport && l.apport !== 'aucun' ? [`- ${NOMS_APPORTS[l.apport]} : ${l.texte.slice(0, 160)}…`] : [])
   const contenu = (note?: string) => [
     `SUJET (${dilemme.notion}) : ${dilemme.texte}`,
     'SÉANCE :', transcriptTexte(etat.transcript),
     `AUTEURS PRÉSENTÉS PAR SOCRATE (d'après ses propres déclarations) : ${rencontres.join(', ') || 'aucun'}`,
     "Les auteurs cités par l'élève sont à relever dans ses propres messages.",
+    apports.length ? `CE QUE SOCRATE A APPORTÉ LUI-MÊME (d'après ses propres déclarations) :\n${apports.join('\n')}` : '',
     etat.fin === 'garde_fou' ? 'La séance a été interrompue avant la fin : ne complète pas ce qui manque.' : '',
     note ? `REMARQUES SUR TA PREMIÈRE VERSION, à corriger : ${note}` : '',
   ].filter(Boolean).join('\n\n')
 
   /** Les morceaux de la phrase (entre les coupes « … ») sont-ils mot pour mot dans UN message de l'élève, dans l'ordre ? Pris dans plusieurs
    *  messages, ou réduits à un mot, ils pourraient composer une phrase qu'il n'a jamais dite. */
-  const motPourMot = (phrase: string) => {
+  const messageDe = (phrase: string): number => {
     const morceaux = plat(phrase).split(/\[(?:…|\.\.\.)\]|…|\.\.\./).map(x => x.trim().replace(/^[,;:.\s]+|[,;:.\s]+$/g, '')).filter(Boolean)
-    if (!morceaux.length || (morceaux.length > 1 && morceaux.some(x => !x.includes(' ')))) return false
-    return eleve.some(m => { let i = 0; return morceaux.every(x => { const j = m.indexOf(x, i); i = j + x.length; return j >= 0 }) })
+    if (!morceaux.length || (morceaux.length > 1 && morceaux.some(x => !x.includes(' ')))) return -1
+    return eleve.findIndex(m => { let i = 0; return morceaux.every(x => { const j = m.indexOf(x, i); i = j + x.length; return j >= 0 }) })
   }
+  const motPourMot = (phrase: string) => messageDe(phrase) >= 0
+  /** « Trouvée sans aide » est retiré quand Socrate déclare avoir formulé l'objection (partie 2) ou une piste de réponse (partie 3) avant cette phrase. */
+  const origine = (p: Sortie['parties'][number], i: number): PartieV3['origine'] => {
+    if (p.origine !== 'eleve_seul' || i === 0) return p.origine as PartieV3['origine']
+    const k = messageDe(p.phrase_eleve), cherche = i === 1 ? 'objection' : 'piste_de_reponse'
+    let n = 0
+    for (const l of etat.transcript) { if (l.role === 'eleve') { if (n++ === k) break } else if (l.apport === cherche) return 'avec_aide' }
+    return 'eleve_seul'
+  }
+  const rendre = (t: string) => rendreExemples(t, etat.transcript, dilemme.texte)
   const defauts = (s: Sortie): string[] => {
     const d: string[] = []
     if (s.parties.length !== 3) d.push('Il faut exactement trois parties.')
@@ -116,7 +131,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     return {
       label: labels[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,
       proposee: p.origine === 'apportee_par_socrate', titre: p.titre.trim(), argument: p.formulation.trim(),
-      origine: p.origine as PartieV3['origine'], role: p.role.trim(), ...(exacte ? {} : { citation_inexacte: true }),
+      origine: origine(p, i), role: rendre(p.role.trim()), ...(exacte ? {} : { citation_inexacte: true }),
     }
   })
   const seul = parties.flatMap((p, i) => p.phrase_eleve && p.origine === 'eleve_seul' ? [labels[i]] : [])
@@ -126,8 +141,8 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     version: 3,
     plan_dissertation: { version: 3, problematique: s.problematique.trim(), parties },
     pensee_avant: s.pensee_avant.trim(), pensee_apres: s.pensee_apres.trim(), declic: s.declic.trim() || null,
-    point_fort: s.point_fort.trim(), point_a_travailler: s.point_a_travailler.trim(), exigence_bac: en ? EXIGENCE_BAC_EN : EXIGENCE_BAC,
-    fiches_philosophes: s.auteurs.map(a => ({ nom: (en ? null : resoudreAuteur(a.nom)) ?? a.nom.trim(), these_dans_discussion: a.these, contextualisation: [a.contextualisation, a.raisonnement].filter(Boolean).join(' '), comment_utiliser: a.comment_utiliser })),
+    point_fort: rendre(s.point_fort.trim()), point_a_travailler: rendre(s.point_a_travailler.trim()), exigence_bac: en ? EXIGENCE_BAC_EN : EXIGENCE_BAC,
+    fiches_philosophes: s.auteurs.map(a => ({ nom: (en ? null : resoudreAuteur(a.nom)) ?? a.nom.trim(), these_dans_discussion: a.these, contextualisation: [a.contextualisation, a.raisonnement].filter(Boolean).join(' '), comment_utiliser: rendre(a.comment_utiliser) })),
     bilan: { seul, aide, derniers_recours: apporte },
     defauts_plan: restants,
   }
