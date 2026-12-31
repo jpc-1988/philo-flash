@@ -7,6 +7,7 @@ import { ATTENTION, DETRESSE, ouverture } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { CONSIGNE_SORTIE, PRINCIPES } from './principes'
 import { ATTENTION_EN, DETRESSE_EN, GARDE_FOU_EN, MODE_ANGLAIS, NON_LU_EN, SECOURS_EN, ouvertureEn } from './anglais'
+import { exemplePrete, rendreExemples } from './attribution'
 import type { Apport, Etat4, Ligne4, Moment } from './types'
 
 export const MAX_MESSAGES = 40 // garde-fou technique, pas une limite pédagogique
@@ -92,6 +93,18 @@ export function constatDeChangement(texte: string): string | null {
     return CONSTATS.some(r => { const m = r.exec(q); return !!m && !/(?:^|[\s,;:])(?:si|if|whether|est-ce que)\s[^,;:]*$/.test(q.slice(0, m.index)) })
   })?.trim() ?? null
 }
+const CONCLUSIONS: RegExp[] = [
+  // « Dans ce cas, ton émotion n'est ni vraie ni fausse : elle vient de toi », « ce sont donc tes souvenirs », « Donc le ressenti ne suffit pas ».
+  /^donc(?!\p{L})/u,
+  /(?<!\p{L})(?:c'est|ce sont|n'est|est|sont|vient|viennent|dépend|dépendent|reste|suffit) donc(?!\p{L})/u,
+  /^(?:dans ce cas|en ce sens|du coup|alors|ainsi),? (?:ton|ta|tes) \S+ (?:n'est|ne sont|est|sont|vient|viennent|ne vient|dépend|ne dépend|reste)(?!\p{L})/u,
+  /^(?:so|then|therefore|in that case),? your \S+ (?:is|isn't|was|wasn't|comes|depends)\b/,
+]
+/** Repère les phrases où Socrate tire la conclusion à la place de l'élève (sinon null). Les citations et les questions sont ignorées. */
+export function conclutPourLui(texte: string): string | null {
+  const phrases = texte.replace(/’/g, "'").replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, '…').split(/(?<=[.!?])\s+/)
+  return phrases.map(p => p.trim()).filter(p => !p.endsWith('?') && CONCLUSIONS.some(r => r.test(p.toLowerCase()))).join(' ') || null
+}
 const TROISIEME_PERSONNE: RegExp[] = [
   /(?<!\p{L})sa (?:thèse|réponse|position|idée|opinion|première (?:thèse|réponse|position|idée|opinion)) (?:de départ|du départ|du début|initiale|finale)(?!\p{L})/iu,
   /\b(?:his|her|their) (?:first|initial|original|starting|final) (?:answer|thesis|position|view|idea)\b/i,
@@ -176,9 +189,17 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   }
   const forme = s ? defautDeForme(s) ?? repete(s) : 'Ton message n’a pas pu être lu.'
   const rencontre = s && sansAuteur(s) ? `Tu ouvres le bilan alors qu'aucun philosophe${en ? '' : ' du programme'} n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un philosophe${en ? '' : ' de la liste du programme'} qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité${en ? '' : ' s’il est dans cette liste'}, et demande-lui ce qu'il en garde. Remplis « auteur » et situe la séance à « reponse_finale ».` : null
+  const conclut = (x: Sortie) => {
+    const phrase = etat.moment === 'bilan' ? null : conclutPourLui(x.reponse)
+    return phrase ? `Ton message tire la conclusion à la place de l'élève (« ${phrase} »). Retire ce passage sans le remplacer par une autre conclusion : rappelle ses mots tels quels, puis demande-lui ce que cela change pour sa réponse.` : null
+  }
+  const prete = (x: Sortie) => {
+    const ex = x.seance_terminee ? exemplePrete(x.reponse, etat.transcript, dilemme.texte) : null
+    return ex ? `Tu attribues à l'élève un exemple que tu as apporté toi-même (« ${ex} »). Dis plutôt ce qu'il en a tiré, avec ses mots.` : null
+  }
   const note = s && parleDeLui(s.reponse)
   const adresse = note ? `Ton message parle de l'élève à la troisième personne (« ${note} ») : c'est une note de travail, pas un message. Adresse-toi à lui, ne résume pas ce qu'il a trouvé, et ne pose qu'une question. Si tu parlais d'un philosophe ou d'un personnage, nomme-le.` : null
-  const defaut = [forme, rencontre, s && constate(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
+  const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r }
   if (!s || !s.reponse.trim()) {
     if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
@@ -188,6 +209,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   }
 
   let texte = s.reponse.trim()
+  if (s.seance_terminee) texte = rendreExemples(texte, etat.transcript, dilemme.texte)
   if (aide) texte += `\n\n${aide.trim()}`
   if (c?.souffrance && !etat.attentionDonnee) { etat.attentionDonnee = true; texte = `${en ? ATTENTION_EN : ATTENTION}\n\n${texte}` }
   // Le bilan ne s'ouvre qu'après le troisième moment, et la séance ne se clôt qu'après le bilan : le code tient ces deux bornes.
