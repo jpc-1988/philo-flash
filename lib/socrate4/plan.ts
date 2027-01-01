@@ -2,13 +2,14 @@
 // Même forme que le plan v3 (PlanV3) pour que l'affichage, la sauvegarde et les archives ne changent pas.
 import { resoudreAuteur } from '../socrate/auteurs'
 import { controlerProblematique } from '../socrate/check'
-import { appelJSON, schemaStrict, type Journal, type LLM } from '../socrate/llm'
+import { appelJSON, schemaStrict, structureAvalee, type Journal, type LLM } from '../socrate/llm'
 import type { PartieV3, PlanV3 } from '../socrate/plan'
 import { EXIGENCE_BAC } from '../socrate/textes'
 import type { Dilemme } from '../socrate/types'
 import { transcriptTexte, type Config4 } from './dialogue'
 import { controlerProblematiqueEn, EXIGENCE_BAC_EN, LABELS_EN, PLAN_ANGLAIS } from './anglais'
 import { rendreExemples } from './attribution'
+import { corrigerFiche, relireTheses, type Fiche } from './theses'
 import type { Etat4 } from './types'
 
 const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
@@ -119,6 +120,24 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
   }
   if (!s || s.parties.length < 3) return null
+  // Les fiches restent dans les archives et servent en copie : chaque thèse est relue. Une fiche fausse est corrigée seule, relue, et retirée si elle reste fausse.
+  const relireFiches = (f: Fiche[]) => relireTheses(llm, cfg.relecture, dilemme.texte, f.map(a => ({ auteur: a.nom, texte: [a.these, a.raisonnement, a.comment_utiliser].join('\n') })), journal)
+  const canon = (n: string) => resoudreAuteur(n) ?? n.trim()
+  const planLu = s, lues = await relireFiches(s.auteurs)
+  const resume = s.parties.map((p, i) => `${i + 1}. ${p.titre} : ${p.formulation}`).join('\n')
+  s.auteurs = (await Promise.all(s.auteurs.map(async (a, i) => {
+    const r = lues?.[i]
+    if (!r || r.verdict === 'exacte') return a
+    const c = await corrigerFiche(llm, cfg.relecture, dilemme.texte, resume, a, r, journal)
+    const neuve = c && nettoyer({ ...a, these: c.these, raisonnement: c.raisonnement, comment_utiliser: c.comment_utiliser })
+    const juste = !!neuve && !structureAvalee(neuve, SCHEMA) && (await relireFiches([neuve]))?.[0]?.verdict === 'exacte'
+    if (!juste && r.verdict === 'incertaine') return a
+    for (const p of planLu.parties) if (canon(p.auteur) === canon(a.nom)) p.auteur = ''
+    if (!juste) { console.warn('plan4 : une fiche retirée, thèse fausse après correction'); return null }
+    const p = planLu.parties[c!.partie - 1]
+    if (p && !p.auteur.trim()) p.auteur = a.nom
+    return neuve
+  }))).filter((a): a is Sortie['auteurs'][number] => !!a)
   if (restants.length) console.warn(`plan4 : ${restants.length} défaut(s) restant(s) après réécriture`) // sans le détail : il cite l'élève
 
   const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {

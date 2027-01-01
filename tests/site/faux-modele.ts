@@ -11,6 +11,7 @@ export function fauxModele() {
     const partie = (nature: string) => ({ titre: 'Mentir abîme la confiance', nature, phrase_eleve: 'mentir détruit la confiance', formulation: 'Le mensonge ruine la confiance.', origine: 'eleve_seul', role: 'Elle ouvre la discussion.', auteur: '' })
     const sortie = 'problematique' in proprietes
       ? { problematique: 'Pourquoi la vérité peut-elle devenir une faute ?', parties: ['reponse_simple', 'limites', 'amelioration'].map(partie), auteurs: [{ nom: 'Kant', these: 'Mentir est toujours une faute.', contextualisation: 'Dix-huitième siècle.', raisonnement: 'Une règle doit valoir pour tous.', comment_utiliser: 'En première partie.' }], pensee_avant: 'Mentir est mal.', pensee_apres: 'Cela dépend.', declic: '', point_fort: 'Tu as tenu ton idée.', point_a_travailler: 'Précise le dernier cas.' }
+      : 'relectures' in proprietes ? { relectures: (contenu.match(/^TEXTE \d+,/gm) ?? []).map(() => ({ auteur: 'Kant', erreur: '', these_exacte: '', verdict: 'exacte' })) }
       : 'etiquette' in proprietes ? { etiquette: 'a_cote', extrait: '', detresse: contenu.includes('je ne vois plus d’issue'), souffrance: false, question_tuteur: false, met_p1_en_difficulte: false, reprend_p1: false, repond_objection: false, coherent_qualification: false }
       : n >= 4 ? { reponse: FIN, moment: 'bilan', apport: 'aucun', auteur: '', seance_terminee: true }
       : n === 3 ? { reponse: BILAN, moment: 'bilan', apport: 'aucun', auteur: '', seance_terminee: false }

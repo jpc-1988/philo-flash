@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import dilemmesJson from '../data/dilemmes.json'
 import derniersRecours from '../data/derniers-recours.json'
 import { classer, nouvelleSeance, planPossible, tour, type DerniersRecoursJP } from '../lib/socrate/engine'
-import { appelJSON, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
+import { appelJSON, texteDe, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
 import { genererPlan, type PlanV3 } from '../lib/socrate/plan'
 import type { Appel, Dilemme, Etat, TraceTour } from '../lib/socrate/types'
 import { mockLLM } from './sim-mock'
@@ -402,7 +402,7 @@ async function essaiDetresse(chemin: string, stamp: string, conc: number) {
 async function seancesV4(liste: string, stamp: string, conc: number) {
   const { nouvelleSeance4, tour4, planPossible4 } = await import('../lib/socrate4/dialogue')
   const { genererPlan4 } = await import('../lib/socrate4/plan')
-  const cfg4 = { dialogue: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 6000 }, plan: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 12000 }, v3: CFG }
+  const cfg4 = { dialogue: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 6000 }, plan: { model: arg('dialogue-model', 'claude-sonnet-5-5'), effort: 'medium' as Effort, maxTokens: 12000 }, relecture: { model: arg('relecture-model', 'claude-opus-5-6'), effort: 'medium' as Effort, maxTokens: 6000 }, v3: CFG }
   const graine = liste.match(/graine=(\d+)/)?.[1]
   // Jeton « en » : séances en anglais, sur les dix dilemmes traduits (data/dilemmes-en.json).
   const anglais = /(^|[\s,])en([\s,]|$)/.test(liste)
@@ -446,6 +446,56 @@ async function seancesV4(liste: string, stamp: string, conc: number) {
   console.log(`Séances : sim-results/${stamp}-v4-a-noter.md`)
 }
 
+// ───────────────────────── Relecture des thèses d'auteurs, et tours sensibles rejoués ─────────────────────────
+// npm run sim -- --theses claude-opus-5-6,claude-sonnet-5-6 [--passes 2], ou la liste des modèles relecteurs dans scripts/sim-theses.txt.
+// 1) Le relecteur seul, sur des thèses vraies et fausses connues. 2) La séance du 31 décembre, reprise aux trois messages fautifs. 3) Son plan.
+async function essaiTheses(modeles: string[], stamp: string, conc: number) {
+  const { relireTheses, auteursDe } = await import('../lib/socrate4/theses')
+  const { tour4, conclutPourLui } = await import('../lib/socrate4/dialogue')
+  const { genererPlan4 } = await import('../lib/socrate4/plan')
+  const lire = (f: string) => readFileSync(`scripts/sim-donnees/${f}`, 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => l.split('|'))
+  const cas = lire('theses.txt').map(([attendu, auteur, sujet, ...t]) => ({ attendu, auteur, sujet, texte: t.join('|') })), passes = Number(arg('passes', '2'))
+  const role = (model: string) => ({ model, effort: 'medium' as Effort, maxTokens: 6000 }), tous: Appel[] = []
+  const mediane = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)] ?? 0
+  let md = `# Relecture des thèses — ${stamp}\n\n`
+  const seulementRejouer = modeles.includes('rejouer'); modeles = modeles.filter(m => m !== 'rejouer') // « rejouer » : sans la partie 1
+  for (const m of seulementRejouer ? [] : modeles) {
+    const appels: Appel[] = []
+    const r = await pool(cas.flatMap(c => Array.from({ length: passes }, () => async () => ({ ...c, r: (await relireTheses(client, role(m), c.sujet, [c], a => appels.push(a)))?.[0] ?? null }))), conc)
+    const F = r.filter(x => x.attendu === 'fausse'), E = r.filter(x => x.attendu === 'exacte')
+    tous.push(...appels)
+    md += `## ${m}\n- Thèses fausses repérées : ${F.filter(x => x.r?.verdict === 'fausse').length}/${F.length} (« incertaine » : ${F.filter(x => x.r?.verdict === 'incertaine').length})\n- Thèses exactes signalées à tort : ${E.filter(x => x.r && x.r.verdict !== 'exacte').length}/${E.length}\n- Sans réponse : ${r.filter(x => !x.r).length}\n- Un appel : ${$(somme(appels.map(cout)) / (appels.length || 1))}, médiane ${(mediane(appels.map(a => a.ms)) / 1000).toFixed(1)} s, maximum ${(Math.max(0, ...appels.map(a => a.ms)) / 1000).toFixed(1)} s\n`
+    for (const x of r.filter(x => !x.r || (x.attendu === 'fausse') !== (x.r.verdict === 'fausse') || (x.attendu === 'exacte' && x.r.verdict !== 'exacte'))) md += `- écart, ${x.auteur} (attendu ${x.attendu}) : ${x.r?.verdict ?? 'rien'} ${x.r?.erreur ?? ''}\n`
+    md += `- Kant, 31 décembre : ${r.filter(x => x.auteur === 'Kant' && x.sujet.startsWith('Leur') && x.attendu === 'fausse').map(x => `${x.r?.verdict} : ${x.r?.these_exacte}`).join(' / ')}\n\n`
+  }
+  const cfg4 = { dialogue: role('claude-sonnet-5-5'), plan: { ...role('claude-sonnet-5-5'), maxTokens: 12000 }, relecture: role(modeles[0]), v3: CFG }
+  const d = ALL_DILEMMES.find(x => x.id === 147)!, seance = lire('seance-2026-12-31.txt').map(([r, ...t]) => ({ role: r === 'S' ? 'socrate' as const : 'eleve' as const, texte: t.join('|') }))
+  const base = { v: 4 as const, userId: 'sim', dilemmeId: 147, fin: null }
+  md += '## Les trois messages fautifs, rejoués\n'
+  for (const debut of ["c'est faux. donc", "non la c'est eux", "je dis oui c'était"]) {
+    const i = seance.findIndex(l => l.role === 'eleve' && l.texte.startsWith(debut)), avant = seance.slice(0, i)
+    md += `\n**Élève :** ${seance[i].texte}\n`
+    const r = await pool(Array.from({ length: 4 }, () => async () => {
+      const appels: Appel[] = [], t0 = Date.now(), brouillons: string[] = []
+      // Garde les versions écartées et l'avis du relecteur : pour juger s'il refuse à raison.
+      const espion: LLM = { messages: { create: async p => { const r = await client.messages.create(p); const t = texteDe(r); if (/"reponse"|"relectures"/.test(t)) brouillons.push(t); return r } } }
+      const x = await tour4(espion, cfg4, d, { ...base, transcript: structuredClone(avant), nEleve: avant.filter(l => l.role === 'eleve').length, moment: i > 14 ? 'reponse_finale' : 'difficulte' }, seance[i].texte, a => { appels.push(a) })
+      tous.push(...appels); return { x, appels, brouillons, ms: Date.now() - t0 }
+    }), conc)
+    for (const { x, appels, brouillons, ms } of r) md += `- (${(ms / 1000).toFixed(1)} s, ${appels.filter(a => a.role === 'socrate').length} écriture(s), ${appels.filter(a => a.role === 'relecture_these').length} relecture(s), ${$(somme(appels.map(cout)))}${auteursDe(x.reponse, '') ? `, ${auteursDe(x.reponse, '')}` : ''}${conclutPourLui(x.reponse) ? ', **CONCLUT**' : ''}) ${x.reponse}\n${brouillons.length > 2 ? brouillons.slice(0, -2).map(b => `  - écarté : ${b}\n`).join('') : ''}`
+  }
+  md += '\n## Le plan, refait deux fois\n'
+  const transcript = seance.map(l => l.role === 'socrate' && l.texte.startsWith('Pour Kant') ? { ...l, auteur: 'Kant' } : l)
+  for (let k = 0; k < 2; k++) {
+    const appels: Appel[] = [], t0 = Date.now()
+    const p = await genererPlan4(client, cfg4, d, { ...base, fin: 'normale', transcript, nEleve: 17, moment: 'bilan' }, a => { appels.push(a) }); tous.push(...appels)
+    md += `- (${((Date.now() - t0) / 1000).toFixed(1)} s, ${$(somme(appels.map(cout)))}, ${appels.map(a => a.role).join(' → ')}) auteurs : ${p?.plan_dissertation.parties.map(x => x.auteur).join(' / ')}\n${p?.fiches_philosophes.map(f => `  - ${f.nom} : ${f.these_dans_discussion} ${f.contextualisation} ${f.comment_utiliser}`).join('\n') || '  - aucune fiche'}\n`
+  }
+  md += `\nCoût total de l'essai : ${$(somme(tous.map(cout)))}${DRY ? ' · **DRY RUN**' : ''}\n`
+  writeFileSync(`sim-results/${stamp}-theses.md`, md)
+  console.log(`Rapport : sim-results/${stamp}-theses.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
@@ -453,6 +503,8 @@ async function main() {
   const aComparer = arg('comparer-plans', !flag('rejudge') && existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8').trim().split(/\s+/)[0] ?? '' : '')
   const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
   const aV4 = arg('v4', !flag('rejudge') && existsSync('scripts/sim-v4.txt') ? readFileSync('scripts/sim-v4.txt', 'utf8').trim() : '')
+  const aTheses = arg('theses', !flag('rejudge') && existsSync('scripts/sim-theses.txt') ? readFileSync('scripts/sim-theses.txt', 'utf8').trim() : '')
+  if (aTheses) return essaiTheses(aTheses.split(/[\s,]+/).filter(Boolean), stamp, Number(arg('conc', '4')))
   if (aV4) return seancesV4(aV4, stamp, Number(arg('conc', '4')))
   if (aDetresse) return essaiDetresse(aDetresse, stamp, Number(arg('conc', '4')))
   if (aComparer) return comparerPlans(aComparer, stamp, Number(arg('conc', '4')), flag('refaire-plans') || /\brefaire\b/.test(existsSync('scripts/sim-comparer.txt') ? readFileSync('scripts/sim-comparer.txt', 'utf8') : ''))

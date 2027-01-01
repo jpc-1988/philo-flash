@@ -22,10 +22,15 @@ const sortie = (p3: string) => ({
   parties: [partie('reponse_simple', 'mentir détruit la confiance'), partie('limites', "on peut mentir pour protéger quelqu'un"), partie('amelioration', p3)],
   auteurs: [], pensee_avant: 'A', pensee_apres: 'B', declic: '', point_fort: 'F', point_a_travailler: 'P',
 })
+/** Le relecteur des thèses : fausse quand la fiche contient « THÈSE FAUSSE ». */
+const relecture = (p: unknown) => {
+  const textes = String((p as { messages: { content: string }[] }).messages[0].content).split(/TEXTE \d+, /).slice(1)
+  return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ relectures: textes.map(t => ({ auteur: 'A', verdict: t.includes('THÈSE FAUSSE') ? 'fausse' : 'exacte', erreur: 'E', these_exacte: 'X' })) }) }] }
+}
 /** Un faux modèle qui rend ces réponses dans l'ordre (une erreur est lancée). */
 const scripte = (...r: (object | Error)[]) => {
   let n = 0
-  return { appels: () => n, llm: { messages: { create: async () => { const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
+  return { appels: () => n, llm: { messages: { create: async (p: unknown) => { if (JSON.stringify(p).includes('relectures')) return relecture(p); if (JSON.stringify(p).includes('FICHE À CORRIGER')) return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ these: JSON.stringify(p).includes('INCORRIGIBLE') ? 'THÈSE FAUSSE' : 'Vraie thèse.', raisonnement: 'R', partie: 3, comment_utiliser: 'U' }) }] }; const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
 }
 const muet = (t: { mock: { method: Function } }) => { t.mock.method(console, 'warn', () => {}); t.mock.method(console, 'error', () => {}) }
 
@@ -117,4 +122,22 @@ test('« sans aide » est retiré à une partie dont Socrate a donné la piste, 
   assert.deepEqual(p!.plan_dissertation.parties.map(x => x.origine), ['eleve_seul', 'eleve_seul', 'avec_aide'])
   assert.deepEqual(p!.bilan.aide, ['Partie 3 · ta réponse finale'])
   assert.equal(p!.point_fort, "Tu as bien vu, par l'exemple du chien, la limite.")
+})
+
+test('fiche fausse : corrigée seule et replacée, ou retirée avec son auteur ; le plan n’est pas refait', async t => {
+  muet(t)
+  const avec = (these: string) => { const s = sortie(P3); s.parties[1].auteur = 'Kant'; return { ...s, auteurs: [{ ...fiche('Kant', 'En partie 2.'), these }, fiche('Hume', 'En partie 3.')] } }
+  const m = scripte(avec('THÈSE FAUSSE'))
+  const p = await genererPlan4(m.llm, config4(), dilemme, etat)
+  assert.equal(m.appels(), 1); assert.deepEqual(p!.fiches_philosophes.map(f => f.these_dans_discussion), ['Vraie thèse.', 'T'])
+  assert.deepEqual(p!.plan_dissertation.parties.map(x => x.auteur), ['—', '—', 'Kant'])
+  const q = await genererPlan4(scripte(avec('THÈSE FAUSSE INCORRIGIBLE')).llm, config4(), dilemme, etat)
+  assert.deepEqual(q!.fiches_philosophes.map(f => f.nom), ['Hume']); assert.equal(q!.plan_dissertation.parties[1].auteur, '—')
+})
+
+// Textes réels de l'essai du 1er janvier 2027.
+test('un texte emballé fait redemander le plan ; un texte normal, non', () => {
+  const schema = { properties: { these: {} } }
+  for (const t of ['Garde la nuance.|Utilise le cahier.|Conclus.|Fin.|Fin.|Fin.', 'mentir et tromper.  ton critère touche ce second terme.\n\n[Le lien est à nuancer dans ta copie.', 'Fin. Fin. Fin. Fin.']) assert.ok(structureAvalee({ a: t }, schema), t)
+  for (const t of ['Il faut dire la vérité […] elle met en danger.', 'Non, non et non, dit-il.', 'nous nous demandons si la vérité compte.']) assert.ok(!structureAvalee({ a: t }, schema), t)
 })

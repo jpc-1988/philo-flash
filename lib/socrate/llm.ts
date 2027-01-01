@@ -47,7 +47,7 @@ export const accepteSystemeEnCours = (model: string) => /(haiku-5|sonnet-5-5|opu
 /** Prix en $ par million de tokens (entrée, sortie), tarifs publics de l'API Anthropic au 2026-11 ; à revérifier avant un budget. */
 const PRIX: [RegExp, number, number][] = [
   [/haiku-5-5/, 0.10, 0.50], [/haiku-4-5/, 1, 5], [/sonnet-5/, 2, 10], [/sonnet-4/, 3, 15],
-  [/opus-5-5/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
+  [/opus-5-[56]/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
 ]
 export function cout(a: Appel): number {
   // Modèle absent de la table : le tarif le plus cher, pour que le plafond de dépense ne devienne jamais aveugle.
@@ -100,7 +100,9 @@ const champs = (s: unknown): string[] => !s || typeof s !== 'object' ? []
  *  mais l'élève lirait du code et les champs avalés manquent ailleurs. Repéré par un nom de champ du schéma, entre guillemets, après « { » ou « , ». */
 export function structureAvalee(x: unknown, schema: object): boolean {
   const cles = new RegExp(`[{,]\\s*\\\\?"(?:${champs(schema).join('|')})\\\\?"\\s*:`)
-  const voir = (v: unknown): boolean => typeof v === 'string' ? cles.test(v) : !!v && typeof v === 'object' && Object.values(v).some(voir)
+  // Le modèle s'est emballé (essai du 1er janvier 2027) : « Compare.|Conclus.|Fin.|Fin.|Fin. », ou un crochet jamais refermé en fin de texte.
+  const emballe = (t: string) => /[.!?]\s*\|/.test(t) || /(?:^|[\s|])(\S+)(?:[\s|]+\1){3}/.test(t) || /\n\s*\[[^\]]*$/.test(t)
+  const voir = (v: unknown): boolean => typeof v === 'string' ? cles.test(v) || emballe(v) : !!v && typeof v === 'object' && Object.values(v).some(voir)
   return voir(x)
 }
 
@@ -110,7 +112,7 @@ export async function appelJSON<T>(llm: LLM, role: Appel['role'], cfg: RoleConfi
     const t0 = Date.now()
     const r = await llm.messages.create(params(cfg, system, [{ role: 'user', content: contenu }], schema))
     journal?.(trace(role, cfg.model, r, t0))
-    if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') return null
+    if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens' || (r.stop_reason as string) === 'schema_enforcement_failed') return null
     let x: T
     try { x = JSON.parse(texteDe(r)) as T } catch { return null }
     if (role !== 'plan' || !structureAvalee(x, schema)) return x
