@@ -210,7 +210,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     return r?.[0] && r[0].verdict !== 'exacte' ? r[0] : null
   }
   const these = s && await relire(s)
-  const infidele = these ? `${remarque(these)} Réécris ce message : présente sa vraie thèse, même si elle va contre ce que l'élève vient de dire, ou choisis un autre philosophe${en ? '' : ' de la liste du programme'} qui soutient vraiment ce que tu veux faire entendre. N'en parle pas comme d'une correction : l'élève n'a pas lu ta première version.` : null
+  const infidele = these ? `${remarque(these)} Réécris ce message : présente sa vraie thèse, même si elle va contre ce que l'élève vient de dire, ou choisis un autre philosophe${en ? '' : ' de la liste du programme'} qui soutient vraiment ce que tu veux faire entendre. N'en parle pas comme d'une correction : l'élève n'a pas lu ta première version. Ne lui dis pas qu'il a changé d'avis et ne conclus pas à sa place.` : null
   const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse, infidele].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
   if (defaut) { const r = await appeler(defaut, infidele ? 'low' : undefined); // la correction est donnée : l'élève attend déjà depuis deux appels
     if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r
