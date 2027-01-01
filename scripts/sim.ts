@@ -521,6 +521,24 @@ async function essaiCout(stamp: string) {
   console.log(`Rapport : sim-results/${stamp}-cout.md`)
 }
 
+/** Relecture d'orthographe : deux plans sains, le plan du 1er janvier au soir et un plan où cinq coquilles ont été ajoutées, dix fois chacun. */
+async function essaiOrthographe(stamp: string) {
+  const { chercherCoquilles } = await import('../lib/socrate4/orthographe')
+  const cas = JSON.parse(readFileSync('scripts/sim-donnees/orthographe.json', 'utf8')) as Record<string, { textes: string[]; attendu: string[] }>
+  const seance = readFileSync('scripts/sim-donnees/seance-2027-01-01.txt', 'utf8')
+  let total = 0, md = ''; const durees: number[] = []
+  for (const [nom, { textes, attendu }] of Object.entries(cas)) {
+    const passes = await Promise.all(Array.from({ length: 10 }, async () => {
+      const t0 = Date.now(), r = await chercherCoquilles(client, CFG.classifieur, textes, nom.startsWith('soir') ? '' : seance, a => { total += cout(a) })
+      durees.push(Date.now() - t0); return r
+    }))
+    md += `## ${nom}\n${attendu.map(f => `- « ${f} » : ${passes.filter(p => p.some(c => c.fautif.includes(f))).length}/10`).join('\n')}\n- Autres changements : ${passes.flat().filter(c => !attendu.some(f => c.fautif.includes(f))).map(c => `« ${c.fautif} » > « ${c.corrige} »`).join(' ; ') || 'aucun'}\n- Corrections : ${[...new Set(passes.flat().map(c => `${c.fautif} > ${c.corrige}`))].join(' ; ') || 'aucune'}\n\n`
+  }
+  durees.sort((a, b) => a - b)
+  writeFileSync(`sim-results/${stamp}-orthographe.md`, `# Relecture d'orthographe — ${stamp}${DRY ? ' · **DRY RUN**' : ''}\n\n${$(total)} pour 40 lectures, médiane ${(durees[20] / 1000).toFixed(1)} s, maximum ${(durees[39] / 1000).toFixed(1)} s\n\n${md}`)
+  console.log(`Rapport : sim-results/${stamp}-orthographe.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
@@ -529,6 +547,7 @@ async function main() {
   const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
   const aV4 = arg('v4', !flag('rejudge') && existsSync('scripts/sim-v4.txt') ? readFileSync('scripts/sim-v4.txt', 'utf8').trim() : '')
   const aTheses = arg('theses', !flag('rejudge') && existsSync('scripts/sim-theses.txt') ? readFileSync('scripts/sim-theses.txt', 'utf8').trim() : '')
+  if (aTheses === 'orthographe') return essaiOrthographe(stamp)
   if (aTheses === 'cout') return essaiCout(stamp)
   if (aTheses) return essaiTheses(aTheses.split(/[\s,]+/).filter(Boolean), stamp, Number(arg('conc', '4')))
   if (aV4) return seancesV4(aV4, stamp, Number(arg('conc', '4')))
