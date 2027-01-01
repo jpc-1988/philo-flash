@@ -38,6 +38,21 @@ export async function relireTheses(llm: LLM, cfg: RoleConfig, sujet: string, tex
   return r.relectures
 }
 
+export type Fiche = { nom: string; these: string; raisonnement: string; comment_utiliser: string }
+const CORRECTION = `Tu es professeur de philosophie en terminale. Une fiche remise à un élève prête à un philosophe une thèse qu'il ne soutient pas. Réécris-la pour qu'elle soit juste. Tu tutoies l'élève, en mots simples.
+- these : ce que ce philosophe soutient vraiment sur ce point, en une ou deux phrases.
+- raisonnement : pourquoi il le pense, en trois ou quatre phrases (50 à 90 mots).
+- partie : la partie du plan (1, 2 ou 3) où cette vraie thèse a sa place, comme appui ou comme objection ; 0 si aucune.
+- comment_utiliser : deux ou trois phrases (40 à 70 mots) : où le placer, l'exemple de la séance qui l'illustre et, si sa thèse va contre la réponse de l'élève, comment y répondre.
+Uniquement ce qui est bien établi chez cet auteur. Pas de citation, pas de titre d'œuvre. Ne dis pas que la fiche a été corrigée.`
+const SCHEMA_FICHE = schemaStrict({ these: { type: 'string' }, raisonnement: { type: 'string' }, partie: { type: 'integer', enum: [0, 1, 2, 3] }, comment_utiliser: { type: 'string' } })
+
+/** Réécrit une seule fiche fausse, sans refaire le plan. */
+export const corrigerFiche = (llm: LLM, cfg: RoleConfig, sujet: string, plan: string, f: Fiche, r: Relecture, journal?: Journal) =>
+  appelJSON<Omit<Fiche, 'nom'> & { partie: number }>(llm, 'relecture_these', cfg, CORRECTION,
+    [`SUJET : ${sujet}`, `PLAN DE L'ÉLÈVE :\n${plan}`, `FICHE À CORRIGER (${f.nom}) : ${[f.these, f.raisonnement, f.comment_utiliser].join(' ')}`, `ERREUR : ${remarque(r)}`].join('\n\n'), SCHEMA_FICHE, journal)
+    .catch(e => { console.error('correction de fiche', e); return null })
+
 const point = (s: string) => s.trim().replace(/[.\s]*$/, '.')
 /** La remarque envoyée au modèle qui a écrit la thèse. */
 export const remarque = (r: Relecture) => `La thèse prêtée à ${r.auteur} est ${r.verdict === 'fausse' ? 'fausse' : 'incertaine'} : ${point(r.erreur)}${r.these_exacte.trim() ? ` Ce qu'il soutient : ${point(r.these_exacte)}` : ''}`

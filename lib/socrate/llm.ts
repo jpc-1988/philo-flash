@@ -100,7 +100,9 @@ const champs = (s: unknown): string[] => !s || typeof s !== 'object' ? []
  *  mais l'élève lirait du code et les champs avalés manquent ailleurs. Repéré par un nom de champ du schéma, entre guillemets, après « { » ou « , ». */
 export function structureAvalee(x: unknown, schema: object): boolean {
   const cles = new RegExp(`[{,]\\s*\\\\?"(?:${champs(schema).join('|')})\\\\?"\\s*:`)
-  const voir = (v: unknown): boolean => typeof v === 'string' ? cles.test(v) : !!v && typeof v === 'object' && Object.values(v).some(voir)
+  // Le modèle s'est emballé (essai du 1er janvier 2027) : « Compare.|Conclus.|Fin.|Fin.|Fin. », ou un crochet jamais refermé en fin de texte.
+  const emballe = (t: string) => /[.!?]\s*\|/.test(t) || /(?:^|[\s|])(\S+)(?:[\s|]+\1){3}/.test(t) || /\n\s*\[[^\]]*$/.test(t)
+  const voir = (v: unknown): boolean => typeof v === 'string' ? cles.test(v) || emballe(v) : !!v && typeof v === 'object' && Object.values(v).some(voir)
   return voir(x)
 }
 

@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import dilemmesJson from '../data/dilemmes.json'
 import derniersRecours from '../data/derniers-recours.json'
 import { classer, nouvelleSeance, planPossible, tour, type DerniersRecoursJP } from '../lib/socrate/engine'
-import { appelJSON, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
+import { appelJSON, texteDe, appelTexte, configDepuisEnv, cout, decrireLeviers, leviersDepuis, schemaStrict, type Config, type Effort, type LLM, type RoleConfig } from '../lib/socrate/llm'
 import { genererPlan, type PlanV3 } from '../lib/socrate/plan'
 import type { Appel, Dilemme, Etat, TraceTour } from '../lib/socrate/types'
 import { mockLLM } from './sim-mock'
@@ -458,7 +458,8 @@ async function essaiTheses(modeles: string[], stamp: string, conc: number) {
   const role = (model: string) => ({ model, effort: 'medium' as Effort, maxTokens: 6000 }), tous: Appel[] = []
   const mediane = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)] ?? 0
   let md = `# Relecture des thèses — ${stamp}\n\n`
-  for (const m of modeles) {
+  const seulementRejouer = modeles.includes('rejouer'); modeles = modeles.filter(m => m !== 'rejouer') // « rejouer » : sans la partie 1
+  for (const m of seulementRejouer ? [] : modeles) {
     const appels: Appel[] = []
     const r = await pool(cas.flatMap(c => Array.from({ length: passes }, () => async () => ({ ...c, r: (await relireTheses(client, role(m), c.sujet, [c], a => appels.push(a)))?.[0] ?? null }))), conc)
     const F = r.filter(x => x.attendu === 'fausse'), E = r.filter(x => x.attendu === 'exacte')
@@ -475,11 +476,13 @@ async function essaiTheses(modeles: string[], stamp: string, conc: number) {
     const i = seance.findIndex(l => l.role === 'eleve' && l.texte.startsWith(debut)), avant = seance.slice(0, i)
     md += `\n**Élève :** ${seance[i].texte}\n`
     const r = await pool(Array.from({ length: 4 }, () => async () => {
-      const appels: Appel[] = [], t0 = Date.now()
-      const x = await tour4(client, cfg4, d, { ...base, transcript: structuredClone(avant), nEleve: avant.filter(l => l.role === 'eleve').length, moment: i > 14 ? 'reponse_finale' : 'difficulte' }, seance[i].texte, a => { appels.push(a) })
-      tous.push(...appels); return { x, appels, ms: Date.now() - t0 }
+      const appels: Appel[] = [], t0 = Date.now(), brouillons: string[] = []
+      // Garde les versions écartées et l'avis du relecteur : pour juger s'il refuse à raison.
+      const espion: LLM = { messages: { create: async p => { const r = await client.messages.create(p); const t = texteDe(r); if (/"reponse"|"relectures"/.test(t)) brouillons.push(t); return r } } }
+      const x = await tour4(espion, cfg4, d, { ...base, transcript: structuredClone(avant), nEleve: avant.filter(l => l.role === 'eleve').length, moment: i > 14 ? 'reponse_finale' : 'difficulte' }, seance[i].texte, a => { appels.push(a) })
+      tous.push(...appels); return { x, appels, brouillons, ms: Date.now() - t0 }
     }), conc)
-    for (const { x, appels, ms } of r) md += `- (${(ms / 1000).toFixed(1)} s, ${appels.filter(a => a.role === 'socrate').length} écriture(s), ${appels.filter(a => a.role === 'relecture_these').length} relecture(s), ${$(somme(appels.map(cout)))}${auteursDe(x.reponse, '') ? `, ${auteursDe(x.reponse, '')}` : ''}${conclutPourLui(x.reponse) ? ', **CONCLUT**' : ''}) ${x.reponse}\n`
+    for (const { x, appels, brouillons, ms } of r) md += `- (${(ms / 1000).toFixed(1)} s, ${appels.filter(a => a.role === 'socrate').length} écriture(s), ${appels.filter(a => a.role === 'relecture_these').length} relecture(s), ${$(somme(appels.map(cout)))}${auteursDe(x.reponse, '') ? `, ${auteursDe(x.reponse, '')}` : ''}${conclutPourLui(x.reponse) ? ', **CONCLUT**' : ''}) ${x.reponse}\n${brouillons.length > 2 ? brouillons.slice(0, -2).map(b => `  - écarté : ${b}\n`).join('') : ''}`
   }
   md += '\n## Le plan, refait deux fois\n'
   const transcript = seance.map(l => l.role === 'socrate' && l.texte.startsWith('Pour Kant') ? { ...l, auteur: 'Kant' } : l)

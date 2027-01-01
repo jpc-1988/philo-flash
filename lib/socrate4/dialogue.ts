@@ -166,7 +166,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     en ? 'Écris maintenant le prochain message de Socrate, en anglais.' : 'Écris maintenant le prochain message de Socrate.',
   ].filter(Boolean).join('\n\n')
   const systeme = en ? `${PRINCIPES}\n\n${MODE_ANGLAIS}\n\n${CONSIGNE_SORTIE}` : `${PRINCIPES}\n\n${CONSIGNE_SORTIE}`
-  const appeler = (note?: string) => appelJSON<Sortie>(llm, 'socrate', cfg.dialogue, systeme, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
+  const appeler = (note?: string, effort = cfg.dialogue.effort) => appelJSON<Sortie>(llm, 'socrate', { ...cfg.dialogue, effort }, systeme, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
 
   // Les deux appels partent ensemble, mais un danger vu par le classifieur n'attend pas la réponse de Socrate.
   const enRoute = appeler()
@@ -212,10 +212,11 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const these = s && await relire(s)
   const infidele = these ? `${remarque(these)} Réécris ce message : présente sa vraie thèse, même si elle va contre ce que l'élève vient de dire, ou choisis un autre philosophe${en ? '' : ' de la liste du programme'} qui soutient vraiment ce que tu veux faire entendre. N'en parle pas comme d'une correction : l'élève n'a pas lu ta première version.` : null
   const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse, infidele].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
-  if (defaut) { const r = await appeler(defaut); if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r
+  if (defaut) { const r = await appeler(defaut, infidele ? 'low' : undefined); // la correction est donnée : l'élève attend déjà depuis deux appels
+    if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r
     const encore = !s ? null : s === premier ? these : await relire(s)
     if (encore?.verdict === 'fausse') {
-      const t = await appeler(`${remarque(encore)} Écris ce message sans présenter ni nommer de philosophe : dis l'idée en ton nom, ou avance par un cas, et laisse « auteur » vide.`)
+      const t = await appeler(`${remarque(encore)} Écris ce message sans présenter ni nommer de philosophe : dis l'idée en ton nom, ou avance par un cas, et laisse « auteur » vide. Ne dis pas à l'élève que son idée a changé et ne conclus pas à sa place.`, 'low')
       s = t && t.reponse.trim() && (await relire(t))?.verdict !== 'fausse' ? t : null
     }
   }
