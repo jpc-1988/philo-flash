@@ -1,11 +1,23 @@
 import Link from 'next/link'
 import { TitreDilemme } from '@/components/TitreDilemme'
+import { ADRESSE_SITE } from '@/lib/adresse'
 import { getDilemmeduJour } from '@/lib/getDilemmeduJour'
 import { traduction } from '@/lib/langue-serveur'
 import { GRATUITES } from '@/lib/offres'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { alternates: { canonical: '/' } } // cette page est celle qu'on voit sur /
+export const generateMetadata = async () => {
+  const { l, t } = await traduction()
+  return {
+    alternates: { canonical: '/' }, // cette page est celle qu'on voit sur /
+    title: t('PhiloDilemme : s’entraîner à la dissertation du bac de philo', 'PhiloDilemme: practise the French philosophy essay'),
+    description: l === 'en'
+      ? `Answer a dilemma, face Socrate’s objection, and leave with a three-part outline for the French philosophy exam. ${GRATUITES} free dilemmas.`
+      : `Réponds à un dilemme, affronte l’objection de Socrate et repars avec un plan en trois parties pour le bac de philo. ${GRATUITES} dilemmes gratuits.`,
+  }
+}
+// Le nom que Google affiche au-dessus du lien (developers.google.com/search/docs/appearance/site-names).
+const NOM_DU_SITE = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'PhiloDilemme', alternateName: 'Philo Dilemme', url: `${ADRESSE_SITE}/` })
 
 // Page de présentation, affichée sur / aux visiteurs non connectés (voir middleware.ts).
 export default async function Bienvenue() {
@@ -18,6 +30,7 @@ export default async function Bienvenue() {
   ]
   return (
     <main className="mx-auto flex max-w-[37rem] flex-col gap-12 px-6 py-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: NOM_DU_SITE }} />
       <header className="marge">
         <p className="enseigne mb-5">PhiloDilemme</p>
         <div lang="fr"><TitreDilemme texte={d.texte} /></div>

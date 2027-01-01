@@ -59,6 +59,23 @@ test('visiteur : présentation, puis connexion demandée ; les pages publiques s
   assert.deepEqual(erreurs, [])
 })
 
+test('moteurs de recherche : robots.txt et le plan du site se lisent sans connexion, et chaque page du plan a son titre et sa description', async () => {
+  const robots = await fetch(`${SITE}/robots.txt`, { redirect: 'manual' }); assert.equal(robots.status, 200)
+  assert.match(await robots.text(), /Sitemap: https:\/\/philodilemme\.com\/sitemap\.xml/)
+  const plan = await fetch(`${SITE}/sitemap.xml`, { redirect: 'manual' }); assert.equal(plan.status, 200)
+  const adresses = [...(await plan.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), vus = new Set<string>()
+  assert.ok(adresses.length >= 4)
+  await visiteur()
+  for (const a of adresses) {
+    assert.equal((await page.goto(a.replace('https://philodilemme.com', SITE)))!.status(), 200)
+    assert.equal(new URL((await page.locator('link[rel=canonical]').getAttribute('href'))!).href, a) // la page se désigne elle-même
+    vus.add(await page.title()); vus.add((await page.locator('meta[name=description]').getAttribute('content'))!)
+  }
+  assert.equal(vus.size, 2 * adresses.length) // aucun titre ni description en double
+  await page.goto(SITE); assert.equal(JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!).name, 'PhiloDilemme')
+  assert.deepEqual(erreurs, [])
+})
+
 test('une séance entière : reprise après rechargement, plan, archives, un seul dilemme par jour, puis suppression du compte', async () => {
   const { id } = await eleve('eleve@exemple.fr')
   await page.getByRole('link', { name: 'Donner ma première réponse' }).click()
