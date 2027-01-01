@@ -68,6 +68,8 @@ const CONSTATS: RegExp[] = [
   /\bplus(?! loin)(?: \S+){0,6} (?:du|au|qu'au|que celle du|que ton) (?:tout )?(?:début|départ)(?!\p{L})/u,
   /\btu (?:partais|es partie?|as commencé|avais commencé)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
   /\bau (?:tout )?(?:début|départ),? tu (?:disais|pensais)\b.*\b(?:maintenant|désormais|à présent)(?!\p{L})/u,
+  // Séance du 1er janvier 2027, sur deux phrases : « Ta première idée était que… Or tu dis maintenant que… ». Reprendre ses mots reste permis, l'opposition non.
+  /^(?:or|mais|et|pourtant),? (?:tu (?:dis|penses|réponds|soutiens|affirmes|estimes) (?:maintenant|désormais|à présent)|(?:maintenant|désormais|à présent),? tu (?:dis|penses|réponds|soutiens|affirmes|estimes))(?!\p{L})(?!.*\?$)/u,
   // Même réponse, autre raison (séance du 30 décembre) : « Même réponse qu'au départ, mais avec une autre raison : tu refuses parce que…, plus parce que… ».
   // Une vraie question (« Gardes-tu la même réponse qu'au départ ? ») reste permise.
   /\bmême (?:réponse|idée|position|choix|avis) qu'(?:au|à ton) (?:tout )?(?:premier |point de )?(?:début|départ)(?!\p{L})(?!.*\?$)/u,
@@ -133,7 +135,7 @@ const SECOURS = "Excuse-moi, j'ai perdu le fil un instant. Peux-tu me redire ta 
 const NON_LU = "Et si tu m'écrivais que tu ne vas pas bien, n'attends pas ma réponse : le 3114 est gratuit, jour et nuit."
 
 /** nonLu : le classifieur de détresse n'a pas pu lire le message. */
-export type Resultat4 = { etat: Etat4; reponse: string; nonLu?: boolean }
+export type Resultat4 = { etat: Etat4; reponse: string; nonLu?: boolean; /** Pourquoi le message a été réécrit (noms de contrôles, pour le suivi du coût). */ motifs?: string[] }
 
 /** Arrêt de sécurité : le message fixe, dans la langue de la séance, et la séance est finie (sans plan). */
 export function arreter4(etatIn: Etat4, message: string): Resultat4 {
@@ -157,14 +159,16 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   // Sans réponse lisible (panne, refus), un second essai : c'est la seule lecture qui voie un danger dit à mots couverts.
   const securite = classerMessage().then(c => (!c || c.panne ? classerMessage() : c))
 
-  const contenu = (note?: string) => [
-    `DILEMME DU JOUR (${dilemme.notion}) : ${dilemme.texte}`,
-    en ? 'LANGUE DE LA SÉANCE : anglais (voir ENGLISH MODE).' : '',
-    'LA SÉANCE JUSQU’ICI :', transcriptTexte(etat.transcript),
+  // Un bloc par message, et une marque de cache sur le dernier : au tour suivant (ou à la réécriture), la séance déjà lue coûte vingt fois moins cher.
+  const seance = [
+    [`DILEMME DU JOUR (${dilemme.notion}) : ${dilemme.texte}`, en ? 'LANGUE DE LA SÉANCE : anglais (voir ENGLISH MODE).' : '', 'LA SÉANCE JUSQU’ICI :'].filter(Boolean).join('\n\n'),
+    ...etat.transcript.map(l => transcriptTexte([l])),
+  ].map((t, i, tous) => ({ type: 'text' as const, text: `${t}\n\n`, ...(i === tous.length - 1 ? { cache_control: { type: 'ephemeral' as const } } : {}) }))
+  const contenu = (note?: string) => [...seance, { type: 'text' as const, text: [
     'REPÈRE :', repere(etat),
     note ? `REMARQUE SUR TA PREMIÈRE VERSION : ${note} Réécris ton message.` : '',
     en ? 'Écris maintenant le prochain message de Socrate, en anglais.' : 'Écris maintenant le prochain message de Socrate.',
-  ].filter(Boolean).join('\n\n')
+  ].filter(Boolean).join('\n\n') }]
   const systeme = en ? `${PRINCIPES}\n\n${MODE_ANGLAIS}\n\n${CONSIGNE_SORTIE}` : `${PRINCIPES}\n\n${CONSIGNE_SORTIE}`
   const appeler = (note?: string, effort = cfg.dialogue.effort) => appelJSON<Sortie>(llm, 'socrate', { ...cfg.dialogue, effort }, systeme, contenu(note), SCHEMA, journal).catch(e => { console.error('socrate4', e); return null })
 
@@ -176,9 +180,10 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   // Personne n'a cherché un danger dans ce message, que les mots-clés n'ont pas vu : la réponse, quelle qu'elle soit, donne le numéro.
   const nonLu = !c || !!c.panne, aide = nonLu ? ` ${en ? NON_LU_EN : NON_LU}` : ''
 
+  let motifs: string[] = []
   const finir = (texte: string, fin: Etat4['fin'], extra: Partial<Ligne4> = {}): Resultat4 => {
     etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...extra }); etat.fin = fin
-    return { etat, reponse: texte, nonLu }
+    return { etat, reponse: texte, nonLu, motifs }
   }
 
   let s = premier
@@ -191,7 +196,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     const phrase = etat.moment === 'bilan' ? null : constatDeChangement(x.reponse)
     return phrase ? `Ton message constate à la place de l'élève que sa réponse a changé (« ${phrase} »). C'est à lui de s'en rendre compte : retire ce constat, sans le remplacer par un autre commentaire sur son parcours, et garde le reste du message et la même question.` : null
   }
-  const forme = s ? defautDeForme(s) ?? repete(s) : 'Ton message n’a pas pu être lu.'
+  const forme = s ? defautDeForme(s) : 'Ton message n’a pas pu être lu.'
   const rencontre = s && sansAuteur(s) ? `Tu ouvres le bilan alors qu'aucun philosophe${en ? '' : ' du programme'} n'a été présenté dans cette séance. Avant le bilan, présente en trois temps (thèse, reformulation, exemple) un philosophe${en ? '' : ' de la liste du programme'} qui prolonge ou contredit sa réponse, ou discute celui qu'il a cité${en ? '' : ' s’il est dans cette liste'}, et demande-lui ce qu'il en garde. Remplis « auteur » et situe la séance à « reponse_finale ».` : null
   const conclut = (x: Sortie) => {
     const phrase = etat.moment === 'bilan' ? null : conclutPourLui(x.reponse)
@@ -211,8 +216,11 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   }
   const these = s && await relire(s)
   const infidele = these ? `${remarque(these)} Réécris ce message : présente sa vraie thèse, même si elle va contre ce que l'élève vient de dire, ou choisis un autre philosophe${en ? '' : ' de la liste du programme'} qui soutient vraiment ce que tu veux faire entendre. N'en parle pas comme d'une correction : l'élève n'a pas lu ta première version. Ne lui dis pas qu'il a changé d'avis et ne conclus pas à sa place.` : null
-  const defaut = [forme, rencontre, s && constate(s), s && conclut(s), s && prete(s), adresse, infidele].filter(Boolean).join(' ') // une seule réécriture : elle reçoit toutes les remarques
-  if (defaut) { const r = await appeler(defaut, infidele ? 'low' : undefined); // la correction est donnée : l'élève attend déjà depuis deux appels
+  const raisons = { forme, rencontre, constat: s && constate(s), conclusion: s && conclut(s), exemple: s && prete(s), adresse, these: infidele }
+  motifs = Object.entries(raisons).flatMap(([nom, r]) => r ? [nom] : [])
+  // Une seule réécriture : elle reçoit toutes les remarques. Une entrée en matière répétée n'en vaut pas une à elle seule (le 1er janvier 2027, « Tu » revenait
+  // quand même après réécriture, pour 3 s et un appel de plus) : elle s'ajoute aux autres. Effort réduit, la correction étant donnée, sauf s'il faut trouver un philosophe.
+  if (motifs.length) { const r = await appeler([...Object.values(raisons), s && repete(s)].filter(Boolean).join(' '), rencontre ? undefined : 'low')
     if (r && !defautDeForme(r) && !sansAuteur(r)) s = r; else if (!s || !s.reponse.trim()) s = r
     const encore = !s ? null : s === premier ? these : await relire(s)
     if (encore?.verdict === 'fausse') {
@@ -224,7 +232,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
     if (etat.nEleve >= MAX_MESSAGES) return finir((en ? GARDE_FOU_EN : "Nous avons beaucoup échangé aujourd'hui : on s'arrête là, et ton plan arrive.") + aide, 'garde_fou')
     const secours = (en ? SECOURS_EN : SECOURS) + aide
     etat.transcript.push({ role: 'socrate', texte: secours, moment: etat.moment })
-    return { etat, reponse: secours, nonLu }
+    return { etat, reponse: secours, nonLu, motifs }
   }
 
   let texte = s.reponse.trim()
@@ -240,7 +248,7 @@ export async function tour4(llm: LLM, cfg: Config4, dilemme: Dilemme, etatIn: Et
   const termine = (s.seance_terminee && etat.moment === 'bilan') || etat.nEleve >= MAX_MESSAGES
   if (termine) return finir(texte, s.seance_terminee ? 'normale' : 'garde_fou', ligne)
   etat.transcript.push({ role: 'socrate', texte, moment: etat.moment, ...ligne })
-  return { etat, reponse: texte, nonLu }
+  return { etat, reponse: texte, nonLu, motifs }
 }
 
 /** Un plan est possible dès que l'élève a donné une première réponse et que la séance est close autrement que par la détresse. */

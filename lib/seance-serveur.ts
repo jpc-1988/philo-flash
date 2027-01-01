@@ -6,7 +6,8 @@ import { classer, nouvelleSeance, planPossible, tour } from '@/lib/socrate/engin
 import { DETRESSE } from '@/lib/socrate/textes'
 import type { EtatSeance } from '@/lib/socrate/jeton'
 import { genererPlan, type PlanV3 } from '@/lib/socrate/plan'
-import type { Dilemme } from '@/lib/socrate/types'
+import { cout } from '@/lib/socrate/llm'
+import type { Appel, Dilemme } from '@/lib/socrate/types'
 import { arreter4, nouvelleSeance4, planPossible4, tour4, type Config4 } from '@/lib/socrate4/dialogue'
 import { genererPlan4 } from '@/lib/socrate4/plan'
 import { dilemmeAnglais, dilemmeDeSeance } from '@/lib/socrate4/anglais'
@@ -41,11 +42,19 @@ const BUDGET_TOUR = 100_000, BUDGET_PLAN = 270_000
 
 export const planAttendu = (etat: EtatSeance) => etat.v === 4 ? planPossible4(etat) : planPossible(etat)
 
+/** Une ligne par tour ou par plan dans les journaux de Vercel : appels, temps et coût, sans aucun texte de l'élève. Dit où passent l'argent et l'attente. */
+const suivi = (quoi: string) => {
+  const appels: Appel[] = [], t0 = Date.now()
+  return { journal: (a: Appel) => { appels.push(a) }, ecrire: (motifs?: string[]) => console.log(`suivi ${quoi} : ${((Date.now() - t0) / 1000).toFixed(1)} s, ${appels.reduce((n, a) => n + cout(a), 0).toFixed(4)} $, ${appels.map(a => `${a.role} ${(a.ms / 1000).toFixed(1)}s ${a.input}+${a.cacheWrite}e+${a.cacheRead}l>${a.output}`).join(' ; ')}${motifs?.length ? ` ; réécrit : ${motifs.join(', ')}` : ''}`) }
+}
+
 const NON_LU = 'CLASSIFIEUR DE DÉTRESSE EN PANNE : message lu par les mots-clés seulement'
 export async function jouerTour(etat: EtatSeance, dilemme: Dilemme, message: string, gratuit: boolean) {
+  const s = suivi('tour')
   const r = etat.v === 4
-    ? await tour4(anthropic(BUDGET_TOUR, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat, message)
+    ? await tour4(anthropic(BUDGET_TOUR, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat, message, s.journal)
     : await tour(anthropic(BUDGET_TOUR, gratuit), config(), dilemme, etat, message, { derniersRecours: DERNIERS_RECOURS })
+  if (etat.v === 4) s.ecrire('motifs' in r ? r.motifs : [])
   if ('nonLu' in r && r.nonLu) await alerter(NON_LU)
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: !!r.etat.fin, fin: r.etat.fin, plan: planAttendu(r.etat) }
 }
@@ -67,8 +76,10 @@ export function arreterSeance(etat: EtatSeance, message: string) {
   return { etat: r.etat as EtatSeance, reponse: r.reponse, termine: true, fin: 'detresse' as const, plan: false }
 }
 
-export const planDe = (etat: EtatSeance, dilemme: Dilemme, gratuit: boolean): Promise<PlanV3 | null> =>
-  etat.v === 4 ? genererPlan4(anthropic(BUDGET_PLAN, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat) : genererPlan(anthropic(BUDGET_PLAN, gratuit), config(), dilemme, etat)
+export const planDe = async (etat: EtatSeance, dilemme: Dilemme, gratuit: boolean): Promise<PlanV3 | null> => {
+  if (etat.v === 4) { const s = suivi('plan'); try { return await genererPlan4(anthropic(BUDGET_PLAN, gratuit), config4(), dilemmeDeSeance(dilemme, etat), etat, s.journal) } finally { s.ecrire() } }
+  return genererPlan(anthropic(BUDGET_PLAN, gratuit), config(), dilemme, etat)
+}
 
 /** Les messages à réafficher quand une séance est reprise. */
 export const messagesDe = (etat: EtatSeance) => etat.transcript.map(l => ({ role: l.role === 'eleve' ? 'user' as const : 'assistant' as const, content: l.texte }))

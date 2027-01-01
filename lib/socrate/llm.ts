@@ -44,7 +44,7 @@ const RECENT = /(haiku-5|sonnet-5|opus-5|opus-4-[678]|fable|mythos)/
 export const accepteEffort = (model: string) => RECENT.test(model) || /(sonnet|opus)-4-6/.test(model)
 export const accepteSystemeEnCours = (model: string) => /(haiku-5|sonnet-5-5|opus-5|opus-4-8|fable|mythos)/.test(model)
 
-/** Prix en $ par million de tokens (entrée, sortie), tarifs publics de l'API Anthropic au 2026-11 ; à revérifier avant un budget. */
+/** Prix en $ par million de tokens (entrée, sortie), tarifs publics de l'API Anthropic au 2026-11 (lecture du cache vérifiée le 2027-01-01) ; à revérifier avant un budget. */
 const PRIX: [RegExp, number, number][] = [
   [/haiku-5-5/, 0.10, 0.50], [/haiku-4-5/, 1, 5], [/sonnet-5/, 2, 10], [/sonnet-4/, 3, 15],
   [/opus-5-[56]/, 4, 20], [/opus/, 5, 25], [/fable-5-2/, 8, 40], [/fable/, 10, 50],
@@ -52,7 +52,7 @@ const PRIX: [RegExp, number, number][] = [
 export function cout(a: Appel): number {
   // Modèle absent de la table : le tarif le plus cher, pour que le plafond de dépense ne devienne jamais aveugle.
   const [, i, o] = PRIX.find(([r]) => r.test(a.model)) ?? [null, 10, 50]
-  return (a.input * i + a.cacheWrite * i * 1.25 + a.cacheRead * i * 0.1 + a.output * o) / 1e6
+  return (a.input * i + a.cacheWrite * i * 1.25 + a.cacheRead * i * (/(opus|sonnet)-5-[56]/.test(a.model) ? 0.05 : 0.1) + a.output * o) / 1e6
 }
 
 export type Journal = (a: Appel) => void
@@ -106,7 +106,7 @@ export function structureAvalee(x: unknown, schema: object): boolean {
   return voir(x)
 }
 
-export async function appelJSON<T>(llm: LLM, role: Appel['role'], cfg: RoleConfig, system: string, contenu: string, schema: object, journal?: Journal): Promise<T | null> {
+export async function appelJSON<T>(llm: LLM, role: Appel['role'], cfg: RoleConfig, system: string, contenu: Anthropic.MessageParam['content'], schema: object, journal?: Journal): Promise<T | null> {
   // Plan dont la structure a été avalée par un texte : redemandé une fois. Encore avalée, il est refusé (l'élève peut réessayer) plutôt qu'enregistré abîmé.
   for (let essai = 1; ; essai++) {
     const t0 = Date.now()

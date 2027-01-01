@@ -6,7 +6,7 @@ export const OBJECTION = 'Et si ce mensonge sauvait une vie ?', BILAN = 'Que pen
 export function fauxModele() {
   return createServer(async (r, s) => {
     let texte = ''; for await (const m of r) texte += m
-    const p = JSON.parse(texte), contenu = String(p.messages[0].content), proprietes = p.output_config.format.schema.properties
+    const p = JSON.parse(texte), brut = p.messages[0].content, contenu = typeof brut === "string" ? brut : brut.map((b: { text: string }) => b.text).join(""), proprietes = p.output_config.format.schema.properties
     const n = contenu.split('ÉLÈVE : ').length - 1 // messages de l'élève déjà reçus
     const partie = (nature: string) => ({ titre: 'Mentir abîme la confiance', nature, phrase_eleve: 'mentir détruit la confiance', formulation: 'Le mensonge ruine la confiance.', origine: 'eleve_seul', role: 'Elle ouvre la discussion.', auteur: '' })
     const sortie = 'problematique' in proprietes
