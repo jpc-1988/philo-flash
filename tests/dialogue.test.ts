@@ -177,7 +177,10 @@ test('thèse exacte ou relecteur en panne : le message part tel quel ; sans phil
 // Séance du 1er janvier 2027.
 test('opposer sa première idée à ce qu’il dit maintenant est un constat de changement ; reprendre ses mots, non', () => {
   assert.match(constatDeChangement('Ta première idée était que la vie vaut plus que l’argent. Or tu dis maintenant que voler reste mal. Que dit ce verdict ?')!, /^Or tu dis maintenant/)
-  for (const ok of ['Or tu dis que voler reste mal. Pourquoi ?', 'Et maintenant, que dirais-tu à un camarade ?', 'Mais tu penses maintenant la même chose du pharmacien ?']) assert.equal(constatDeChangement(ok), null, ok)
+  // Les deux passages de l'essai réel du même jour.
+  assert.match(constatDeChangement('Reste un point. Au début, tu disais que le mari avait eu raison de voler. Maintenant tu dis que voler reste mal, même par amour. Si c’est mal, pourquoi alléger la peine ?')!, /^Maintenant tu dis/)
+  assert.match(constatDeChangement('Tu dis maintenant : voler reste mal même par amour. Au début, tu disais qu’il avait eu raison de voler. Que lui réponds-tu ?')!, /^Tu dis maintenant/)
+  for (const ok of ['Tu dis maintenant que voler reste mal. Pourquoi ?', 'Au début, tu disais qu’il avait eu raison. Maintenant, que dirais-tu ?', 'Au début, tu disais qu’il avait eu raison de voler. Que change cette peine ?', 'Or tu dis que voler reste mal. Pourquoi ?', 'Et maintenant, que dirais-tu à un camarade ?', 'Mais tu penses maintenant la même chose du pharmacien ?']) assert.equal(constatDeChangement(ok), null, ok)
 })
 
 test('une entrée en matière répétée ne coûte plus une réécriture', async () => {

@@ -89,10 +89,16 @@ const CONSTATS: RegExp[] = [
  * Repère une phrase où Socrate constate à la place de l'élève que sa réponse a changé, et la renvoie (sinon null).
  * Les citations sont ignorées, ainsi que les phrases qui posent la question (« Est-ce que ta réponse a changé ? ») ou en font une hypothèse.
  */
+// Essai du 1er janvier, deux fois sur deux : « Au début, tu disais que… Maintenant tu dis que voler reste mal. » Sans conjonction, la phrase
+// n'oppose rien à elle seule : elle n'est un constat que si le même message rappelle le début.
+const MAINTENANT = /^(?:tu (?:dis|penses|réponds|soutiens|affirmes|estimes) (?:maintenant|désormais|à présent)|(?:maintenant|désormais|à présent),? tu (?:dis|penses|réponds|soutiens|affirmes|estimes))(?!\p{L})(?!.*\?$)/u
+const AVANT = /(?<!\p{L})(?:au (?:tout )?(?:début|départ)|tout à l'heure|ta première (?:réponse|idée)),? .*\b(?:tu (?:disais|pensais)|était)(?!\p{L})/u
 export function constatDeChangement(texte: string): string | null {
   const phrases = texte.replace(/’/g, "'").replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, '…').split(/(?<=[.!?])\s+/)
+  const rappel = phrases.some(p => AVANT.test(p.toLowerCase()))
   return phrases.find(p => {
     const q = p.toLowerCase()
+    if (rappel && MAINTENANT.test(q)) return true
     return CONSTATS.some(r => { const m = r.exec(q); return !!m && !/(?:^|[\s,;:])(?:si|if|whether|est-ce que)\s[^,;:]*$/.test(q.slice(0, m.index)) })
   })?.trim() ?? null
 }
