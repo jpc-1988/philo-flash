@@ -72,6 +72,7 @@ test('moteurs de recherche : robots.txt et le plan du site se lisent sans connex
     vus.add(await page.title()); vus.add((await page.locator('meta[name=description]').getAttribute('content'))!)
   }
   assert.equal(vus.size, 2 * adresses.length) // aucun titre ni description en double
+  for (const i of ['/favicon.ico', '/icon.png', '/apple-icon.png']) assert.match((await fetch(SITE + i, { redirect: 'manual' })).headers.get('content-type') ?? '', /^image\//) // l'icône que Google affiche
   await page.goto(SITE); assert.equal(JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!).name, 'PhiloDilemme')
   assert.deepEqual(erreurs, [])
 })
