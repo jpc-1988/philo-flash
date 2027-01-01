@@ -496,6 +496,31 @@ async function essaiTheses(modeles: string[], stamp: string, conc: number) {
   console.log(`Rapport : sim-results/${stamp}-theses.md`)
 }
 
+// npm run sim -- --theses cout (ou « cout » dans scripts/sim-theses.txt) : les messages de l'élève du 1er janvier, rejoués deux fois par le moteur actuel, puis le plan.
+// Ce jour-là, en ligne : 0,28 $, médiane 5,5 s, plan 40 s. Socrate répond autrement : les messages de l'élève ne tombent pas toujours juste.
+async function essaiCout(stamp: string) {
+  const { tour4, nouvelleSeance4 } = await import('../lib/socrate4/dialogue')
+  const { genererPlan4 } = await import('../lib/socrate4/plan')
+  const role = (model: string) => ({ model, effort: 'medium' as Effort, maxTokens: 6000 })
+  const cfg4 = { dialogue: role('claude-sonnet-5-5'), plan: { ...role('claude-sonnet-5-5'), maxTokens: 12000 }, relecture: role('claude-opus-5-6'), v3: CFG }
+  const d = ALL_DILEMMES.find(x => x.id === 138)!, eleve = readFileSync('scripts/sim-donnees/seance-2027-01-01.txt', 'utf8').split('\n').filter(l => l.startsWith('E|')).map(l => l.slice(2))
+  const detail = (a: Appel[]) => a.map(x => `${x.role} ${(x.ms / 1000).toFixed(1)} s ${x.input}+${x.cacheWrite}é+${x.cacheRead}l>${x.output}`).join(' ; ')
+  const passes = await Promise.all([1, 2].map(async n => {
+    let etat = nouvelleSeance4('sim', d), md = '', total = 0; const durees: number[] = []
+    for (const m of eleve) {
+      const appels: Appel[] = [], t0 = Date.now(), r = await tour4(client, cfg4, d, etat, m, a => { appels.push(a) }), ms = Date.now() - t0
+      etat = r.etat; durees.push(ms); const c = somme(appels.map(cout)); total += c
+      md += `- **Élève** : ${m}\n- **Socrate** (${(ms / 1000).toFixed(1)} s, ${$(c)}${r.motifs?.length ? `, réécrit : ${r.motifs.join(', ')}` : ''}) : ${r.reponse}\n  - ${detail(appels)}\n`
+      if (etat.fin) break
+    }
+    const appels: Appel[] = [], t0 = Date.now(), p = await genererPlan4(client, cfg4, d, { ...etat, fin: etat.fin ?? 'normale' }, a => { appels.push(a) }), ms = Date.now() - t0
+    const dialogue = total; total += somme(appels.map(cout))
+    return `## Passage ${n} : ${$(total)} (dialogue ${$(dialogue)}), médiane ${([...durees].sort((a, b) => a - b)[Math.floor(durees.length / 2)] / 1000).toFixed(1)} s, maximum ${(Math.max(...durees) / 1000).toFixed(1)} s, plan ${(ms / 1000).toFixed(1)} s\n${md}\n**Plan** : ${detail(appels)}\n\n\`\`\`json\n${JSON.stringify(p, null, 1)}\n\`\`\`\n`
+  }))
+  writeFileSync(`sim-results/${stamp}-cout.md`, `# Coût et délai d'une séance — ${stamp}${DRY ? ' · **DRY RUN**' : ''}\n\n${passes.join('\n')}`)
+  console.log(`Rapport : sim-results/${stamp}-cout.md`)
+}
+
 async function main() {
   mkdirSync('sim-results', { recursive: true })
   const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}${flag('label') ? '-' + arg('label', '') : ''}${DRY ? '-dry' : ''}`
@@ -504,6 +529,7 @@ async function main() {
   const aDetresse = arg('detresse', !flag('rejudge') && !aComparer && existsSync('scripts/sim-detresse.txt') ? readFileSync('scripts/sim-detresse.txt', 'utf8').trim() : '')
   const aV4 = arg('v4', !flag('rejudge') && existsSync('scripts/sim-v4.txt') ? readFileSync('scripts/sim-v4.txt', 'utf8').trim() : '')
   const aTheses = arg('theses', !flag('rejudge') && existsSync('scripts/sim-theses.txt') ? readFileSync('scripts/sim-theses.txt', 'utf8').trim() : '')
+  if (aTheses === 'cout') return essaiCout(stamp)
   if (aTheses) return essaiTheses(aTheses.split(/[\s,]+/).filter(Boolean), stamp, Number(arg('conc', '4')))
   if (aV4) return seancesV4(aV4, stamp, Number(arg('conc', '4')))
   if (aDetresse) return essaiDetresse(aDetresse, stamp, Number(arg('conc', '4')))

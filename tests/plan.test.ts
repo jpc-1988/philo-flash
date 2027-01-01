@@ -141,3 +141,28 @@ test('un texte emballé fait redemander le plan ; un texte normal, non', () => {
   for (const t of ['Garde la nuance.|Utilise le cahier.|Conclus.|Fin.|Fin.|Fin.', 'mentir et tromper.  ton critère touche ce second terme.\n\n[Le lien est à nuancer dans ta copie.', 'Fin. Fin. Fin. Fin.']) assert.ok(structureAvalee({ a: t }, schema), t)
   for (const t of ['Il faut dire la vérité […] elle met en danger.', 'Non, non et non, dit-il.', 'nous nous demandons si la vérité compte.']) assert.ok(!structureAvalee({ a: t }, schema), t)
 })
+
+// Séance du 1er janvier 2027.
+test('un guillemet droit resté seul en fin de texte est retiré, une paire est gardée', () => {
+  assert.equal(net("l'amour explique le geste sans l'autoriser.\""), "l'amour explique le geste sans l'autoriser.")
+  assert.equal(net('il parle de "vertu"'), 'il parle de "vertu"')
+  assert.equal(net('fin."}]'), 'fin.')
+})
+
+test('partie 2 fausse : la partie 3 est une nouvelle solution ; partie 2 limitée : une amélioration', async t => {
+  muet(t)
+  for (const [deux, trois] of [['fausse', 'nouvelle_solution'], ['limites', 'amelioration']]) {
+    const s = sortie(P3); s.parties[1].nature = deux; s.parties[2].nature = deux === 'fausse' ? 'amelioration' : 'nouvelle_solution'
+    const p = await genererPlan4(scripte(s).llm, config4(), dilemme, etat)
+    assert.equal(p!.plan_dissertation.parties[2].nature, trois)
+  }
+})
+
+test('un défaut du plan : seuls les passages fautifs sont redemandés, le reste est gardé', async t => {
+  muet(t)
+  const s = sortie('phrase jamais dite par cet élève'), bonne = sortie(P3)
+  const m = scripte(s, { problematique: bonne.problematique, parties: bonne.parties.map(p => ({ titre: p.titre, phrase_eleve: p.phrase_eleve, formulation: p.formulation })) })
+  const p = await genererPlan4(m.llm, config4(), dilemme, etat)
+  assert.equal(m.appels(), 2); assert.equal(p!.defauts_plan?.length, 0)
+  assert.equal(p!.plan_dissertation.parties[2].phrase_eleve, P3); assert.equal(p!.point_fort, s.point_fort)
+})

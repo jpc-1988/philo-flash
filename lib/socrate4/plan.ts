@@ -31,7 +31,7 @@ En cas de doute entre eleve_seul et avec_aide, choisis avec_aide. Un exemple app
 TRADUCTION EN PLAN DE BAC :
 - titre : le titre de la partie comme dans un plan de copie (court, sous forme d'affirmation).
 - role : une phrase qui explique à l'élève ce que cette partie fait dans la dissertation et comment elle répond à la précédente (« Ta deuxième partie montre que… ce qui oblige à… »).
-- nature de la partie 2 : « fausse » si l'objection renverse la première réponse, « limites » si elle en montre seulement les limites. Nature de la partie 3 : « nouvelle_solution » ou « amelioration » (la première réponse précisée, limitée ou mieux fondée).
+- nature de la partie 2 : « fausse » si l'objection renverse la première réponse, « limites » si elle en montre seulement les limites. Nature de la partie 3 : « nouvelle_solution » si la partie 2 est « fausse » ; « amelioration » (la première réponse précisée, limitée ou mieux fondée) si elle est « limites ».
 - problematique : le problème que pose LE SUJET, tel que la réflexion de l'élève l'a fait apparaître. Elle porte sur les notions du sujet et sur rien d'autre : un cas particulier rencontré en chemin (un exemple, une situation imaginée par Socrate ou par l'élève) n'entre pas dans la problématique. Les distinctions trouvées pendant la discussion (par exemple faits et valeurs) non plus : elles sont des résultats, leur place est dans les parties. La problématique se pose AVANT la réflexion, avec les mots du sujet : elle dit pourquoi la question est difficile, pas ce que l'élève a découvert pour y répondre. Vérifie : quelqu'un qui lirait seulement le sujet doit reconnaître dans ta question une difficulté de ce sujet. Jamais identique au sujet, jamais de la forme « A ou B ? ». Une seule question (pas deux reliées par « et »), 30 mots au plus.
 
 AUTEURS : ceux dont Socrate a présenté la pensée dans la séance, et ceux que l'élève a lui-même cités en expliquant correctement leur idée (pas un nom simplement mentionné, pas une idée attribuée à tort : dans le doute, pas de fiche). Un poète ou un romancier n'est pas un philosophe : ni fiche, ni « auteur » d'une partie. Pour chacun, une fiche assez développée pour qu'il puisse s'en servir dans une copie : « these » : sa thèse telle qu'elle a été dite dans la séance, en une ou deux phrases, dans les termes de l'auteur et non dans ceux du cas discuté (pas de « pilule » ni de « potes » prêtés à Aristote). « contextualisation » : son époque seulement, en une courte phrase, sans nommer de courant ni d'école. « raisonnement » : pourquoi il le pense, en trois ou quatre phrases simples (50 à 90 mots) : l'argument qui mène à la thèse, et la notion clé expliquée en mots de tous les jours. « comment_utiliser » : en deux ou trois phrases (40 à 70 mots), dans quelle partie le placer et l'exemple de la séance qui l'illustre. N'ajoute ni limite ni objection à l'auteur. Uniquement ce qui est canonique et bien établi chez cet auteur : pas de citation entre guillemets, pas de titre d'œuvre dont tu n'es pas certain. Si tu n'es pas sûr d'un point, reste plus court plutôt que d'inventer. N'attribue à un auteur ni image ni exemple qui ne sont pas de lui : une comparaison trouvée par Socrate pendant la séance (« confier le poulailler au loup ») s'écrit comme une illustration (« on peut l'illustrer ainsi… »), jamais comme la pensée de l'auteur. « auteur » d'une partie : le nom de l'auteur rencontré à ce moment-là, qu'il ait été présenté par Socrate ou mobilisé par l'élève lui-même pour soutenir cette partie ; un seul nom, le plus important pour cette partie ; sinon une chaîne vide. « point_a_travailler » ne reproche jamais à l'élève une question qu'il a soulevée et que la séance n'a pas traitée.
@@ -56,11 +56,19 @@ const SCHEMA = schemaStrict({
   auteurs: { type: 'array', items: schemaStrict({ nom: { type: 'string' }, these: { type: 'string' }, contextualisation: { type: 'string' }, raisonnement: { type: 'string' }, comment_utiliser: { type: 'string' } }) },
   pensee_avant: { type: 'string' }, pensee_apres: { type: 'string' }, declic: { type: 'string' }, point_fort: { type: 'string' }, point_a_travailler: { type: 'string' },
 })
+const SCHEMA_CORRECTION = schemaStrict({
+  problematique: { type: 'string' },
+  parties: { type: 'array', items: schemaStrict({ titre: { type: 'string' }, phrase_eleve: { type: 'string' }, formulation: { type: 'string' } }) },
+})
 
 const LABELS = ['Partie 1 · ta première réponse', 'Partie 2 · ce qui la met en difficulté', 'Partie 3 · ta réponse finale']
 const NATURES: PartieV3['nature'][][] = [['reponse_simple'], ['fausse', 'limites'], ['nouvelle_solution', 'amelioration']]
 /** Retire les débris de structure que le modèle laisse parfois en fin de champ (« } », « ]}], », « }]}</br> »). Le « ] » d'une coupe « […] » est gardé. */
-export const net = (s: string) => s.replace(/(?:[\s}{\[,]|(?<!…|\.\.\.)\]|<\/?[a-z][^<>]*>)+$/i, '').trim()
+export const net = (s: string): string => {
+  const t = s.replace(/(?:[\s}{\[,]|(?<!…|\.\.\.)\]|<\/?[a-z][^<>]*>)+$/i, '').trim()
+  // Un guillemet droit resté seul en fin de texte (fiche Kant du 1er janvier 2027 : « … sans l'autoriser." »).
+  return t.endsWith('"') && t.split('"').length % 2 === 0 ? net(t.slice(0, -1)) : t
+}
 /** Le même nettoyage sur tous les champs de texte du plan. */
 const nettoyer = <T,>(x: T): T => typeof x === 'string' ? net(x) as T : Array.isArray(x) ? x.map(nettoyer) as T
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, nettoyer(v)])) as T : x
@@ -112,11 +120,18 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     return d
   }
   const rediger = async (note?: string) => { const x = await appelJSON<Sortie>(llm, 'plan', cfg.plan, systeme, contenu(note), SCHEMA, journal); return x && nettoyer(x) }
+  const corriger = async (s: Sortie, d: string[]): Promise<Sortie | null> => {
+    const extrait = { problematique: s.problematique, parties: s.parties.map(p => ({ titre: p.titre, phrase_eleve: p.phrase_eleve, formulation: p.formulation })) }
+    const x = await appelJSON<typeof extrait>(llm, 'plan', { ...cfg.plan, effort: 'low' }, systeme,
+      `${contenu()}\n\nPASSAGES DE TON PLAN À CORRIGER :\n${JSON.stringify(extrait, null, 1)}\n\nDÉFAUTS : ${d.join(' ')}\n\nRends ces mêmes passages, dans le même ordre. Corrige seulement les défauts signalés et recopie le reste sans y toucher.`, SCHEMA_CORRECTION, journal)
+    return x?.parties.length === 3 ? { ...s, problematique: net(x.problematique), parties: s.parties.map((p, i) => ({ ...p, ...nettoyer(x.parties[i]) })) } : null
+  }
   let s = await rediger()
   let restants = s ? defauts(s) : []
   if (s && restants.length) {
     // Une réécriture qui échoue (délai, panne) ne doit pas faire perdre la première version.
-    const r = await rediger(restants.join(' ')).catch(e => { console.error('plan4, réécriture', e); return null })
+    // Trois parties sont là : seuls la problématique et les passages fautifs sont repris (3 à 5 s), le reste du plan n'est pas réécrit (20 s).
+    const r = await (s.parties.length === 3 ? corriger(s, restants) : rediger(restants.join(' '))).catch(e => { console.error('plan4, réécriture', e); return null })
     if (r && defauts(r).length <= restants.length) { s = r; restants = defauts(r) }
   }
   if (!s || s.parties.length < 3) return null
@@ -140,12 +155,14 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   }))).filter((a): a is Sortie['auteurs'][number] => !!a)
   if (restants.length) console.warn(`plan4 : ${restants.length} défaut(s) restant(s) après réécriture`) // sans le détail : il cite l'élève
 
+  // Méthode de JP : première réponse fausse, donc solution nouvelle ; seulement limitée, donc améliorée. Le modèle mêlait les deux.
+  const suite = s.parties[1].nature === 'fausse' ? 'nouvelle_solution' : 'amelioration'
   const parties: PartieV3[] = s.parties.slice(0, 3).map((p, i) => {
     // Phrase toujours infidèle après la réécriture : gardée pour savoir que la partie a eu lieu, mais jamais affichée entre guillemets
     // comme une parole de l'élève. Sans version rédigée à montrer à la place, la partie est laissée à formuler.
     const exacte = motPourMot(p.phrase_eleve)
     const phrase = exacte || p.formulation.trim() ? p.phrase_eleve.trim() || null : null
-    const nature = (NATURES[i].includes(p.nature as PartieV3['nature']) ? p.nature : NATURES[i][NATURES[i].length - 1]) as PartieV3['nature']
+    const nature = i === 2 ? suite : (NATURES[i].includes(p.nature as PartieV3['nature']) ? p.nature : NATURES[i][NATURES[i].length - 1]) as PartieV3['nature']
     const auteur = p.auteur.trim() ? (en ? null : resoudreAuteur(p.auteur)) ?? p.auteur.trim() : '—'
     return {
       label: labels[i], nature, phrase_eleve: phrase, exemple: phrase ? p.formulation.trim() || null : null, auteur,

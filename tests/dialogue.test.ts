@@ -173,3 +173,25 @@ test('thèse exacte ou relecteur en panne : le message part tel quel ; sans phil
   for (const v of ['exacte', null]) { const { r, envois } = await relu([KANT], [v]); assert.equal(envois.length, 1); assert.equal(r.reponse, KANT.reponse) }
   assert.equal((await relu([SANS], [])).relectures, 0)
 })
+
+// Séance du 1er janvier 2027.
+test('opposer sa première idée à ce qu’il dit maintenant est un constat de changement ; reprendre ses mots, non', () => {
+  assert.match(constatDeChangement('Ta première idée était que la vie vaut plus que l’argent. Or tu dis maintenant que voler reste mal. Que dit ce verdict ?')!, /^Or tu dis maintenant/)
+  // Les deux passages de l'essai réel du même jour.
+  assert.match(constatDeChangement('Reste un point. Au début, tu disais que le mari avait eu raison de voler. Maintenant tu dis que voler reste mal, même par amour. Si c’est mal, pourquoi alléger la peine ?')!, /^Maintenant tu dis/)
+  assert.match(constatDeChangement('Tu dis maintenant : voler reste mal même par amour. Au début, tu disais qu’il avait eu raison de voler. Que lui réponds-tu ?')!, /^Tu dis maintenant/)
+  for (const ok of ['Tu dis maintenant que voler reste mal. Pourquoi ?', 'Au début, tu disais qu’il avait eu raison. Maintenant, que dirais-tu ?', 'Au début, tu disais qu’il avait eu raison de voler. Que change cette peine ?', 'Or tu dis que voler reste mal. Pourquoi ?', 'Et maintenant, que dirais-tu à un camarade ?', 'Mais tu penses maintenant la même chose du pharmacien ?']) assert.equal(constatDeChangement(ok), null, ok)
+})
+
+test('une entrée en matière répétée ne coûte plus une réécriture', async () => {
+  const { envois, r } = await ouvrirBilan('Locke', undefined, 'Te souviens-tu de ta rupture ?')
+  assert.equal(envois.length, 1); assert.deepEqual(r.motifs, [])
+})
+
+test('la séance est envoyée un bloc par message, et seul le dernier message porte la marque de cache', async () => {
+  const { envois } = await ouvrirBilan('Eschyle')
+  const blocs = (i: number) => JSON.parse(envois[i]).messages[0].content as { text: string; cache_control?: object }[]
+  assert.deepEqual(blocs(0).map(b => !!b.cache_control), [false, false, true, false])
+  assert.match(blocs(0)[2].text, /^ÉLÈVE : Non, je le garderais\./)
+  assert.deepEqual(blocs(1).slice(0, 3), blocs(0).slice(0, 3)) // la réécriture relit le même début
+})
