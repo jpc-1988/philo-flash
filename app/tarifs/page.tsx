@@ -4,7 +4,15 @@ import { euros, GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, textesOffre } fro
 
 export const dynamic = 'force-dynamic' // le prix dépend de la date : jamais de page figée à la construction
 
-export const generateMetadata = async () => ({ title: `${(await traduction()).t('Formules', 'Plans')} — PhiloDilemme` })
+export const generateMetadata = async () => {
+  const { l, t } = await traduction()
+  return {
+    title: `${t('Formules et prix', 'Plans and prices')} — PhiloDilemme`,
+    description: l === 'en'
+      ? `${GRATUITES} free dilemmas to try the method, then one dilemma a day to practise the philosophy essay: monthly subscription or pack until the exam.`
+      : `${GRATUITES} dilemmes gratuits pour essayer la méthode, puis un dilemme par jour pour s’entraîner à la dissertation de philo : abonnement mensuel ou pack jusqu’au bac.`,
+  }
+}
 
 export default async function Tarifs() {
   const { l, t } = await traduction()

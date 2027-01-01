@@ -2,7 +2,10 @@ import Link from 'next/link'
 import { langue } from '@/lib/langue-serveur'
 import { PAIEMENT_REEL } from '@/lib/offres'
 
-export const metadata = { title: 'Mentions légales — PhiloDilemme' }
+export const metadata = {
+  title: 'Mentions légales — PhiloDilemme',
+  description: 'Qui édite PhiloDilemme, où sont hébergées les données, ce que devient ce que tu écris à Socrate, et comment tout télécharger ou supprimer ton compte.',
+}
 
 const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
 // L'email de contact se règle dans Vercel (NEXT_PUBLIC_CONTACT_EMAIL), sans toucher au code.
