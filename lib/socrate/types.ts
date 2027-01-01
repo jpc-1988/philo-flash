@@ -70,7 +70,7 @@ export type Classement = {
 
 /** Trace d'un appel au modèle, pour le banc de simulation et la mesure des coûts. */
 export type Appel = {
-  role: 'classifieur' | 'socrate' | 'echo' | 'eclaircir' | 'dernier_recours' | 'plan' | 'relecture_plan' | 'relecture_these' | 'eleve' | 'juge'
+  role: 'classifieur' | 'socrate' | 'echo' | 'eclaircir' | 'dernier_recours' | 'plan' | 'relecture_plan' | 'relecture_these' | 'orthographe' | 'eleve' | 'juge'
   model: string
   input: number
   output: number

@@ -1,0 +1,109 @@
+{
+ "sain 1": {
+  "textes": [
+   "Si la justice consiste à faire respecter la loi, peut-elle pourtant sanctionner celui qui l'enfreint pour sauver une vie, alors que la loi protège aussi l'ordre commun ?",
+   "Au début, je pensais qu'il ne fallait pas le condamner du tout, parce que la vie vaut plus que l'argent et qu'il avait eu raison de voler.",
+   "Je pense maintenant qu'il faut le condamner parce que le vol reste une faute, mais avec une peine très légère, parce qu'une justice qui ne regarde pas pourquoi on a agi n'est pas vraiment juste.",
+   "Ce qui m'a aidé, c'est le cas des trois hommes avec un seul médicament : j'ai vu que si tout le monde a raison de voler, ça ne marche plus. Aristote m'a aussi aidé pour la peine.",
+   "Tu as séparé la faute et la peine, et tu as cherché par toi-même un philosophe qui permette de justifier que le juge adapte la loi.",
+   "Tu dis que le juge peut donner la peine la plus basse en jugeant le prix abusif, mais où s'arrête son pouvoir de corriger la loi sans se mettre à la place du législateur ?",
+   "Le voleur a eu raison d'agir : la vie vaut plus que l'argent, il ne doit pas être condamné",
+   "Spontanément, on estime que la vie d'une personne vaut plus qu'un bien matériel : le mari aurait donc eu raison de voler et le juge ne devrait pas le condamner.",
+   "Ta première partie pose ta réponse spontanée : la vie passe avant l'argent. Elle donne la thèse que la suite va mettre à l'épreuve.",
+   "Un droit de voler accordé à tous ruinerait la loi et la sécurité de chacun",
+   "Si chacun pouvait voler dès qu'il se sent en danger, on retomberait dans la loi du plus fort, comparable à l'état de nature décrit par Hobbes : la loi doit donc être respectée, même par celui qui agit par amour.",
+   "Ta deuxième partie renverse la première : le cas des trois hommes et d'un seul médicament montre qu'un droit de voler pour tous se retourne contre les victimes, ce qui oblige à reconnaître que le vol reste une faute.",
+   "Le juge doit condamner l'acte mais adapter la peine en corrigeant la loi pour ce cas",
+   "Le juge doit déclarer le mari coupable pour que la loi garde son sens, mais il peut alléger la peine, car la loi générale n'avait pas prévu le vol commis pour empêcher une mort : c'est l'équité.",
+   "Ta troisième partie dépasse l'opposition entre les deux premières : en distinguant la faute, qui reste, et la peine, qui s'adapte, tu sauves à la fois la loi et la justice.",
+   "Pour Hobbes, les hommes instituent une autorité et des lois pour sortir de la guerre de tous contre tous, mais personne ne renonce au droit de préserver sa propre vie. Celui qui enfreint la loi parce que c'est son seul moyen de survivre est donc entièrement excusé.",
+   "Philosophe anglais du XVIIe siècle. Sans autorité commune, chacun juge seul de ce qu'il faut faire pour survivre, et tous vivent dans la peur. Les hommes acceptent donc d'obéir à un pouvoir qui les protège. Mais s'ils obéissent, c'est d'abord pour rester en vie : ils ne peuvent pas avoir promis de se laisser mourir. Si quelqu'un va mourir et n'a aucun autre moyen de se sauver que de prendre ce qui lui manque, la loi ne peut pas l'obliger à y renoncer.",
+   "Place-le dans ta deuxième partie, comme objection : même le penseur de l'état de nature excuse celui qui vole pour survivre. Réponds que cette excuse vaut pour celui qui sauve sa propre vie, alors que le mari n'est pas lui-même en danger. Ajoute l'exemple des trois hommes et du seul médicament : si chacun vole, un autre malade meurt, donc excuser un cas extrême ne donne pas à tous un droit de voler.",
+   "Seule la volonté bonne, qui agit par devoir, a une valeur morale, et les conséquences ne comptent pas pour juger la valeur d'un acte.",
+   "Philosophe allemand du XVIIIe siècle. Pour Kant, la réussite d'une action dépend souvent de la chance, donc elle ne peut pas fonder sa valeur morale. Ce qui compte, c'est ce qui guide la volonté : agir par devoir, c'est-à-dire par respect de la loi morale. Agir par sentiment, même noble, n'a pas cette valeur. Or la loi morale interdit de voler.",
+   "Mobilise-le dans la deuxième partie ou au passage vers la troisième, pour montrer que voler reste mal même par amour. Dans la séance, le mari qui vole par amour peut être compris, mais son acte reste une faute.",
+   "La loi est générale et ne peut pas prévoir tous les cas ; l'équité consiste à corriger la loi là où sa généralité la rend injuste.",
+   "Philosophe grec de l'Antiquité, au IVe siècle avant notre ère. Une loi est écrite pour le cas général, donc elle ne peut pas prévoir toutes les situations particulières. Dans certains cas, l'appliquer à la lettre produirait un résultat injuste. Le bon juge ne met pas la loi de côté : il la corrige en se demandant ce que le législateur aurait voulu s'il avait connu ce cas. C'est ce qu'on appelle l'équité.",
+   "Place-le dans ta troisième partie, pour justifier que le juge garde la loi mais l'adapte au cas. Dans la séance, le mari est déclaré coupable, mais sa peine est très légère, car la loi n'avait pas prévu un vol pour empêcher une mort."
+  ],
+  "attendu": []
+ },
+ "sain 2": {
+  "textes": [
+   "Si la justice consiste à faire respecter la loi pour tous, peut-elle encore être juste quand, dans un cas précis, l'application de la loi semble contraire à ce qui est juste ?",
+   "Au début, je pensais qu'il ne fallait pas le condamner du tout, parce que la vie vaut plus que l'argent et qu'il avait eu raison de voler.",
+   "Maintenant, je pense qu'il doit être condamné parce que le vol reste une faute, mais avec une peine très légère, parce qu'une justice qui ne regarde pas pourquoi on a agi n'est pas vraiment juste.",
+   "Ce qui m'a aidé, c'est le cas des trois hommes avec un seul médicament : j'ai vu que si tout le monde a raison de voler, ça ne marche plus. Aristote m'a aidé pour la peine.",
+   "Tu as su abandonner ta première réponse quand le cas des trois vies l'a mise en échec, et tu as distingué l'acte de la personne pour construire une réponse nuancée.",
+   "Quand tu dis que le juge peut donner la peine la plus basse mais ne peut pas dire que voler est permis, la question reste ouverte de savoir où s'arrête le pouvoir d'adapter la loi et où commence celui de la faire : cherche un critère.",
+   "La vie de sa femme vaut plus que l'argent : le juge ne devrait pas condamner",
+   "Spontanément, on pense que le juge ne doit pas condamner : la vie de l'épouse a plus de valeur que l'argent du pharmacien, si bien que le vol semble justifié par l'urgence.",
+   "Ta première partie pose ta réponse spontanée : la vie passe avant la loi. Elle donne à la dissertation une thèse claire, que la suite va mettre à l'épreuve.",
+   "Si chacun a le droit de voler pour sauver un proche, la loi ne protège plus personne",
+   "Si chacun pouvait voler dès que la vie d'un proche est en danger, la loi ne protégerait plus personne : on retomberait dans la loi du plus fort, que Hobbes appelle l'état de nature. Le vol reste donc une faute, même par amour.",
+   "Ta deuxième partie renverse la première : avec le cas du pharmacien et de son enfant, tu vois que tous ne peuvent pas avoir raison de voler. Cela oblige à chercher une autre réponse que l'acquittement.",
+   "Le juge condamne l'acte mais adapte la peine, car la loi n'avait pas prévu ce cas",
+   "Le juge doit condamner l'homme, car le vol reste une faute, mais il doit prononcer une peine très légère : la loi, générale, n'avait pas prévu ce cas, et une justice qui ne regarde pas les raisons de l'acte n'est pas vraiment juste.",
+   "Ta troisième partie dépasse l'opposition des deux premières : on ne peut ni acquitter ni punir comme un voleur ordinaire. Tu gardes la loi et tu la corriges pour ce cas, en t'appuyant sur l'équité.",
+   "Pour Hobbes, il faut un pouvoir commun et des lois pour sortir de la guerre de tous contre tous. Mais si tu ne peux sauver ta propre vie qu'en prenant ce que tu n'as pu obtenir ni en payant ni par charité, tu es totalement excusé.",
+   "Philosophe anglais du XVIIe siècle. Sans pouvoir commun, chacun juge seul de ce qu'il lui faut pour survivre, et personne n'est en sécurité. On accepte donc d'obéir à des lois pour protéger sa vie. Mais, pour cette raison même, aucune loi ne peut obliger quelqu'un à renoncer à se conserver. Celui qui vole de la nourriture pendant une famine, faute de tout autre moyen de survivre, est donc excusé.",
+   "Place Hobbes dans ta deuxième partie : il appuie l'idée qu'il faut une loi commune, mais il t'objecte aussi que l'extrême nécessité peut excuser un vol. Prends le cas du mari : il vole pour sauver sa femme, pas lui-même. Réponds que Hobbes n'étend pas clairement l'excuse à ce cas : le juge peut donc encore condamner, mais légèrement.",
+   "La loi est générale et ne peut pas prévoir tous les cas. Quand elle donne un résultat injuste dans un cas précis, le juge doit la corriger comme le législateur l'aurait fait : c'est l'équité.",
+   "Philosophe grec du IVe siècle avant notre ère. Une loi est écrite pour tous les cas semblables, donc elle reste générale. Or la vie produit des situations que le législateur n'a pas pu imaginer. Appliquer la loi à la lettre donnerait alors un résultat injuste. Le juge équitable corrige ce défaut en décidant comme le législateur l'aurait fait s'il avait connu ce cas. Adapter la loi n'est donc pas la violer.",
+   "Place Aristote dans ta troisième partie, pour justifier la peine très légère. Le juge qui condamne le mari en tenant compte du prix abusif et du danger de mort ne fait pas la loi : il la corrige pour ce cas, comme tu l'as reconnu à la fin de la séance.  Il garde ainsi la loi et la justice ensemble."
+  ],
+  "attendu": []
+ },
+ "soir du 1er janvier": {
+  "textes": [
+   "Problématique : Quand tous les moyens de sauver chacun manquent, qu'est-ce qui peut rendre juste une décision qui condamne l'un pour en sauver d'autres ?",
+   "Partie 1 · ta première réponse. Il est injuste de choisir qui doit mourir. Face au canot surchargé, on peut d'abord penser qu'il faut garder tout le monde à bord, car personne n'a le droit de décider qui doit mourir. Ta première partie pose ta réponge spontanée : refuser de sacrifier qui que ce soit, au nom du respect de chaque vie. (trouvée sans aide)",
+   "Partie 2 · ce qui la met en difficulté (elle a des limites). Ne rien décider condamne tout le monde. Refuser de choisir n'est pas neutre : si le canot coule, les sept meurent, enfant compris. Le refus de choisir a donc lui aussi des conséquences injustes. Ta deuxième partie montre que ta première réponse a une limite : ne pas choisir revient aussi à laisser mourir tout le monde, ce qui oblige à chercher une règle pour décider. (piste apportée par Socrate)",
+   "Partie 3 · ta réponse finale (réponse 1 améliorée). Tirer au sort entre ceux qui consentent vraiment. « faut tirer au sort entre ceux qui sont vraiment d'accord, comme ça personne choisit qui meurt et les autres sont sauvés ». Il faut tirer au sort entre ceux qui ont réellement consenti à la règle : ainsi personne ne choisit qui meurt et les autres sont sauvés. Ta troisième partie reprend ton refus de choisir et le précise : le hasard et l'accord véritable permettent de décider sans que personne ne choisisse la victime, ce qui évite la mort de tous. (avec un coup de pouce de Socrate ; auteur : Rawls)",
+   "Je pensais : Au début, je disais qu'on reste tous dans le canot et qu'on ne jette personne.",
+   "Maintenant je pense : Maintenant, je pense qu'il faut tirer au sort entre ceux qui sont vraiment d'accord, comme ça personne ne choisit qui meurt et les autres sont sauvés.",
+   "Ce qui m'a aidé : Ce qui m'a aidé, c'est quand on m'a dit que si personne ne choisit, tout le monde meurt, et l'histoire de ne pas savoir qui on est.",
+   "Tu as tenu ta règle jusqu'au bout en la corrigeant à chaque cas difficile, par exemple en exigeant un accord réel et en protégeant l'enfant. Quand tu as dit qu'on ne peut pas forcer celui que le sort désigne, une question restait ouverte : que vaut alors ta règle si quelqu'un refuse de la respecter ?",
+   "Rawls. Une règle est juste si on peut l'accepter sans savoir quelle place on occupera dans la société. Contexte et raisonnement : Philosophe américain du XXe siècle. Si tu choisis une règle sans savoir si tu seras fort ou faible, riche ou pauvre, tu ne peux pas la faire à ton avantage. Tu dois donc choisir une règle acceptable pour n'importe quelle place. C'est ce qui la rend équitable pour tous, car personne n'a pu la taillermesure pour lui-même. Dans ta copie : Place-le dans ta troisième partie, pour justifier le tirage au sort. Dans le canot, quelqu'un qui ignore s'il sera l'enfant ou un adulte choisit une règle valable pour tous, et tu as alors retenu le hasard. ”Six chances sur sept de vivre” en est l'illustration.”"
+  ],
+  "attendu": [
+   "réponge",
+   "taillermesure"
+  ]
+ },
+ "cinq coquilles ajoutées": {
+  "textes": [
+   "Si la justice consiste à faire respecter la loi, peut-elle pourtant sanctionner celui qui l'enfreint pour sauver une vie, alors que la loi protège aussi l'ordre commun ?",
+   "Au début, je pensais qu'il ne fallait pas le condamnner du tout, parce que la vie vaut plus que l'argent et qu'il avait eu raison de voler.",
+   "Je pense maintenant qu'il faut le condamner parce que le vol reste une faute, mais avec une peine très légère, parce qu'une justice qui ne regarde pas pourquoi on a agi n'est pas vraiment juste.",
+   "Ce qui m'a aidé, c'est le cas des trois hommes avec un seul médicament : j'ai vu que si tout le monde a raison de voler, ça ne marche plus. Aristote m'a aussi aidé pour la peine.",
+   "Tu as séparé la faute et la peine, et tu as cherché par toi-même un philosophe qui permette de justifier que le juge adapte la loi.",
+   "Tu dis que le juge peut donner la peine la plus basse en jugeant le prix abusif, mais où s'arrête son pouvoir de corriger la loi sans se mettre à la place du législateur ?",
+   "Le voleur a eu raison d'agir : la vie vaut plus que l'argent, il ne doit pas être condamné",
+   "Spontanément, on estime que la vie d'unepersonne vaut plus qu'un bien matériel : le mari aurait donc eu raison de voler et le juge ne devrait pas le condamner.",
+   "Ta première partie pose ta réponse spontanée : la vie passe avant l'argent. Elle donne la thèse que la suite va mettre à l'épreuve.",
+   "Un droit de voler accordé à tous ruinerait la loi et la sécurité de chacun",
+   "Si chacun pouvait voler dès qu'il se sent en danger, on retomberait dans la loi du plus fort, comparable à l'état de nature décrit par Hobbes : la loi doit donc être respectée, même par celui qui agit par amour.",
+   "Ta deuxième partie renverse la première : le cas des trois hommes et d'un seul médicament montre qu'un droit de voler pour tous se retourne contre les victimes, ce qui oblige à reconnaître que le vol reste une faute.",
+   "Le juge doit condamner l'acte mais adapter la peine en corrigeant la loi pour ce cas",
+   "Le juge doit déclarer le mari coupable pour que la loi garde son sens, mais il peut alléger la peine, car la loi généarle n'avait pas prévu le vol commis pour empêcher une mort : c'est l'équité.",
+   "Ta troisième partie dépasse l'opposition entre les deux premières : en distinguant la faute, qui reste, et la peine, qui s'adapte, tu sauves à la fois la loi et la justice.",
+   "Pour Hobbes, les hommes instituent une autorité et des lois pour sortir de la guerre de tous contre tous, mais personne ne renonce au droit de préserver sa propre vie. Celui qui enfreint la loi parce que c'est son seul moyen de survivre est donc entièrement excusé.",
+   "Philosophe anglais du XVIIe siècle. Sans autorité commune, chacun juge seul de ce qu'il faut faire pour survivre, et tous vivent dans la peur. Les hommes acceptent donc d'obéir à un pouvoir qui les protège. Mais s'ils obéissent, c'est d'abord pour rester en vie : ils ne peuvent pas avoir promis de se laisser mourir. Si quelqu'un va mourir et n'a aucun autre moyen de se sauver que de prendre ce qui lui manque, la loi ne peut pas l'obliger à y renoncer.",
+   "Place-le dans ta deuxième partie, comme objection : même le penseur de l'état de nature excuse celui qui vole pour survivre. Réponds que cette excuse vaut pour celui qui sauve sa propre vie, alors que le mari n'est pas lui-même en danger. Ajoute l'exemple des trois hommes et du seul médicament : si chacun vole, un autre malade meurt, donc excuser un cas extrême ne donne pas à tous un droit de voler.",
+   "Seule la volonté bonne, qui agit par devoir, a une valeur morale, et les conséquenses ne comptent pas pour juger la valeur d'un acte.",
+   "Philosophe allemand du XVIIIe siècle. Pour Kant, la réussite d'une action dépend souvent de la chance, donc elle ne peut pas fonder sa valeur morale. Ce qui compte, c'est ce qui guide la volonté : agir par devoir, c'est-à-dire par respect de la loi morale. Agir par sentimant, même noble, n'a pas cette valeur. Or la loi morale interdit de voler.",
+   "Mobilise-le dans la deuxième partie ou au passage vers la troisième, pour montrer que voler reste mal même par amour. Dans la séance, le mari qui vole par amour peut être compris, mais son acte reste une faute.",
+   "La loi est générale et ne peut pas prévoir tous les cas ; l'équité consiste à corriger la loi là où sa généralité la rend injuste.",
+   "Philosophe grec de l'Antiquité, au IVe siècle avant notre ère. Une loi est écrite pour le cas général, donc elle ne peut pas prévoir toutes les situations particulières. Dans certains cas, l'appliquer à la lettre produirait un résultat injuste. Le bon juge ne met pas la loi de côté : il la corrige en se demandant ce que le législateur aurait voulu s'il avait connu ce cas. C'est ce qu'on appelle l'équité.",
+   "Place-le dans ta troisième partie, pour justifier que le juge garde la loi mais l'adapte au cas. Dans la séance, le mari est déclaré coupable, mais sa peine est très légère, car la loi n'avait pas prévu un vol pour empêcher une mort."
+  ],
+  "attendu": [
+   "condamnner",
+   "conséquenses",
+   "généarl",
+   "sentimant",
+   "d'unepersonne"
+  ]
+ }
+}

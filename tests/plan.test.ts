@@ -4,6 +4,7 @@ import { structureAvalee, type LLM } from '../lib/socrate/llm'
 import { genererPlan4, net } from '../lib/socrate4/plan'
 import { rendreExemples } from '../lib/socrate4/attribution'
 import { config4 } from '../lib/seance-serveur'
+import { correctionSure, guillemets } from '../lib/socrate4/orthographe'
 import { insecables } from '../lib/typographie'
 import type { Etat4 } from '../lib/socrate4/types'
 
@@ -27,10 +28,11 @@ const relecture = (p: unknown) => {
   const textes = String((p as { messages: { content: string }[] }).messages[0].content).split(/TEXTE \d+, /).slice(1)
   return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ relectures: textes.map(t => ({ auteur: 'A', verdict: t.includes('THÈSE FAUSSE') ? 'fausse' : 'exacte', erreur: 'E', these_exacte: 'X' })) }) }] }
 }
+let COQUILLES: object[] = []
 /** Un faux modèle qui rend ces réponses dans l'ordre (une erreur est lancée). */
 const scripte = (...r: (object | Error)[]) => {
   let n = 0
-  return { appels: () => n, llm: { messages: { create: async (p: unknown) => { if (JSON.stringify(p).includes('relectures')) return relecture(p); if (JSON.stringify(p).includes('FICHE À CORRIGER')) return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ these: JSON.stringify(p).includes('INCORRIGIBLE') ? 'THÈSE FAUSSE' : 'Vraie thèse.', raisonnement: 'R', partie: 3, comment_utiliser: 'U' }) }] }; const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
+  return { appels: () => n, llm: { messages: { create: async (p: unknown) => { if (JSON.stringify(p).includes('coquilles')) return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ coquilles: COQUILLES }) }] }; if (JSON.stringify(p).includes('relectures')) return relecture(p); if (JSON.stringify(p).includes('FICHE À CORRIGER')) return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ these: JSON.stringify(p).includes('INCORRIGIBLE') ? 'THÈSE FAUSSE' : 'Vraie thèse.', raisonnement: 'R', partie: 3, comment_utiliser: 'U' }) }] }; const x = r[n++]; if (x instanceof Error) throw x; return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify(x) }] } } } } as unknown as LLM }
 }
 const muet = (t: { mock: { method: Function } }) => { t.mock.method(console, 'warn', () => {}); t.mock.method(console, 'error', () => {}) }
 
@@ -165,4 +167,32 @@ test('un défaut du plan : seuls les passages fautifs sont redemandés, le reste
   const p = await genererPlan4(m.llm, config4(), dilemme, etat)
   assert.equal(m.appels(), 2); assert.equal(p!.defauts_plan?.length, 0)
   assert.equal(p!.plan_dissertation.parties[2].phrase_eleve, P3); assert.equal(p!.point_fort, s.point_fort)
+})
+
+// Plan du 1er janvier 2027, 21 h 44.
+test('orthographe : les coquilles réelles sont réparées, tout ce qui peut changer une idée est refusé', () => {
+  const connus = new Set(['tirage', 'canot', 'refuge'])
+  const sure = (fautif: string, corrige: string) => correctionSure({ fautif, corrige }, connus)
+  for (const [a, b] of [['réponge', 'réponse'], ['taillermesure', 'tailler sur mesure'], ['mensogne', 'mensonge'], ['parcequ', 'parce qu']]) assert.ok(sure(a, b), a)
+  for (const [a, b] of [['juste', 'injuste'], ['injuste', 'juste'], ['moral', 'amoral'], ['condamne', 'condamnera'], ['droits', 'droit'], ['juge', 'jugé'], ['peut', 'doit'], ['refuge', 'refuse'],
+    ['estjuste', 'est pas juste'], ['toujours', 'jamais'], ['devoir', 'bonheur'], ['Rawls', 'Rawles'], ['Kantt', 'Kant'], ['la règle est juste', 'la règle est injuste'], ['réponge', 'réponse, selon Kant'], ['six', 'sept'], ['réponge', '']]) assert.ok(!sure(a, b), `${a} > ${b}`)
+})
+
+test('guillemets : par deux, ils deviennent français ; seul, il disparaît', () => {
+  assert.equal(guillemets('retenu le hasard. ”Six chances sur sept de vivre” en est l’illustration.”'), 'retenu le hasard. « Six chances sur sept de vivre » en est l’illustration.')
+  for (const ok of ['Il dit « non » et part.', "L'amour explique le geste."]) assert.equal(guillemets(ok), ok)
+  assert.equal(guillemets('He says “no”.', true), 'He says “no”.'); assert.equal(guillemets('He says no.”', true), 'He says no.')
+})
+
+test('orthographe dans le plan : textes de Socrate corrigés, phrase de l’élève intacte, panne sans effet', async t => {
+  muet(t); t.mock.method(console, 'log', () => {})
+  const s = { ...sortie(P3), auteurs: [{ ...fiche('Hume', 'En partie 3.”'), raisonnement: 'Une règle taillermesure.' }], point_fort: 'Ta réponge est juste.' }
+  s.parties[0].role = 'Elle pose ta réponge.'
+  COQUILLES = [{ fautif: 'réponge', corrige: 'réponse' }, { fautif: 'taillermesure', corrige: 'tailler sur mesure' }, { fautif: 'juste', corrige: 'injuste' }, { fautif: 'confiance', corrige: 'méfiance' }]
+  const p = await genererPlan4(scripte(s).llm, config4(), dilemme, etat); COQUILLES = []
+  assert.equal(p!.point_fort, 'Ta réponse est juste.'); assert.equal(p!.plan_dissertation.parties[0].role, 'Elle pose ta réponse.')
+  assert.equal(p!.fiches_philosophes[0].contextualisation, 'C Une règle tailler sur mesure.'); assert.equal(p!.fiches_philosophes[0].comment_utiliser, 'En partie 3.')
+  assert.equal(p!.plan_dissertation.parties[0].phrase_eleve, 'mentir détruit la confiance')
+  const q = await genererPlan4(scripte(s).llm, config4(), dilemme, etat)
+  assert.equal(q!.point_fort, 'Ta réponge est juste.')
 })

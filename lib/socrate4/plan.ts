@@ -10,6 +10,7 @@ import { transcriptTexte, type Config4 } from './dialogue'
 import { controlerProblematiqueEn, EXIGENCE_BAC_EN, LABELS_EN, PLAN_ANGLAIS } from './anglais'
 import { rendreExemples } from './attribution'
 import { corrigerFiche, relireTheses, type Fiche } from './theses'
+import { chercherCoquilles, corrigerChamps } from './orthographe'
 import type { Etat4 } from './types'
 
 const PLAN4 = `Tu rédiges le plan de dissertation qui clôt une séance entre Socrate et un élève de terminale. Tu t'adresses à l'élève (tutoiement).
@@ -138,14 +139,23 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
   // Les fiches restent dans les archives et servent en copie : chaque thèse est relue. Une fiche fausse est corrigée seule, relue, et retirée si elle reste fausse.
   const relireFiches = (f: Fiche[]) => relireTheses(llm, cfg.relecture, dilemme.texte, f.map(a => ({ auteur: a.nom, texte: [a.these, a.raisonnement, a.comment_utiliser].join('\n') })), journal)
   const canon = (n: string) => resoudreAuteur(n) ?? n.trim()
-  const planLu = s, lues = await relireFiches(s.auteurs)
+  // Orthographe : lue en même temps que les thèses, donc presque sans attente. La phrase de l'élève, les noms et les choix n'y passent pas.
+  const PARTIE = ['titre', 'formulation', 'role'] as const, FICHE = ['these', 'contextualisation', 'raisonnement', 'comment_utiliser'] as const
+  const BILAN = ['problematique', 'pensee_avant', 'pensee_apres', 'declic', 'point_fort', 'point_a_travailler'] as const
+  const brut = s, seance = [dilemme.texte, ...etat.transcript.map(l => l.texte)].join(' ')
+  const coquilles = (textes: string[]) => chercherCoquilles(llm, cfg.v3.classifieur, textes, seance, journal)
+  const fiche = (a: Sortie['auteurs'][number]) => FICHE.map(k => a[k])
+  const planLu = s, [lues, fautes] = await Promise.all([relireFiches(s.auteurs),
+    coquilles([...BILAN.map(k => brut[k]), ...brut.parties.flatMap(p => PARTIE.map(k => p[k])), ...brut.auteurs.flatMap(fiche)])])
   const resume = s.parties.map((p, i) => `${i + 1}. ${p.titre} : ${p.formulation}`).join('\n')
   s.auteurs = (await Promise.all(s.auteurs.map(async (a, i) => {
     const r = lues?.[i]
     if (!r || r.verdict === 'exacte') return a
     const c = await corrigerFiche(llm, cfg.relecture, dilemme.texte, resume, a, r, journal)
     const neuve = c && nettoyer({ ...a, these: c.these, raisonnement: c.raisonnement, comment_utiliser: c.comment_utiliser })
-    const juste = !!neuve && !structureAvalee(neuve, SCHEMA) && (await relireFiches([neuve]))?.[0]?.verdict === 'exacte'
+    const [relue, autres] = neuve && !structureAvalee(neuve, SCHEMA) ? await Promise.all([relireFiches([neuve]), coquilles(fiche(neuve))]) : [null, []]
+    const juste = !!neuve && relue?.[0]?.verdict === 'exacte'
+    fautes.push(...autres)
     if (!juste && r.verdict === 'incertaine') return a
     for (const p of planLu.parties) if (canon(p.auteur) === canon(a.nom)) p.auteur = ''
     if (!juste) { console.warn('plan4 : une fiche retirée, thèse fausse après correction'); return null }
@@ -153,6 +163,7 @@ export async function genererPlan4(llm: LLM, cfg: Config4, dilemme: Dilemme, eta
     if (p && !p.auteur.trim()) p.auteur = a.nom
     return neuve
   }))).filter((a): a is Sortie['auteurs'][number] => !!a)
+  s = { ...corrigerChamps(s, [...BILAN], fautes, en), parties: s.parties.map(p => corrigerChamps(p, [...PARTIE], fautes, en)), auteurs: s.auteurs.map(a => corrigerChamps(a, [...FICHE], fautes, en)) }
   if (restants.length) console.warn(`plan4 : ${restants.length} défaut(s) restant(s) après réécriture`) // sans le détail : il cite l'élève
 
   // Méthode de JP : première réponse fausse, donc solution nouvelle ; seulement limitée, donc améliorée. Le modèle mêlait les deux.
