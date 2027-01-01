@@ -48,4 +48,5 @@ export async function middleware(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)'] }
+// robots.txt et sitemap.xml passent sans connexion : les moteurs de recherche les lisent.
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt$|sitemap.xml$|.*\\.(?:svg|png|jpg|ico)$).*)'] }

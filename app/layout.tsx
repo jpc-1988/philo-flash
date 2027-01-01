@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Newsreader } from 'next/font/google'
 import { LangueProvider, LienLangue } from '@/components/Langue'
+import { ADRESSE_SITE } from '@/lib/adresse'
 import { langue } from '@/lib/langue-serveur'
 import './globals.css'
 
@@ -10,7 +11,7 @@ const newsreader = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'],
 export async function generateMetadata(): Promise<Metadata> {
   return {
     // L'ancienne adresse (philo-flash.vercel.app) répond toujours : chaque page désigne la nouvelle comme la bonne, pour les moteurs de recherche.
-    metadataBase: new URL('https://philodilemme.com'),
+    metadataBase: new URL(ADRESSE_SITE),
     alternates: { canonical: './' },
     title: 'PhiloDilemme',
     description: (await langue()) === 'en'

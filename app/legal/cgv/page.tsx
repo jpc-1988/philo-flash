@@ -3,7 +3,7 @@ import { langue } from '@/lib/langue-serveur'
 import { GRATUITES, NB_DILEMMES, offres, PAIEMENT_REEL, paliersEnClair } from '@/lib/offres'
 
 // Tant que la vente réelle n'est pas ouverte (lib/offres.ts), le texte s'annonce comme un projet. Ouverte le 30 décembre 2026.
-export const metadata = { title: `Conditions générales de vente${PAIEMENT_REEL ? '' : ' (projet)'} — PhiloDilemme` }
+export const metadata = { title: `Conditions générales de vente${PAIEMENT_REEL ? '' : ' (projet)'} — PhiloDilemme`, description: 'Conditions de vente des formules payantes de PhiloDilemme : prix, durée, résiliation, droit de rétractation.' }
 
 const A = ({ children }: { children: React.ReactNode }) => <mark className="bg-yellow-200">{children}</mark>
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL

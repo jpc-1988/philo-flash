@@ -1,4 +1,13 @@
 import { Connexion, type Motif } from '@/components/Connexion'
+import { traduction } from '@/lib/langue-serveur'
+
+export const generateMetadata = async () => {
+  const { t } = await traduction()
+  return {
+    title: `${t('Connexion', 'Sign in')} — PhiloDilemme`,
+    description: t('Connecte-toi à PhiloDilemme ou crée un compte gratuit pour répondre à ton premier dilemme de philosophie.', 'Sign in to PhiloDilemme or create a free account to answer your first philosophy dilemma.'),
+  }
+}
 
 const MOTIFS = ['expire', 'mdp', 'acces']
 
